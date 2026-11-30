@@ -39,6 +39,7 @@ const SYNCED_KEYS = [
     'towerPrestigeCount',
     'towerPrestigeBonus',
     'towerLastWheelSpinDate',
+    'towerEquippedTitle',
 ];
 
 let saveTimer = null;
@@ -68,18 +69,13 @@ export function runGlobalWipeIfNeeded() {
         return { wiped: false, gotSkin: false, coins: 0 };
     }
 
-    // 1. Полный сброс всех локальных данных (достижения, скины, фоны, цвета, улучшения, настройки и т.д.)
     try {
         localStorage.clear();
     } catch (e) {}
 
-    // 2. Ставим метку пройденного вайпа
     safeSetItem(WIPE_LOCAL_KEY, WIPE_VERSION);
-
-    // 3. Компенсация: 500 монет
     safeSetItem(STORAGE_KEYS.COINS, FIRST_WIPE_COMPENSATION_COINS);
 
-    // 4. Эксклюзивный легендарный скин «Первый вайп» (только до 27.11.2026 23:59:59 МСК)
     const gotSkin = Date.now() <= FIRST_WIPE_DEADLINE_MS;
     if (gotSkin) {
         safeSetItem(STORAGE_KEYS.SKINS, ['default', FIRST_WIPE_SKIN_ID]);
@@ -155,7 +151,6 @@ export async function flushCloudSave() {
     }
     try {
         const payload = buildLocalSnapshot();
-        // Ограничение Telegram CloudStorage: 4096 байт на ключ
         if (payload.length > 4000) {
             cloudStatusText = 'Слишком большой сейв';
             return false;
@@ -196,7 +191,7 @@ export async function initCloudSync(onMerge) {
     const cloudWipeVer = items?.[CLOUD_WIPE_KEY] || '';
     const cloudSnap = items?.[CLOUD_SNAPSHOT_KEY] || '';
 
-    // Случай 1: В облаке старые данные (до вайпа) — полностью вычищаем все ключи облака и пишем чистый профиль
+    // В облаке старые данные (до вайпа) — вычищаем все ключи и пишем чистый профиль
     if (cloudWipeVer !== WIPE_VERSION) {
         const allKeys = await cloudGetKeys(cs);
         if (allKeys.length > 0) {
@@ -207,7 +202,7 @@ export async function initCloudSync(onMerge) {
         return;
     }
 
-    // Случай 2: В облаке уже ЕСТЬ актуальный профиль после вайпа (например, игрок зашёл со второго устройства)
+    // В облаке уже есть актуальный профиль после вайпа (например, со второго устройства)
     if (cloudSnap) {
         const localScore = parseInt(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE) || '0', 10) || 0;
         const localLevel = parseInt(localStorage.getItem(STORAGE_KEYS.LEVEL) || '1', 10) || 1;
