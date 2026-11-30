@@ -20,8 +20,9 @@ import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers }
 // Вынесенные модули
 import { BASE_COLORS, SKINS, SKIN_RARITIES, PALETTES, BACKGROUNDS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=26';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=22';
-import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=26';
+import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=27';
 import { getContractById, getContractsForMode, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=22';
+import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=28';
 
 setupGlobalErrorHandler();
 const wipeResult = runGlobalWipeIfNeeded();
@@ -285,7 +286,8 @@ const BASE_SPEED = CFG.BASE_SPEED;
 let dynamicMaxSpeed = CFG.DEFAULT_MAX_SPEED;
 let scene, camera, renderer;
 let bgStarsGroup = null;
-let blocks = [], debris = [], confetti = [], perfectWaves = [];
+let blocks = [], debris = [], confetti = [], perfectWaves = [], seamFlashes = [];
+let landingShadow = null;
 let currentBlock, nextBlockData, direction = 1;
 let score = 0, combo = 0, runPerfects = 0;
 let runStartPerfects = 0, runStartBroken = false;
@@ -318,6 +320,10 @@ let movingAxis = 'x', currentSpeed = BASE_SPEED, currentBaseSize = BLOCK_SIZE;
 let perfectWaveTexture = null, glowTexture = null;
 let currentBiomeIndex = 0, targetBgColor = new THREE.Color(BACKGROUNDS.default.colors[0]);
 let shakeIntensity = 0, cameraZoomPulse = 0;
+let hitStopUntil = 0;
+let odometerRafs = [];
+let gamblePot = 0, gambleUsed = false, gambleContractNote = '';
+let pendingGameOverStats = null;
 let timeLeft = CFG.DEFAULT_TIME_LIMIT, timeAttackTimer = null;
 let showTutorialHint = !safeGetItem(STORAGE_KEYS.TUTORIAL_SHOWN, false);
 let clock = new THREE.Clock();
@@ -372,7 +378,12 @@ function savePowerups() { safeSetItem(STORAGE_KEYS.POWERUPS, ownedPowerups); sch
 let activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS };
 let lastUsedPowerups = { ...DEFAULTS.ACTIVE_POWERUPS };
 let pendingGameMode = null, gameOverTimers = [];
-function clearGameOverTimers() { gameOverTimers.forEach(id => clearTimeout(id)); gameOverTimers = []; }
+function clearGameOverTimers() {
+    gameOverTimers.forEach(id => clearTimeout(id));
+    gameOverTimers = [];
+    odometerRafs.forEach(id => cancelAnimationFrame(id));
+    odometerRafs = [];
+}
 
 let chests = validateArray(safeGetItem(STORAGE_KEYS.CHESTS, []), []);
 function saveChests() { safeSetItem(STORAGE_KEYS.CHESTS, chests); scheduleCloudSave(); }
@@ -410,6 +421,7 @@ const secondChanceOverlay = $('second-chance-overlay'), secondChanceSubEl = $('s
 const towerHeightBanner = $('tower-height-banner'), towerHeightMetersEl = $('tower-height-meters'), towerHeightCompareEl = $('tower-height-compare'), gameOverHeightEl = $('game-over-height');
 const perfectText = $('perfect-text'), comboText = $('combo-text'), milestoneText = $('milestone-text'), bonusText = $('bonus-text'), levelupPopup = $('levelup-popup'), achievementPopup = $('achievement-popup');
 const finalScoreVal = $('final-score-val'), gameCoinsEarnedEl = $('game-coins-earned'), gameXPEarnedEl = $('game-xp-earned');
+const gambleBoxEl = $('gamble-box'), gambleBtn = $('gamble-btn'), gambleResultEl = $('gamble-result');
 const timerEl = $('timer'), modeLabel = $('mode-label'), windIndicatorEl = $('wind-indicator'), windFillEl = $('wind-fill');
 const questsEl = $('quests'), muteBtn = $('mute-btn'), pauseBtn = $('pause-btn'), menuToggleBtn = $('menu-toggle-btn'), tutorialEl = $('tutorial'), screenFlash = $('screen-flash');
 const skinListEl = $('skin-list'), menuCoinsEl = $('menu-coins'), shopProgressEl = $('shop-progress'), colorsListEl = $('colors-list'), backgroundsListEl = $('backgrounds-list');
@@ -996,6 +1008,7 @@ function applyBackground() {
     const bg = BACKGROUNDS[currentBackground] || BACKGROUNDS.default;
     targetBgColor.set(bg.colors[0]);
     if (scene) scene.background.set(bg.colors[0]);
+    if (scene?.fog) scene.fog.color.set(bg.colors[0]);
     document.body.style.background = bg.colors[0];
     syncTelegramTheme(gameState === GAME_STATES.MENU ? '#FFE5EC' : bg.colors[0]);
     if (bg.stars && !bgStarsGroup) createStars();
@@ -1643,7 +1656,10 @@ function makeBlock(w, h, d, color, type = BLOCK_TYPES.NORMAL) {
 
 function initThree() {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(getBgColors()[0]);
+    const initialBg = getBgColors()[0];
+    scene.background = new THREE.Color(initialBg);
+    scene.fog = new THREE.Fog(initialBg, 20, 50);
+
     const aspect = window.innerWidth / window.innerHeight;
     const d = safeGetAdaptiveD(aspect);
     camera = new THREE.OrthographicCamera(-d * aspect, d * aspect, d, -d, 1, 1000);
@@ -1655,10 +1671,29 @@ function initThree() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
-    dirLight.position.set(10, 22, 14);
-    scene.add(dirLight);
+    // Студийное освещение под MeshStandardMaterial
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b3355, 0.78));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    keyLight.position.set(12, 26, 16);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xd8e8ff, 0.35);
+    rimLight.position.set(-14, 14, -10);
+    scene.add(rimLight);
+
+    // Тень приземления от летящего блока
+    landingShadow = new THREE.Mesh(
+        PARTICLE_GEOS.wave,
+        new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.22,
+            depthWrite: false,
+        })
+    );
+    landingShadow.rotation.x = -Math.PI / 2;
+    landingShadow.visible = false;
+    landingShadow.renderOrder = 2;
+    scene.add(landingShadow);
 
     glowTexture = createGlowTexture();
     perfectWaveTexture = createPerfectWaveTexture();
@@ -1739,10 +1774,13 @@ function clearScene() {
     debris.forEach(m => disposeMesh(m, scene));
     confetti.forEach(m => disposeMesh(m, scene));
     perfectWaves.forEach(w => { if (w.material) w.material.dispose(); scene.remove(w); });
+    seamFlashes.forEach(f => { if (f.material) f.material.dispose(); scene.remove(f); });
     disposeRecordLine();
     try { disposeAtmosphereLayers(scene); } catch (e) {}
+    try { disposeHeightProps(scene); } catch (e) {}
+    if (landingShadow) landingShadow.visible = false;
     if (currentBlock) { disposeMesh(currentBlock, scene); currentBlock = null; }
-    blocks = []; debris = []; confetti = []; perfectWaves = [];
+    blocks = []; debris = []; confetti = []; perfectWaves = []; seamFlashes = [];
 }
 
 // ============ ВЕТЕР И ПОПАПЫ ============
@@ -1863,7 +1901,7 @@ function startGame(mode = gameMode) {
     direction = 1; isFury = false; furyBlocksLeft = 0;
     secondChanceUsed = false; secondChanceActive = false;
     overviewActive = false; overviewSkipped = false;
-    shakeIntensity = 0; cameraZoomPulse = 0; currentBiomeIndex = 0;
+    shakeIntensity = 0; cameraZoomPulse = 0; hitStopUntil = 0; currentBiomeIndex = 0;
     cameraAngle = Math.PI / 4; targetCameraAngle = Math.PI / 4;
 
     const upg = getUpgradeBonuses();
@@ -1884,6 +1922,7 @@ function startGame(mode = gameMode) {
     const bgColors = getBgColors();
     targetBgColor.set(bgColors[0]);
     if (scene) scene.background.set(bgColors[0]);
+    if (scene?.fog) { scene.fog.color.set(bgColors[0]); scene.fog.near = 20; scene.fog.far = 50; }
     document.body.style.background = bgColors[0];
     syncTelegramTheme(bgColors[0]);
 
@@ -1914,6 +1953,7 @@ function startGame(mode = gameMode) {
     createBaseBlock();
     createRecordLine();
     try { initAtmosphereLayers(scene, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
+    try { initHeightProps(scene, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
     nextBlockData = generateNextBlockData();
     spawnNewBlock();
 
@@ -1949,6 +1989,54 @@ function spawnPerfectWave(x, y, z, w, d, color = '#FFFFFF') {
     scene.add(wave); perfectWaves.push(wave);
 }
 
+function spawnSeamFlash(x, y, z, w, d) {
+    if (lowPerfMode) return;
+    const mat = new THREE.MeshBasicMaterial({
+        color: unlockedFeatures.goldenTrail ? 0xFFF59D : 0xFFFFFF,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+    });
+    const flash = new THREE.Mesh(SHARED_UNIT_BOX_GEO, mat);
+    flash.position.set(x, y - BLOCK_HEIGHT * 0.5, z);
+    flash.scale.set(w + 0.08, 0.075, d + 0.08);
+    flash.userData = { age: 0, baseW: w, baseD: d };
+    scene.add(flash);
+    seamFlashes.push(flash);
+}
+
+function updateLandingShadow() {
+    if (!landingShadow) return;
+    if (gameState !== GAME_STATES.PLAYING || !currentBlock?.userData.moving || blocks.length === 0) {
+        landingShadow.visible = false;
+        return;
+    }
+    const top = blocks[blocks.length - 1];
+    const cw = currentBlock.userData.w, cd = currentBlock.userData.d;
+    const tw = top.userData.w, td = top.userData.d;
+    const minX = Math.max(currentBlock.position.x - cw * 0.5, top.position.x - tw * 0.5);
+    const maxX = Math.min(currentBlock.position.x + cw * 0.5, top.position.x + tw * 0.5);
+    const minZ = Math.max(currentBlock.position.z - cd * 0.5, top.position.z - td * 0.5);
+    const maxZ = Math.min(currentBlock.position.z + cd * 0.5, top.position.z + td * 0.5);
+
+    const ovW = maxX - minX;
+    const ovD = maxZ - minZ;
+    if (ovW > 0.02 && ovD > 0.02) {
+        const overlapRatio = Math.min(1, (ovW * ovD) / Math.max(0.01, tw * td));
+        landingShadow.visible = true;
+        landingShadow.scale.set(ovW, ovD, 1);
+        landingShadow.position.set(
+            (minX + maxX) * 0.5,
+            top.position.y + BLOCK_HEIGHT * 0.5 + 0.008,
+            (minZ + maxZ) * 0.5
+        );
+        landingShadow.material.opacity = 0.16 + overlapRatio * 0.14;
+    } else {
+        landingShadow.visible = false;
+    }
+}
+
 function spawnConfetti(count = 16, originPos = null) {
     if (lowPerfMode) count = Math.min(count, 6);
     const top = originPos || (blocks.length > 0 ? blocks[blocks.length - 1].position : new THREE.Vector3());
@@ -1979,7 +2067,7 @@ function activateFury() {
     isFury = true; furyBlocksLeft = CFG.FURY_BLOCKS;
     document.body.classList.add('fury-active');
     showPopup(comboText, '🔥 РЕЖИМ ЯРОСТИ! x2 ОЧКИ', 1400);
-    playSound('fury'); triggerHaptic('heavy');
+    playSound('fury'); triggerHaptic('heavy'); triggerHitStop(45);
     stats.totalFury = (stats.totalFury || 0) + 1; saveStats();
     updateQuest('fury', 1); updateMissionProgress(missions, 'fury', 1); checkAchievements();
 }
@@ -1994,14 +2082,14 @@ function triggerMilestone(points) {
     playSound('milestone'); spawnConfetti(22); triggerHaptic('success');
 }
 
-// ============ ВТОРОЙ ШАНС И GAME OVER ============
+// ============ ВТОРОЙ ШАНС, HIT-STOP, ОДОМЕТР, РИСК И GAME OVER ============
 function canOfferSecondChance() {
     if (secondChanceUsed || secondChanceActive || dailyChallengeActive || gameMode === GAME_MODES.PRECISION) return false;
     if (coins < getSecondChanceCost()) return false;
     return score >= CFG.SECOND_CHANCE_MIN_SCORE || (highScore > 0 && score >= Math.max(5, highScore - CFG.SECOND_CHANCE_NEAR_RECORD));
 }
 
-function offerSecondChance(reason = 'miss') {
+function offerSecondChance() {
     secondChanceActive = true; gameState = GAME_STATES.PAUSED; document.body.classList.remove('in-game');
     if (timeAttackTimer) { clearInterval(timeAttackTimer); timeAttackTimer = null; }
     if (secondChanceSubEl) secondChanceSubEl.textContent = `Промах! Отличная башня (${score} очк.) — продолжить?`;
@@ -2057,9 +2145,127 @@ function hideTowerHeightBanner() { if (towerHeightBanner) towerHeightBanner.clas
 function skipTowerOverview() {
     if (gameState !== GAME_STATES.GAMEOVER || !overviewActive || overviewSkipped || performance.now() < overviewSkipReadyAt) return;
     overviewSkipped = true; clearGameOverTimers(); hideTowerHeightBanner(); playLoseAnimation();
-    gameOverTimers.push(setTimeout(() => showModal(gameOverEl), 120));
+    gameOverTimers.push(setTimeout(() => openGameOverModal(), 120));
 }
 function playLoseAnimation() { if (currentBlock) currentBlock.userData.falling = true; shakeIntensity = Math.max(shakeIntensity, 0.55); }
+
+function triggerHitStop(ms = 42) {
+    hitStopUntil = Math.max(hitStopUntil, performance.now() + ms);
+}
+
+function animateOdometer(el, targetValue, { prefix = '', suffix = '', duration = 520, tickSound = false } = {}) {
+    if (!el) return;
+    const endVal = Math.max(0, Math.round(targetValue || 0));
+    if (endVal === 0) {
+        el.innerText = `${prefix}0${suffix}`;
+        return;
+    }
+    const startTime = performance.now();
+    let lastTick = 0;
+
+    function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = Math.round(endVal * eased);
+        el.innerText = `${prefix}${cur}${suffix}`;
+
+        if (tickSound && t < 1 && now - lastTick > 70) {
+            lastTick = now;
+            playSound('ui_click');
+        }
+        if (t < 1) {
+            const id = requestAnimationFrame(step);
+            odometerRafs.push(id);
+        } else {
+            el.innerText = `${prefix}${endVal}${suffix}`;
+        }
+    }
+    const id = requestAnimationFrame(step);
+    odometerRafs.push(id);
+}
+
+function openGameOverModal() {
+    showModal(gameOverEl);
+    if (!pendingGameOverStats) return;
+    const { scoreVal, coinsVal, xpVal, contractNote } = pendingGameOverStats;
+    animateOdometer(finalScoreVal, scoreVal, { duration: 540, tickSound: true });
+    animateOdometer(gameCoinsEarnedEl, coinsVal, { prefix: '+', suffix: ` 🪙 за игру${contractNote}`, duration: 580 });
+    animateOdometer(gameXPEarnedEl, xpVal, { prefix: '+', suffix: ' опыта', duration: 600 });
+}
+
+function setupGambleUI(pot, contractNote) {
+    gamblePot = pot;
+    gambleUsed = false;
+    gambleContractNote = contractNote || '';
+    if (!gambleBoxEl || !gambleBtn || !gambleResultEl) return;
+
+    const minLoss = Math.floor(pot / 2);
+    if (pot >= 40 && coins >= minLoss) {
+        gambleBoxEl.style.display = 'flex';
+        gambleBtn.disabled = false;
+        gambleBtn.classList.remove('rolling');
+        gambleBtn.textContent = `🎲 РИСКНУТЬ КУШЕМ (${pot} 🪙 → x2 или ÷2)`;
+        gambleResultEl.textContent = '';
+        gambleResultEl.className = 'gamble-result';
+    } else {
+        gambleBoxEl.style.display = 'none';
+    }
+}
+
+function handleGamble() {
+    if (gambleUsed || gamblePot < 40 || !gambleBtn) return;
+    gambleUsed = true;
+    gambleBtn.disabled = true;
+    gambleBtn.classList.add('rolling');
+    gambleBtn.textContent = '🎲 БРОСАЕМ КОСТИ...';
+    if (gambleResultEl) {
+        gambleResultEl.textContent = '';
+        gambleResultEl.className = 'gamble-result';
+    }
+    playSound('ui_click');
+    triggerHaptic('medium');
+
+    const rollTimer = setTimeout(() => {
+        gambleBtn.classList.remove('rolling');
+        const isWin = Math.random() < 0.5;
+
+        if (isWin) {
+            const bonus = gamblePot;
+            coins += bonus;
+            sessionCoins += bonus;
+            safeSetItem(STORAGE_KEYS.COINS, coins);
+            scheduleCloudSave();
+            updateCoinUI();
+            updatePowerupReplayButton();
+            if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} 🪙 за игру${gambleContractNote}`;
+            gambleBtn.textContent = `🎉 УДВОЕНО! (+${bonus} 🪙)`;
+            if (gambleResultEl) {
+                gambleResultEl.textContent = `Куш удвоен! Всего за забег: +${sessionCoins} 🪙`;
+                gambleResultEl.className = 'gamble-result win';
+            }
+            playSound('victory');
+            triggerHaptic('success');
+            showCoinPopup(bonus);
+        } else {
+            const lost = Math.floor(gamblePot / 2);
+            coins = Math.max(0, coins - lost);
+            sessionCoins = Math.max(0, sessionCoins - lost);
+            safeSetItem(STORAGE_KEYS.COINS, coins);
+            scheduleCloudSave();
+            updateCoinUI();
+            updatePowerupReplayButton();
+            if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} 🪙 за игру${gambleContractNote}`;
+            gambleBtn.textContent = `😅 ПОЛОВИНА (-${lost} 🪙)`;
+            if (gambleResultEl) {
+                gambleResultEl.textContent = `Не повезло! Осталось за забег: +${sessionCoins} 🪙`;
+                gambleResultEl.className = 'gamble-result lose';
+            }
+            playSound('gameover');
+            triggerHaptic('error');
+        }
+    }, 450);
+    gameOverTimers.push(rollTimer);
+}
 
 function triggerGameOver() {
     if (gameState === GAME_STATES.GAMEOVER) return;
@@ -2095,16 +2301,24 @@ function triggerGameOver() {
         updateContractHUD();
     }
 
-    if (finalScoreVal) finalScoreVal.innerText = score;
-    if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} 🪙 за игру${contractNote}`;
-    if (gameXPEarnedEl) gameXPEarnedEl.innerText = `+${sessionXP} опыта`;
+    pendingGameOverStats = {
+        scoreVal: score,
+        coinsVal: sessionCoins,
+        xpVal: sessionXP,
+        contractNote,
+    };
+    if (finalScoreVal) finalScoreVal.innerText = '0';
+    if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+0 🪙 за игру${contractNote}`;
+    if (gameXPEarnedEl) gameXPEarnedEl.innerText = '+0 опыта';
     if (gameOverHeightEl) gameOverHeightEl.innerText = builtMeters > 0 ? `🏗️ Высота: ${builtMeters} м · ${getHeightComparison(builtMeters)}` : '';
     const nrEl = $('new-record'); if (nrEl) nrEl.style.display = isNewRecord ? 'block' : 'none';
+    setupGambleUI(sessionCoins, contractNote);
 
     restoreDailyVisuals(); dailyChallengeActive = false; dailyModifiers = {};
     updatePowerupReplayButton(); clearGameOverTimers();
 
     if (builtMeters >= 3) {
+        if (scene?.fog) { scene.fog.near = 45; scene.fog.far = 160; }
         const d = safeGetAdaptiveD(window.innerWidth / window.innerHeight);
         const topY = blocks.length > 0 ? blocks[blocks.length - 1].position.y : 0;
         overviewTargetY = topY * 0.5;
@@ -2113,10 +2327,10 @@ function triggerGameOver() {
         blocks.forEach(b => { b.visible = true; });
         showTowerHeightBanner(builtMeters);
         gameOverTimers.push(setTimeout(() => { hideTowerHeightBanner(); playLoseAnimation(); }, 1650));
-        gameOverTimers.push(setTimeout(() => showModal(gameOverEl), 2050));
+        gameOverTimers.push(setTimeout(() => openGameOverModal(), 2050));
     } else {
         playLoseAnimation();
-        gameOverTimers.push(setTimeout(() => showModal(gameOverEl), 450));
+        gameOverTimers.push(setTimeout(() => openGameOverModal(), 450));
     }
     updateTelegramBackButton();
 }
@@ -2146,7 +2360,7 @@ function dropBlock() {
     const isDiamondAuto = (bType === BLOCK_TYPES.DIAMOND && !missX && !missZ);
     if (missX || missZ) {
         currentBlock.userData.falling = true;
-        if (canOfferSecondChance()) { offerSecondChance('miss'); return; }
+        if (canOfferSecondChance()) { offerSecondChance(); return; }
         triggerGameOver(); return;
     }
     if (noCutActive && !isDiamondAuto && maxDiff >= perfectThreshold) { currentBlock.userData.falling = true; triggerGameOver(); return; }
@@ -2196,6 +2410,7 @@ function dropBlock() {
 
         blocks.push(currentBlock);
         spawnPerfectWave(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d, prevColor);
+        spawnSeamFlash(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d);
         playSound('perfect', combo); triggerHaptic('medium');
         showPopup(perfectText, combo > 1 ? `ИДЕАЛЬНО x${combo}` : 'ИДЕАЛЬНО!', 750);
         stats.totalPerfect = (stats.totalPerfect || 0) + 1;
@@ -2209,7 +2424,7 @@ function dropBlock() {
         const newD = movingAxis === 'z' ? sizeZ - absDiffZ : sizeZ;
         if (newW < 0.08 || newD < 0.08) {
             currentBlock.userData.falling = true;
-            if (canOfferSecondChance()) { offerSecondChance('miss'); return; }
+            if (canOfferSecondChance()) { offerSecondChance(); return; }
             triggerGameOver(); return;
         }
         createDebris(movingAxis === 'x' ? diffX : diffZ, movingAxis === 'x' ? sizeX : sizeZ, movingAxis === 'x' ? newW : newD, movingAxis, top);
@@ -2222,7 +2437,7 @@ function dropBlock() {
         const nm = makeBlock(finalW, BLOCK_HEIGHT, finalD, prevColor, BLOCK_TYPES.NORMAL);
         nm.position.set(newX, posY, newZ); Object.assign(nm.userData, { w: finalW, d: finalD, color: prevColor, blockType: BLOCK_TYPES.NORMAL, squash: 0 });
         scene.add(nm); blocks.push(nm); currentBlock = nm;
-        if (bType === BLOCK_TYPES.BOMB) { basePoints = -1; playSound('bomb'); spawnBombParticles(); triggerHaptic('error'); showPopup(bonusText, '💥 ВЗРЫВ! -1', 900); }
+        if (bType === BLOCK_TYPES.BOMB) { basePoints = -1; playSound('bomb'); spawnBombParticles(); triggerHaptic('error'); triggerHitStop(50); showPopup(bonusText, '💥 ВЗРЫВ! -1', 900); }
         else { playSound('drop'); triggerHaptic('light'); shakeIntensity = Math.max(shakeIntensity, 0.14); addCoins(1); }
         updateQuest('cut', 1);
         updateMissionProgress(missions, 'cut', 1);
@@ -2298,7 +2513,7 @@ function dropBlock() {
     if (!recordLinePassed && recordLineGroup && (score > highScore || floors > bestHeight)) {
         recordLinePassed = true;
         if (recordLineGroup.userData?.ringMat) { recordLineGroup.userData.ringMat.color.setHex(0x00E676); recordLineGroup.userData.ringMat.opacity = 0.45; }
-        playSound('record_break'); spawnConfetti(28, recordLineGroup.position); showPopup(milestoneText, '👑 РЕКОРД ПОБИТ!', 1500); triggerHaptic('success');
+        playSound('record_break'); spawnConfetti(28, recordLineGroup.position); showPopup(milestoneText, '👑 РЕКОРД ПОБИТ!', 1500); triggerHaptic('success'); triggerHitStop(45);
     }
 
     if (isFury) { furyBlocksLeft--; if (furyBlocksLeft <= 0) { isFury = false; document.body.classList.remove('fury-active'); } }
@@ -2330,7 +2545,7 @@ function goToMenu() {
     clearGameOverTimers();
     if (secondChanceRaf) { cancelAnimationFrame(secondChanceRaf); secondChanceRaf = null; }
     if (timeAttackTimer) { clearInterval(timeAttackTimer); timeAttackTimer = null; }
-    gameState = GAME_STATES.MENU; secondChanceActive = false; overviewActive = false; overviewSkipped = false; cameraZoomPulse = 0; activeContract = null;
+    gameState = GAME_STATES.MENU; secondChanceActive = false; overviewActive = false; overviewSkipped = false; cameraZoomPulse = 0; hitStopUntil = 0; activeContract = null;
     document.body.classList.remove('in-game', 'fury-active');
     stopMusic(); stopWindSystem(); hideTowerHeightBanner(); updateContractHUD();
     restoreDailyVisuals(); dailyChallengeActive = false; dailyModifiers = {};
@@ -2359,7 +2574,11 @@ function updateCamera(dt = 1) {
     }
 
     const targetY = blocks.length > 0 ? blocks[blocks.length - 1].position.y : 0;
-    camera.position.y += ((targetY + 12) - camera.position.y) * Math.min(1, 0.1 * dt);
+    const speedRatio = Math.max(0, Math.min(1, (currentSpeed - BASE_SPEED) / Math.max(0.01, dynamicMaxSpeed - BASE_SPEED)));
+    const heightRatio = Math.min(1, Math.max(0, blocks.length - 1) / 80);
+    const adaptiveLift = speedRatio * 2.2 + heightRatio * 2.8;
+
+    camera.position.y += ((targetY + 12 + adaptiveLift) - camera.position.y) * Math.min(1, 0.1 * dt);
     if (shakeIntensity > 0.01) {
         camera.position.x = camX + (Math.random() - 0.5) * shakeIntensity;
         camera.position.z = camZ + (Math.random() - 0.5) * shakeIntensity;
@@ -2385,6 +2604,13 @@ function animate() {
     rafId = requestAnimationFrame(animate);
     try {
         const rawDelta = clock.getDelta(), dt = Math.min(rawDelta * 60, 2.5), now = performance.now();
+
+        if (now < hitStopUntil) {
+            updateCamera(0.35);
+            renderer.render(scene, camera);
+            return;
+        }
+
         try {
             updateFpsCounter();
             if (now - lastPerfCheck > 2000) {
@@ -2395,6 +2621,7 @@ function animate() {
                         lowPerfMode = true;
                         try { removeEnvironmentParticles(scene); } catch (e) {}
                         try { disposeAtmosphereLayers(scene); } catch (e) {}
+                        try { disposeHeightProps(scene); } catch (e) {}
                         renderer.setPixelRatio(1);
                     }
                 } else lowFpsStrikes = 0;
@@ -2402,6 +2629,8 @@ function animate() {
         } catch (e) {}
 
         if (scene?.background) scene.background.lerp(targetBgColor, Math.min(1, 0.03 * dt));
+        if (scene?.fog) scene.fog.color.copy(scene.background);
+        updateAnimatedMaterials(dt, now, lowPerfMode);
 
         if (gameState === GAME_STATES.PLAYING && currentBlock?.userData.moving) {
             let speed = currentSpeed;
@@ -2445,10 +2674,25 @@ function animate() {
             w.material.opacity = Math.max(0, 0.9 * (1 - t));
             if (t >= 1) { w.material.dispose(); scene.remove(w); perfectWaves.splice(i, 1); }
         }
+        for (let i = seamFlashes.length - 1; i >= 0; i--) {
+            const f = seamFlashes[i];
+            f.userData.age += 0.085 * dt;
+            const t = f.userData.age;
+            f.scale.set(
+                f.userData.baseW + 0.08 + t * 0.24,
+                Math.max(0.012, 0.075 * (1 - t * 0.72)),
+                f.userData.baseD + 0.08 + t * 0.24
+            );
+            f.material.opacity = Math.max(0, 0.95 * (1 - t));
+            if (t >= 1) { f.material.dispose(); scene.remove(f); seamFlashes.splice(i, 1); }
+        }
+        updateLandingShadow();
+
         if (recordLineGroup && !recordLinePassed && recordLineGroup.userData?.sprite) recordLineGroup.userData.sprite.position.y = 0.45 + Math.sin(now * 0.004) * 0.16;
         if (!lowPerfMode) {
             try { updateEnvironmentParticles(rawDelta); } catch (e) {}
             try { updateAtmosphereLayers(rawDelta, Math.max(0, blocks.length - 1), BLOCK_HEIGHT); } catch (e) {}
+            try { updateHeightProps(rawDelta, now, Math.max(0, blocks.length - 1)); } catch (e) {}
         }
         updateCamera(dt);
         renderer.render(scene, camera);
@@ -2523,6 +2767,7 @@ function bindEvents() {
         if (on && gameState === GAME_STATES.PLAYING) startMusic(CFG.MUSIC_BASE_TEMPO); else stopMusic();
     });
 
+    safeClick(gambleBtn, handleGamble);
     safeClick(restartPowerupsBtn, restartWithSamePowerups);
     safeClick($('restart-btn'), () => { activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS }; activeContract = null; hideModal(gameOverEl, { restoreMenu: false }); startGame(); });
     safeClick($('menu-btn'), goToMenu);
