@@ -1,4 +1,4 @@
-// textures.js — процедурные текстуры скинов, кэш материалов и 3D-блоки
+// textures.js — процедурные текстуры, MeshStandardMaterial с бликами и анимация Эпических/Легендарных скинов
 
 import * as THREE from 'three';
 import { BLOCK_TYPES, BLOCK_GLOW_COLORS } from './constants.js?v=18';
@@ -15,6 +15,13 @@ const BLOCK_MATERIAL_CACHE = new Map();
 const DEBRIS_MATERIAL_CACHE = new Map();
 const LOCAL_TEXTURE_CACHE = new Map();
 const PARTICLE_MAT_CACHE = new Map();
+const ANIMATED_MATERIALS = [];
+
+// Узоры, у которых есть живая анимация текстуры или пульсация свечения
+const ANIMATED_PATTERNS = new Set([
+    'gem', 'magma', 'circuit', 'stars', 'holo',
+    'royal', 'phoenix', 'chrono', 'astral', 'first_wipe'
+]);
 
 export function getParticleMaterial(color) {
     if (!PARTICLE_MAT_CACHE.has(color)) {
@@ -25,7 +32,11 @@ export function getParticleMaterial(color) {
 
 export function getDebrisMaterial(color) {
     if (!DEBRIS_MATERIAL_CACHE.has(color)) {
-        DEBRIS_MATERIAL_CACHE.set(color, new THREE.MeshLambertMaterial({ color }));
+        DEBRIS_MATERIAL_CACHE.set(color, new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.55,
+            metalness: 0.12,
+        }));
     }
     return DEBRIS_MATERIAL_CACHE.get(color);
 }
@@ -40,6 +51,40 @@ export function clearVisualCaches() {
         if (tex && typeof tex.dispose === 'function') tex.dispose();
     });
     LOCAL_TEXTURE_CACHE.clear();
+
+    ANIMATED_MATERIALS.length = 0;
+}
+
+export function updateAnimatedMaterials(dt = 1, now = performance.now(), lowPerfMode = false) {
+    if (lowPerfMode || ANIMATED_MATERIALS.length === 0) return;
+    const t = now * 0.001;
+
+    for (let i = 0; i < ANIMATED_MATERIALS.length; i++) {
+        const entry = ANIMATED_MATERIALS[i];
+        const { tex, side, top, mode, baseIntensity } = entry;
+
+        if (mode === 'scroll_diag' && tex) {
+            tex.offset.x = (tex.offset.x + 0.0022 * dt) % 1;
+            tex.offset.y = (tex.offset.y + 0.0014 * dt) % 1;
+        } else if (mode === 'scroll_slow' && tex) {
+            tex.offset.x = (tex.offset.x + 0.0012 * dt) % 1;
+        }
+
+        if (mode === 'pulse_strong' || mode === 'first_wipe') {
+            const wave = 0.5 + 0.5 * Math.sin(t * 3.4);
+            const val = baseIntensity + wave * 0.22;
+            side.emissiveIntensity = val;
+            top.emissiveIntensity = val * 0.9;
+            if (mode === 'first_wipe' && tex) {
+                tex.offset.y = (tex.offset.y + 0.0015 * dt) % 1;
+            }
+        } else if (mode === 'pulse_soft') {
+            const wave = 0.5 + 0.5 * Math.sin(t * 2.2);
+            const val = baseIntensity + wave * 0.14;
+            side.emissiveIntensity = val;
+            top.emissiveIntensity = val;
+        }
+    }
 }
 
 export function createGlowTexture() {
@@ -98,7 +143,7 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
         g.addColorStop(0, '#FFF59D'); g.addColorStop(0.5, '#FFD54F'); g.addColorStop(1, '#FFB300');
         ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
         ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 112, 112);
-    }  else if (type === BLOCK_TYPES.RAINBOW) {
+    } else if (type === BLOCK_TYPES.RAINBOW) {
         const g = ctx.createLinearGradient(0, 0, 128, 0);
         g.addColorStop(0, '#FF1744'); g.addColorStop(0.25, '#FFEA00'); g.addColorStop(0.5, '#00E676'); g.addColorStop(0.75, '#00B0FF'); g.addColorStop(1, '#D500F9');
         ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
@@ -115,14 +160,13 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
         ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('💎', 64, 66);
     } else {
-        // Базовое мягкое освещение грани
         const shade = ctx.createLinearGradient(0, 0, 0, 128);
         shade.addColorStop(0, 'rgba(255,255,255,0.16)');
         shade.addColorStop(1, 'rgba(0,0,0,0.16)');
         ctx.fillStyle = shade;
         ctx.fillRect(0, 0, 128, 128);
 
-        // === РЕДКИЕ: простые узоры ===
+        // === РЕДКИЕ ===
         if (pattern === 'dots') {
             ctx.fillStyle = 'rgba(255,255,255,0.28)';
             [[26, 26], [96, 26], [64, 64], [26, 102], [96, 102]].forEach(([x, y]) => {
@@ -162,7 +206,7 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
             ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(24, 110); ctx.lineTo(108, 24); ctx.moveTo(58, 116); ctx.lineTo(118, 56); ctx.stroke();
         }
-        // === ЭПИЧЕСКИЕ: сложные текстуры ===
+        // === ЭПИЧЕСКИЕ ===
         else if (pattern === 'gem') {
             ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(64, 14); ctx.lineTo(114, 64); ctx.lineTo(64, 114); ctx.lineTo(14, 64); ctx.closePath(); ctx.stroke();
@@ -194,11 +238,11 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
             });
         } else if (pattern === 'holo') {
             const h = ctx.createLinearGradient(0, 0, 128, 128);
-            h.addColorStop(0, 'rgba(0,255,255,0.4)'); h.addColorStop(0.33, 'rgba(255,0,255,0.34)');
-            h.addColorStop(0.66, 'rgba(255,255,0,0.34)'); h.addColorStop(1, 'rgba(0,255,150,0.4)');
+            h.addColorStop(0, 'rgba(0,255,255,0.45)'); h.addColorStop(0.33, 'rgba(255,0,255,0.38)');
+            h.addColorStop(0.66, 'rgba(255,255,0,0.38)'); h.addColorStop(1, 'rgba(0,255,255,0.45)');
             ctx.fillStyle = h; ctx.fillRect(0, 0, 128, 128);
         }
-        // === ЛЕГЕНДАРНЫЕ: орнаменты и символы ===
+        // === ЛЕГЕНДАРНЫЕ ===
         else if (pattern === 'royal') {
             ctx.strokeStyle = 'rgba(255, 250, 200, 0.9)'; ctx.lineWidth = 5; ctx.strokeRect(10, 10, 108, 108);
             ctx.lineWidth = 2; ctx.strokeRect(20, 20, 88, 88);
@@ -226,48 +270,21 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
             ctx.lineTo(64, 112); ctx.lineTo(54, 74); ctx.lineTo(16, 64); ctx.lineTo(54, 54); ctx.closePath();
             ctx.stroke();
         } else if (pattern === 'first_wipe') {
-            // Тёмная обсидианово-золотая призма
             const bg = ctx.createLinearGradient(0, 0, 128, 128);
             bg.addColorStop(0, 'rgba(18, 6, 36, 0.72)');
             bg.addColorStop(0.5, 'rgba(255, 193, 7, 0.25)');
             bg.addColorStop(1, 'rgba(0, 245, 212, 0.32)');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, 128, 128);
-
-            // Диагональные световые лучи
-            ctx.strokeStyle = 'rgba(255, 215, 0, 0.35)';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(0, 96); ctx.lineTo(96, 0);
-            ctx.moveTo(32, 128); ctx.lineTo(128, 32);
-            ctx.stroke();
-
-            // Двойная золотая рамка
-            ctx.strokeStyle = '#FFD700';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(8, 8, 112, 112);
-            ctx.strokeStyle = 'rgba(0, 245, 212, 0.8)';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(16, 16, 96, 96);
-
-            // Центральная печать «перезагрузки» (кристалл в кольце)
-            ctx.strokeStyle = '#FFF59D';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(64, 64, 28, 0, Math.PI * 2);
-            ctx.stroke();
-
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.35)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, 96); ctx.lineTo(96, 0); ctx.moveTo(32, 128); ctx.lineTo(128, 32); ctx.stroke();
+            ctx.strokeStyle = '#FFD700'; ctx.lineWidth = 4; ctx.strokeRect(8, 8, 112, 112);
+            ctx.strokeStyle = 'rgba(0, 245, 212, 0.8)'; ctx.lineWidth = 2; ctx.strokeRect(16, 16, 96, 96);
+            ctx.strokeStyle = '#FFF59D'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(64, 64, 28, 0, Math.PI * 2); ctx.stroke();
             const core = ctx.createLinearGradient(44, 44, 84, 84);
-            core.addColorStop(0, '#FFFFFF');
-            core.addColorStop(0.5, '#FFD700');
-            core.addColorStop(1, '#FF2A85');
+            core.addColorStop(0, '#FFFFFF'); core.addColorStop(0.5, '#FFD700'); core.addColorStop(1, '#FF2A85');
             ctx.fillStyle = core;
-            ctx.beginPath();
-            ctx.moveTo(64, 34); ctx.lineTo(84, 64); ctx.lineTo(64, 94); ctx.lineTo(44, 64);
-            ctx.closePath();
-            ctx.fill();
-
-            // Искры по углам
+            ctx.beginPath(); ctx.moveTo(64, 34); ctx.lineTo(84, 64); ctx.lineTo(64, 94); ctx.lineTo(44, 64); ctx.closePath(); ctx.fill();
             ctx.fillStyle = '#FFFFFF';
             [[24, 24, 3], [104, 24, 3], [24, 104, 3], [104, 104, 3]].forEach(([x, y, r]) => {
                 ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
@@ -282,9 +299,41 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
     }
 
     const tex = new THREE.CanvasTexture(c);
+    if (ANIMATED_PATTERNS.has(pattern) || type === BLOCK_TYPES.RAINBOW) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+    }
     tex.needsUpdate = true;
     LOCAL_TEXTURE_CACHE.set(key, tex);
     return tex;
+}
+
+function getMaterialFinish(type, pattern) {
+    if (type === BLOCK_TYPES.GOLDEN || pattern === 'royal' || pattern === 'first_wipe') {
+        return { roughness: 0.24, metalness: 0.55 };
+    }
+    if (type === BLOCK_TYPES.DIAMOND || pattern === 'gem' || pattern === 'frost' || pattern === 'chrono') {
+        return { roughness: 0.16, metalness: 0.25 };
+    }
+    if (type === BLOCK_TYPES.BOMB) {
+        return { roughness: 0.48, metalness: 0.35 };
+    }
+    if (pattern === 'holo' || pattern === 'circuit' || pattern === 'astral') {
+        return { roughness: 0.22, metalness: 0.42 };
+    }
+    if (pattern === 'none') {
+        return { roughness: 0.62, metalness: 0.06 };
+    }
+    return { roughness: 0.4, metalness: 0.16 };
+}
+
+function getAnimationMode(type, pattern) {
+    if (type === BLOCK_TYPES.RAINBOW || pattern === 'holo') return 'scroll_diag';
+    if (pattern === 'stars' || pattern === 'astral' || pattern === 'circuit') return 'scroll_slow';
+    if (pattern === 'first_wipe') return 'first_wipe';
+    if (pattern === 'magma' || pattern === 'phoenix' || type === BLOCK_TYPES.DRAGON) return 'pulse_strong';
+    if (pattern === 'royal' || pattern === 'chrono' || pattern === 'gem' || type === BLOCK_TYPES.GOLDEN || type === BLOCK_TYPES.DIAMOND) return 'pulse_soft';
+    return null;
 }
 
 export function createBlockMesh(w, h, d, color, type = BLOCK_TYPES.NORMAL, { skin = 'default', pattern = 'none', redTheme = false, glowTexture = null } = {}) {
@@ -293,45 +342,59 @@ export function createBlockMesh(w, h, d, color, type = BLOCK_TYPES.NORMAL, { ski
 
     if (!materials) {
         const tex = createBlockTexture(color, type, skin, redTheme, pattern);
-        let sideOpts = { map: tex };
-        let topOpts = { color };
+        const finish = getMaterialFinish(type, pattern);
+        let sideOpts = { map: tex, roughness: finish.roughness, metalness: finish.metalness };
+        let topOpts = { color, roughness: Math.max(0.12, finish.roughness - 0.08), metalness: finish.metalness };
+
         if (type === BLOCK_TYPES.GOLDEN) {
-            sideOpts.emissive = new THREE.Color(0xFFB300); sideOpts.emissiveIntensity = 0.5;
-            topOpts.emissive = new THREE.Color(0xFFB300); topOpts.emissiveIntensity = 0.5;
+            sideOpts.emissive = new THREE.Color(0xFFB300); sideOpts.emissiveIntensity = 0.42;
+            topOpts.emissive = new THREE.Color(0xFFB300); topOpts.emissiveIntensity = 0.42;
             topOpts.color = new THREE.Color(0xFFC107);
         } else if (type === BLOCK_TYPES.BOMB) {
-            sideOpts.emissive = new THREE.Color(0xFF0000); sideOpts.emissiveIntensity = 0.6;
-            topOpts.emissive = new THREE.Color(0xFF0000); topOpts.emissiveIntensity = 0.6;
+            sideOpts.emissive = new THREE.Color(0xFF0000); sideOpts.emissiveIntensity = 0.55;
+            topOpts.emissive = new THREE.Color(0xFF0000); topOpts.emissiveIntensity = 0.55;
             topOpts.color = new THREE.Color(0x330000);
-        }  else if (type === BLOCK_TYPES.RAINBOW) {
-            sideOpts.emissive = new THREE.Color(0xFF00FF); sideOpts.emissiveIntensity = 0.5;
-            topOpts.emissive = new THREE.Color(0xFF00FF); topOpts.emissiveIntensity = 0.5;
+        } else if (type === BLOCK_TYPES.RAINBOW) {
+            sideOpts.emissive = new THREE.Color(0xFF00FF); sideOpts.emissiveIntensity = 0.45;
+            topOpts.emissive = new THREE.Color(0xFF00FF); topOpts.emissiveIntensity = 0.45;
             topOpts.color = new THREE.Color(0xFF00FF);
         } else if (type === BLOCK_TYPES.DRAGON) {
-            sideOpts.emissive = new THREE.Color(0xFF6600); sideOpts.emissiveIntensity = 0.7;
-            topOpts.emissive = new THREE.Color(0xFF6600); topOpts.emissiveIntensity = 0.7;
+            sideOpts.emissive = new THREE.Color(0xFF6600); sideOpts.emissiveIntensity = 0.6;
+            topOpts.emissive = new THREE.Color(0xFF6600); topOpts.emissiveIntensity = 0.6;
             topOpts.color = new THREE.Color(0xB71C1C);
         } else if (type === BLOCK_TYPES.DIAMOND) {
-            sideOpts.emissive = new THREE.Color(0x00BCD4); sideOpts.emissiveIntensity = 0.6;
-            topOpts.emissive = new THREE.Color(0x00BCD4); topOpts.emissiveIntensity = 0.6;
+            sideOpts.emissive = new THREE.Color(0x00BCD4); sideOpts.emissiveIntensity = 0.5;
+            topOpts.emissive = new THREE.Color(0x00BCD4); topOpts.emissiveIntensity = 0.5;
             topOpts.color = new THREE.Color(0x00BCD4);
         } else {
-            const baseGlow = pattern === 'first_wipe' ? 0.24 : pattern === 'none' ? 0.08 : 0.14;
+            const baseGlow = pattern === 'first_wipe' ? 0.24 : pattern === 'none' ? 0.06 : 0.14;
             sideOpts.emissive = new THREE.Color(color); sideOpts.emissiveIntensity = baseGlow;
             topOpts.emissive = new THREE.Color(color); topOpts.emissiveIntensity = baseGlow;
             if (redTheme) { sideOpts.emissive = new THREE.Color(0xFF4444); sideOpts.emissiveIntensity = 0.2; }
         }
-        const side = new THREE.MeshLambertMaterial(sideOpts);
-        const top = new THREE.MeshLambertMaterial(topOpts);
+
+        const side = new THREE.MeshStandardMaterial(sideOpts);
+        const top = new THREE.MeshStandardMaterial(topOpts);
         materials = [side, side, top, top, side, side];
         BLOCK_MATERIAL_CACHE.set(cacheKey, materials);
+
+        const animMode = getAnimationMode(type, pattern);
+        if (animMode) {
+            ANIMATED_MATERIALS.push({
+                tex,
+                side,
+                top,
+                mode: animMode,
+                baseIntensity: sideOpts.emissiveIntensity || 0.14,
+            });
+        }
     }
 
     const mesh = new THREE.Mesh(SHARED_UNIT_BOX_GEO, materials);
     mesh.scale.set(w, h, d);
     mesh.userData = { w, d, blockType: type, sharedGeometry: true, sharedMaterial: true };
 
-    if (glowTexture && type !== BLOCK_TYPES.NORMAL && type !== BLOCK_TYPES.CRUMBLE) {
+    if (glowTexture && type !== BLOCK_TYPES.NORMAL) {
         const glowColor = BLOCK_GLOW_COLORS[type];
         const isSecret = type === BLOCK_TYPES.RAINBOW || type === BLOCK_TYPES.DRAGON || type === BLOCK_TYPES.DIAMOND;
         const spriteMat = new THREE.SpriteMaterial({
