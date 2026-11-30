@@ -64,7 +64,7 @@ function safeGetAdaptiveD(aspect) {
 }
 
 // ============ TELEGRAM & HAPTICS ============
-const TELEGRAM_APP_URL = 'https://t.me/TowerGameeee_bot/app';
+const TELEGRAM_APP_URL = 'https://t.me/TowerGameeee_bot';
 const tg = window.Telegram?.WebApp;
 
 if (tg) {
