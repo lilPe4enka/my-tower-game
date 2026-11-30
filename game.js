@@ -12,7 +12,7 @@ import { saveLastFocus, restoreLastFocus, trapFocus, releaseFocusTrap, setupEsca
 import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventReward, getEventStats, formatEventDate, isEventsSystemActive } from './seasonal-events.js?v=18';
 import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=18';
 import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=18';
-import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=25';
+import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=33';
 import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=18';
 import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=24';
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
@@ -23,6 +23,9 @@ import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, initAudio
 import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=27';
 import { getContractById, getContractsForMode, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=22';
 import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=28';
+import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=30';
+import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName, formatDuelHUD } from './duels.js?v=32';
+import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=33';
 
 setupGlobalErrorHandler();
 const wipeResult = runGlobalWipeIfNeeded();
@@ -61,7 +64,7 @@ function safeGetAdaptiveD(aspect) {
 }
 
 // ============ TELEGRAM & HAPTICS ============
-const TELEGRAM_APP_URL = 'https://t.me/YOUR_BOT_USERNAME/app';
+const TELEGRAM_APP_URL = 'https://t.me/TowerGameeee_bot/app';
 const tg = window.Telegram?.WebApp;
 
 if (tg) {
@@ -152,6 +155,7 @@ function handleModalDismiss(el) {
     if (el === pauseScreen && gameState === GAME_STATES.PAUSED) { togglePause(); return; }
     if (el === gameOverEl) { goToMenu(); return; }
     if (el === powerupsScreen) { pendingGameMode = null; selectedContractId = null; }
+    if (el === duelInviteScreen) { pendingDuelInvite = null; }
     if (el === minigamesScreen) { stopActiveMinigame(); stopMinigamesCooldownTimer(); }
     if (el === wheelScreen && wheelTimerInterval) { clearInterval(wheelTimerInterval); wheelTimerInterval = null; }
     hideModal(el);
@@ -169,7 +173,7 @@ async function showModal(el) {
     if (modalContent) {
         trapFocus(modalContent);
         addCloseButtonToModal(modalContent, () => handleModalDismiss(el));
-        const animEls = modalContent.querySelectorAll('.ach-item, .skin-item, .customize-item, .powerup-item, .lb-attempt, .quest-chip, .mission-item, .event-reward-item');
+        const animEls = modalContent.querySelectorAll('.ach-item, .skin-item, .customize-item, .powerup-item, .lb-attempt, .quest-chip, .mission-item, .event-reward-item, .title-item');
         if (animEls.length > 0 && animEls.length < 30) staggerElements(animEls, 40);
     }
     setupEscapeKeyHandler(el, () => handleModalDismiss(el));
@@ -285,6 +289,7 @@ const BASE_SPEED = CFG.BASE_SPEED;
 
 let dynamicMaxSpeed = CFG.DEFAULT_MAX_SPEED;
 let scene, camera, renderer;
+let sceneLights = null;
 let bgStarsGroup = null;
 let blocks = [], debris = [], confetti = [], perfectWaves = [], seamFlashes = [];
 let landingShadow = null;
@@ -297,6 +302,12 @@ let targetCameraAngle = Math.PI / 4;
 
 let selectedContractId = null;
 let activeContract = null;
+
+let currentRunSeed = generateRunSeed();
+let runRng = Math.random;
+let activeDuel = null;
+let pendingDuelInvite = null;
+let duelLineGroup = null, duelLinePassed = false;
 
 let coins = safeParseInt(safeGetItem(STORAGE_KEYS.COINS, '0'), 0);
 let sessionCoins = 0, sessionXP = 0;
@@ -338,7 +349,7 @@ let overviewActive = false, overviewTargetZoom = 1, overviewTargetY = 0, overvie
 let wheelController = null, wheelTimerInterval = null;
 
 const DEFAULT_SETTINGS = { ...DEFAULTS.SETTINGS };
-const DEFAULT_STATS = { ...DEFAULTS.STATS, missionsCompleted: 0, eventsRewards: 0, contractsWon: 0 };
+const DEFAULT_STATS = { ...DEFAULTS.STATS, missionsCompleted: 0, eventsRewards: 0, contractsWon: 0, duelsWon: 0, duelsPlayed: 0, totalBlocks: 0, gambleWins: 0, gamblePlayed: 0 };
 
 let settings = { ...DEFAULT_SETTINGS, ...validateObject(safeGetItem(STORAGE_KEYS.SETTINGS, null), DEFAULT_SETTINGS) };
 function saveSettings() { safeSetItem(STORAGE_KEYS.SETTINGS, settings); scheduleCloudSave(); }
@@ -350,6 +361,11 @@ if (stats.wheelSpins === undefined) stats.wheelSpins = 0;
 if (stats.minigamesWon === undefined) stats.minigamesWon = 0;
 if (stats.upgradesBought === undefined) stats.upgradesBought = 0;
 if (stats.contractsWon === undefined) stats.contractsWon = 0;
+if (stats.duelsWon === undefined) stats.duelsWon = 0;
+if (stats.duelsPlayed === undefined) stats.duelsPlayed = 0;
+if (stats.totalBlocks === undefined) stats.totalBlocks = stats.totalPerfect || 0;
+if (stats.gambleWins === undefined) stats.gambleWins = 0;
+if (stats.gamblePlayed === undefined) stats.gamblePlayed = 0;
 function saveStats() { safeSetItem(STORAGE_KEYS.STATS, stats); scheduleCloudSave(); }
 
 let totalScoreAllTime = safeParseInt(safeGetItem(STORAGE_KEYS.TOTAL_SCORE, '0'), 0);
@@ -415,6 +431,13 @@ const powerupsScreen = $('powerups-screen'), chestScreen = $('chest-screen');
 const prestigeConfirmScreen = $('prestige-confirm-screen'), prestigeChestScreen = $('prestige-chest-screen'), eventScreen = $('event-screen');
 const minigamesScreen = $('minigames-screen'), minigamesStatusEl = $('minigames-status'), minigamesListEl = $('minigames-list'), minigameStageEl = $('minigame-stage'), minigameResultEl = $('minigame-result');
 const upgradesListEl = $('upgrades-list'), contractListEl = $('contract-list'), contractHudEl = $('contract-hud');
+const duelHudEl = $('duel-hud'), duelResultBoxEl = $('duel-result-box'), duelResultTitleEl = $('duel-result-title'), duelResultSubEl = $('duel-result-sub');
+const duelInviteScreen = $('duel-invite-screen'), duelInviteTitleEl = $('duel-invite-title'), duelInviteDescEl = $('duel-invite-desc'), duelInviteModeEl = $('duel-invite-mode'), duelInviteTargetEl = $('duel-invite-target');
+const titlesScreen = $('titles-screen'), titlesListEl = $('titles-list'), titlesProgressEl = $('titles-progress');
+const profileTitleBtn = $('profile-title-btn'), profileTitleIconEl = $('profile-title-icon'), profileTitleNameEl = $('profile-title-name');
+const statTotalHeightEl = $('stat-total-height'), statHeightCompareEl = $('stat-height-compare');
+const statAccuracyEl = $('stat-accuracy'), statMaxComboEl = $('stat-max-combo'), statDuelsEl = $('stat-duels');
+const statGambleEl = $('stat-gamble'), statContractsEl = $('stat-contracts'), statGamesEl = $('stat-games');
 const wheelScreen = $('wheel-screen'), wheelCanvas = $('wheel-canvas'), wheelStatusEl = $('wheel-status'), wheelResultEl = $('wheel-result'), wheelSpinBtn = $('wheel-spin-btn'), wheelBannerDescEl = $('wheel-banner-desc'), wheelBannerDotEl = $('wheel-banner-dot');
 const rerollMissionsBtn = $('reroll-missions-btn');
 const secondChanceOverlay = $('second-chance-overlay'), secondChanceSubEl = $('second-chance-sub'), secondChanceTimerFill = $('second-chance-timer-fill'), secondChanceBuyBtn = $('second-chance-buy'), secondChanceSkipBtn = $('second-chance-skip');
@@ -475,6 +498,7 @@ function startDailyChallenge() {
     dailyChallengeActive = true;
     dailyModifiers = getDailyChallenge().modifiers;
     activeContract = null;
+    activeDuel = null;
     markDailyChallengePlayed(); renderDailyChallenge();
     startGame(GAME_MODES.CLASSIC);
 }
@@ -769,7 +793,7 @@ function switchMenuTab(tabName) {
     const vp = $('tab-viewport'); if (vp) vp.scrollTop = 0;
     if (tabName === 'shop') { renderShop(); switchShopTab(currentShopTab); }
     else if (tabName === 'tasks') { renderMissions(); updateChestUI(); updateWheelUI(); }
-    else if (tabName === 'profile') { updateLevelUI(); updatePrestigeUI(); }
+    else if (tabName === 'profile') { updateLevelUI(); updatePrestigeUI(); renderProfileStats(); }
     updateTelegramBackButton();
 }
 
@@ -927,7 +951,11 @@ function renderShop() {
         skinListEl.appendChild(div);
     }
 
-    skinListEl.querySelectorAll('button.equip').forEach(btn => safeClick(btn, () => { currentSkin = btn.dataset.skin; safeSetItem(STORAGE_KEYS.SKIN, currentSkin); scheduleCloudSave(); applySkinEffect(); renderShop(); }));
+    skinListEl.querySelectorAll('button.equip').forEach(btn => safeClick(btn, () => {
+        currentSkin = btn.dataset.skin; safeSetItem(STORAGE_KEYS.SKIN, currentSkin); scheduleCloudSave();
+        applySkinEffect(); renderShop();
+        if (gameState === GAME_STATES.MENU) buildMenuShowcase();
+    }));
     skinListEl.querySelectorAll('button.buy').forEach(btn => {
         if (btn.disabled) return;
         safeClick(btn, () => {
@@ -937,6 +965,7 @@ function renderShop() {
                 unlockedSkins.push(btn.dataset.skin); safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
                 currentSkin = btn.dataset.skin; safeSetItem(STORAGE_KEYS.SKIN, currentSkin);
                 scheduleCloudSave(); applySkinEffect(); updateCoinUI(); renderShop(); playSound('buy'); triggerHaptic('success'); checkAchievements();
+                if (gameState === GAME_STATES.MENU) buildMenuShowcase();
             } else triggerHaptic('error');
         });
     });
@@ -969,7 +998,13 @@ function renderCustomize(type) {
     }
     listEl.querySelectorAll('button.equip').forEach(btn => safeClick(btn, () => {
         safeSetItem(currentKey, btn.dataset.key); scheduleCloudSave();
-        if (type === 'colors') currentPalette = btn.dataset.key; else { currentBackground = btn.dataset.key; applyBackground(); }
+        if (type === 'colors') {
+            currentPalette = btn.dataset.key;
+            if (gameState === GAME_STATES.MENU) buildMenuShowcase();
+        } else {
+            currentBackground = btn.dataset.key;
+            applyBackground();
+        }
         renderCustomize(type);
     }));
     listEl.querySelectorAll('button.buy').forEach(btn => {
@@ -979,7 +1014,13 @@ function renderCustomize(type) {
             if (coins >= price) {
                 coins -= price; safeSetItem(STORAGE_KEYS.COINS, coins);
                 unlocked.push(btn.dataset.key); safeSetItem(saveKey, unlocked); safeSetItem(currentKey, btn.dataset.key); scheduleCloudSave();
-                if (type === 'colors') currentPalette = btn.dataset.key; else { currentBackground = btn.dataset.key; applyBackground(); }
+                if (type === 'colors') {
+                    currentPalette = btn.dataset.key;
+                    if (gameState === GAME_STATES.MENU) buildMenuShowcase();
+                } else {
+                    currentBackground = btn.dataset.key;
+                    applyBackground();
+                }
                 updateCoinUI(); renderCustomize(type); playSound('buy'); triggerHaptic('success');
             } else triggerHaptic('error');
         });
@@ -1010,7 +1051,7 @@ function applyBackground() {
     if (scene) scene.background.set(bg.colors[0]);
     if (scene?.fog) scene.fog.color.set(bg.colors[0]);
     document.body.style.background = bg.colors[0];
-    syncTelegramTheme(gameState === GAME_STATES.MENU ? '#FFE5EC' : bg.colors[0]);
+    syncTelegramTheme(bg.colors[0]);
     if (bg.stars && !bgStarsGroup) createStars();
     else if (!bg.stars && bgStarsGroup) {
         scene.remove(bgStarsGroup);
@@ -1037,6 +1078,7 @@ function showPowerupSelection(mode) {
     pendingGameMode = mode;
     activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS };
     selectedContractId = null;
+    activeDuel = null;
     startScreen.style.display = 'none';
     showModal(powerupsScreen);
     renderPowerupList();
@@ -1165,7 +1207,7 @@ function getPowerupReplayInfo() {
 
 function updatePowerupReplayButton() {
     if (!restartPowerupsBtn) return;
-    const supports = [GAME_MODES.CLASSIC, GAME_MODES.TIME, MODE_ANTIGRAVITY].includes(gameMode);
+    const supports = !activeDuel && [GAME_MODES.CLASSIC, GAME_MODES.TIME, MODE_ANTIGRAVITY].includes(gameMode);
     const info = supports ? getPowerupReplayInfo() : null;
     if (!info) { restartPowerupsBtn.style.display = 'none'; return; }
     restartPowerupsBtn.style.display = 'block';
@@ -1370,7 +1412,7 @@ function startMissionsTimer() {
     missionsTimerInterval = setInterval(updateTimer, 1000);
 }
 
-// ============ ПРЕСТИЖ ============
+// ============ ПРЕСТИЖ, ТИТУЛЫ И СТАТИСТИКА ПРОФИЛЯ ============
 function updatePrestigeUI() {
     const count = getPrestigeCount(), bonus = getPrestigeBonus(), progress = getPrestigeProgress(level), available = canPrestige(level);
     if (prestigeSectionEl) prestigeSectionEl.style.display = level >= 50 || count > 0 ? 'block' : 'none';
@@ -1389,6 +1431,80 @@ function updatePrestigeUI() {
         prestigeActivateBtnEl.disabled = !available;
         prestigeActivateBtnEl.textContent = available ? '⭐ АКТИВИРОВАТЬ ПРЕСТИЖ' : `🔒 ДОСТУПНО С ${PRESTIGE_CONFIG.REQUIRED_LEVEL} УРОВНЯ`;
     }
+}
+
+function getTitleContext() {
+    return {
+        stats,
+        coins,
+        level,
+        unlockedSkins,
+        prestigeCount: getPrestigeCount(),
+    };
+}
+
+function renderProfileStats() {
+    const ctx = getTitleContext();
+    const equipped = getEquippedTitle(ctx);
+
+    if (profileTitleBtn) {
+        profileTitleBtn.className = `profile-title-badge rarity-${equipped.rarity || 'common'}`;
+    }
+    if (profileTitleIconEl) profileTitleIconEl.textContent = equipped.icon;
+    if (profileTitleNameEl) profileTitleNameEl.textContent = equipped.name;
+
+    const totalMeters = stats.totalBlocks || 0;
+    if (statTotalHeightEl) statTotalHeightEl.textContent = formatTotalHeight(totalMeters);
+    if (statHeightCompareEl) statHeightCompareEl.textContent = getCumulativeHeightComparison(totalMeters);
+    if (statAccuracyEl) statAccuracyEl.textContent = `${computeAccuracy(stats)}%`;
+    if (statMaxComboEl) statMaxComboEl.textContent = `x${stats.maxCombo || 0}`;
+    if (statDuelsEl) statDuelsEl.textContent = `${stats.duelsWon || 0} / ${stats.duelsPlayed || 0}`;
+    if (statGambleEl) statGambleEl.textContent = `${stats.gambleWins || 0} / ${stats.gamblePlayed || 0}`;
+    if (statContractsEl) statContractsEl.textContent = String(stats.contractsWon || 0);
+    if (statGamesEl) statGamesEl.textContent = String(stats.totalGames || 0);
+}
+
+function renderTitlesModal() {
+    if (!titlesListEl) return;
+    const ctx = getTitleContext();
+    const unlocked = getUnlockedTitles(ctx);
+    const unlockedIds = new Set(unlocked.map(t => t.id));
+    const equipped = getEquippedTitle(ctx);
+
+    if (titlesProgressEl) titlesProgressEl.textContent = `${unlocked.length}/${TITLES.length}`;
+    titlesListEl.innerHTML = '';
+
+    TITLES.forEach(t => {
+        const isUnlocked = unlockedIds.has(t.id);
+        const isEquipped = equipped.id === t.id;
+        const item = document.createElement('div');
+        item.className = 'title-item' + (isEquipped ? ' equipped' : '') + (!isUnlocked ? ' locked' : '');
+        const btnHtml = isEquipped
+            ? '<button class="title-select-btn active" disabled>ВЫБРАН</button>'
+            : isUnlocked
+                ? `<button class="title-select-btn" data-title-id="${t.id}">НАДЕТЬ</button>`
+                : '<button class="title-select-btn" disabled>🔒</button>';
+
+        item.innerHTML = `
+            <span class="title-item-icon">${t.icon}</span>
+            <div class="title-item-info">
+                <span class="title-item-name">${t.name}</span>
+                <span class="title-item-desc">${t.desc}</span>
+            </div>
+            ${btnHtml}
+        `;
+        titlesListEl.appendChild(item);
+    });
+
+    titlesListEl.querySelectorAll('button[data-title-id]').forEach(btn => {
+        safeClick(btn, () => {
+            setEquippedTitleId(btn.dataset.titleId);
+            scheduleCloudSave();
+            renderProfileStats();
+            renderTitlesModal();
+            triggerHaptic('light');
+        });
+    });
 }
 
 function showPrestigeConfirm() {
@@ -1410,7 +1526,7 @@ function activatePrestige() {
     safeSetItem('towerBestHeight', '0');
     stats.maxScore = 0; stats.maxCombo = 0; stats.maxTimeScore = 0;
     saveLevelProgress(); saveStats(); saveTotalScore(); saveRecentScores(); flushCloudSave();
-    updateLevelUI(); updatePrestigeUI();
+    updateLevelUI(); updatePrestigeUI(); renderProfileStats();
     if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
     hideModal(prestigeConfirmScreen, { restoreMenu: false });
     playSound('prestige_activate'); triggerHaptic('success');
@@ -1632,16 +1748,22 @@ function reloadFromLocalAfterCloudMerge() {
     stats = { ...DEFAULT_STATS, ...validateObject(safeGetItem(STORAGE_KEYS.STATS, null), DEFAULT_STATS) };
     if (!stats.modeMax || typeof stats.modeMax !== 'object') stats.modeMax = {};
     if (!stats.modeGames || typeof stats.modeGames !== 'object') stats.modeGames = {};
+    if (stats.duelsWon === undefined) stats.duelsWon = 0;
+    if (stats.duelsPlayed === undefined) stats.duelsPlayed = 0;
+    if (stats.totalBlocks === undefined) stats.totalBlocks = stats.totalPerfect || 0;
+    if (stats.gambleWins === undefined) stats.gambleWins = 0;
+    if (stats.gamblePlayed === undefined) stats.gamblePlayed = 0;
     unlockedAchievements = validateArray(safeGetItem(STORAGE_KEYS.ACHIEVEMENTS, []), []);
     leaderboard = validateArray(safeGetItem(STORAGE_KEYS.LEADERBOARD, []), []);
     ownedPowerups = { ...DEFAULTS.POWERUPS, ...validateObject(safeGetItem(STORAGE_KEYS.POWERUPS, null), {}) };
     chests = validateArray(safeGetItem(STORAGE_KEYS.CHESTS, []), []);
     loadUpgrades();
     if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
-    updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI();
+    updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); renderProfileStats();
     applyBackground(); applySkinEffect();
     if (currentMenuTab === 'shop') renderShop();
     if (currentMenuTab === 'tasks') renderMissions();
+    if (gameState === GAME_STATES.MENU) buildMenuShowcase();
 }
 
 // ============ THREE.JS СЦЕНА ============
@@ -1672,13 +1794,15 @@ function initThree() {
     document.body.appendChild(renderer.domElement);
 
     // Студийное освещение под MeshStandardMaterial
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b3355, 0.78));
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b3355, 0.78);
+    scene.add(hemiLight);
     const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
     keyLight.position.set(12, 26, 16);
     scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight(0xd8e8ff, 0.35);
     rimLight.position.set(-14, 14, -10);
     scene.add(rimLight);
+    sceneLights = { hemi: hemiLight, key: keyLight, rim: rimLight };
 
     // Тень приземления от летящего блока
     landingShadow = new THREE.Mesh(
@@ -1711,12 +1835,12 @@ function generateNextBlockData() {
     let type = BLOCK_TYPES.NORMAL;
     if (dailyModifiers.onlyType) type = dailyModifiers.onlyType;
     else if (!dailyModifiers.noSpecials && blocks.length >= 2) {
-        const luckMult = (activePowerups.luck ? 2 : 1) * (1 + getUpgradeBonuses().luckMult);
-        const r = Math.random();
+        const luckMult = activeDuel ? 1 : (activePowerups.luck ? 2 : 1) * (1 + getUpgradeBonuses().luckMult);
+        const r = runRng();
         const secretChance = 0.015 * luckMult;
         const goldChance = dailyModifiers.noGolden ? 0 : 0.09 * luckMult;
         const bombChance = (dailyModifiers.noBombs || activePowerups.luck) ? 0 : 0.07;
-        if (r < secretChance) type = [BLOCK_TYPES.RAINBOW, BLOCK_TYPES.DRAGON, BLOCK_TYPES.DIAMOND][Math.floor(Math.random() * 3)];
+        if (r < secretChance) type = [BLOCK_TYPES.RAINBOW, BLOCK_TYPES.DRAGON, BLOCK_TYPES.DIAMOND][Math.floor(runRng() * 3)];
         else if (r < secretChance + goldChance) type = BLOCK_TYPES.GOLDEN;
         else if (r < secretChance + goldChance + bombChance) type = BLOCK_TYPES.BOMB;
     }
@@ -1769,6 +1893,90 @@ function createRecordLine() {
     recordLineGroup = group;
 }
 
+function disposeDuelLine() {
+    if (!duelLineGroup) return;
+    duelLineGroup.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) { if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); }
+    });
+    scene.remove(duelLineGroup);
+    duelLineGroup = null;
+}
+
+function createDuelLine() {
+    disposeDuelLine();
+    duelLinePassed = false;
+    if (!activeDuel) return;
+
+    const targetHeight = Math.max(1, activeDuel.targetFloors);
+    const group = new THREE.Group();
+    group.position.set(0, targetHeight * BLOCK_HEIGHT + BLOCK_HEIGHT * 0.5, 0);
+
+    const half = currentBaseSize * 0.5 + 0.85;
+    const pts = [
+        new THREE.Vector3(-half, 0, -half), new THREE.Vector3(half, 0, -half),
+        new THREE.Vector3(half, 0, half), new THREE.Vector3(-half, 0, half),
+    ];
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xFF4081, transparent: true, opacity: 0.95 });
+    group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 300; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(255, 64, 129, 0.95)';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4;
+    if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(6, 8, 288, 48, 24); ctx.fill(); ctx.stroke(); }
+    else { ctx.fillRect(6, 8, 288, 48); ctx.strokeRect(6, 8, 288, 48); }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 22px Rubik, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`⚔️ ${activeDuel.challenger}: ${activeDuel.targetScore}`, 150, 33);
+
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
+    sprite.position.set(-half - 1.9, 0.45, half * 0.4);
+    sprite.scale.set(5.0, 1.1, 1);
+    group.add(sprite);
+
+    group.userData = { ringMat: lineMat, sprite };
+    scene.add(group);
+    duelLineGroup = group;
+}
+
+function updateDuelHUD() {
+    if (!duelHudEl) return;
+    if (!activeDuel || gameState !== GAME_STATES.PLAYING) {
+        duelHudEl.style.display = 'none';
+        return;
+    }
+    duelHudEl.style.display = 'block';
+    duelHudEl.classList.toggle('won', score > activeDuel.targetScore);
+    duelHudEl.textContent = formatDuelHUD(activeDuel, score);
+}
+
+function showDuelInviteModal(duel) {
+    if (!duel || !duelInviteScreen) return;
+    pendingDuelInvite = duel;
+    if (duelInviteTitleEl) duelInviteTitleEl.textContent = `${duel.challenger} бросил вызов!`;
+    if (duelInviteDescEl) duelInviteDescEl.textContent = `Побей результат ${duel.targetScore} очк. на том же раскладе блоков.`;
+    if (duelInviteModeEl) duelInviteModeEl.textContent = duel.modeLabel;
+    if (duelInviteTargetEl) duelInviteTargetEl.textContent = `${duel.targetScore} очк.`;
+    showModal(duelInviteScreen);
+}
+
+function acceptDuelInvite() {
+    if (!pendingDuelInvite) return;
+    activeDuel = { ...pendingDuelInvite };
+    pendingDuelInvite = null;
+    activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS };
+    activeContract = null;
+    dailyChallengeActive = false;
+    dailyModifiers = {};
+    hideModal(duelInviteScreen, { restoreMenu: false });
+    startGame(activeDuel.mode);
+}
+
 function clearScene() {
     blocks.forEach(m => disposeMesh(m, scene));
     debris.forEach(m => disposeMesh(m, scene));
@@ -1776,11 +1984,49 @@ function clearScene() {
     perfectWaves.forEach(w => { if (w.material) w.material.dispose(); scene.remove(w); });
     seamFlashes.forEach(f => { if (f.material) f.material.dispose(); scene.remove(f); });
     disposeRecordLine();
+    disposeDuelLine();
     try { disposeAtmosphereLayers(scene); } catch (e) {}
     try { disposeHeightProps(scene); } catch (e) {}
+    try { disposePedestal(scene); } catch (e) {}
     if (landingShadow) landingShadow.visible = false;
     if (currentBlock) { disposeMesh(currentBlock, scene); currentBlock = null; }
     blocks = []; debris = []; confetti = []; perfectWaves = []; seamFlashes = [];
+}
+
+function buildMenuShowcase() {
+    if (!scene || !camera) return;
+    clearScene();
+    resetDynamicLighting(sceneLights);
+
+    const bgColors = getBgColors();
+    targetBgColor.set(bgColors[0]);
+    scene.background.set(bgColors[0]);
+    if (scene.fog) {
+        scene.fog.color.set(bgColors[0]);
+        scene.fog.near = 24;
+        scene.fog.far = 64;
+    }
+
+    const showcaseBase = BLOCK_SIZE * 0.92;
+    const levels = 7;
+    for (let i = 0; i < levels; i++) {
+        const size = Math.max(1.8, showcaseBase - i * 0.22);
+        const type = i === levels - 1 ? BLOCK_TYPES.GOLDEN : BLOCK_TYPES.NORMAL;
+        const { color } = getBlockVisuals(type, i);
+        const block = makeBlock(size, BLOCK_HEIGHT, size, color, type);
+        block.position.set(0, i * BLOCK_HEIGHT, 0);
+        Object.assign(block.userData, { w: size, d: size, color, blockType: type });
+        scene.add(block);
+        blocks.push(block);
+    }
+
+    try {
+        initPedestal(scene, currentSkin, SKINS[currentSkin], showcaseBase, BLOCK_HEIGHT, lowPerfMode);
+    } catch (e) {}
+
+    camera.zoom = 0.92;
+    camera.updateProjectionMatrix();
+    startRenderLoop();
 }
 
 // ============ ВЕТЕР И ПОПАПЫ ============
@@ -1799,14 +2045,15 @@ function updateWindUI() {
 function startWindSystem() {
     stopWindSystem();
     if (gameMode !== GAME_MODES.STORM) return;
-    windStrength = 0.02 * (1 - getUpgradeBonuses().windResist);
-    windDirection = Math.random() < 0.5 ? -1 : 1;
+    const windResist = activeDuel ? 0 : getUpgradeBonuses().windResist;
+    windStrength = 0.02 * (1 - windResist);
+    windDirection = runRng() < 0.5 ? -1 : 1;
     updateWindUI();
     windGustTimer = setInterval(() => {
         if (gameState !== GAME_STATES.PLAYING) return;
-        windDirection = Math.random() < 0.5 ? -1 : 1;
+        windDirection = runRng() < 0.5 ? -1 : 1;
         const heightScale = Math.min(1, score / 45);
-        windStrength = (0.02 + Math.random() * (0.04 + heightScale * 0.025)) * (1 - getUpgradeBonuses().windResist);
+        windStrength = (0.02 + runRng() * (0.04 + heightScale * 0.025)) * (1 - windResist);
         if (windStrength > 0.055) playSound('gust');
         updateWindUI();
     }, 4500);
@@ -1844,6 +2091,7 @@ function createBaseBlock() {
     base.position.set(0, 0, 0);
     Object.assign(base.userData, { w: currentBaseSize, d: currentBaseSize, color, blockType: BLOCK_TYPES.NORMAL });
     scene.add(base); blocks.push(base);
+    try { initPedestal(scene, currentSkin, SKINS[currentSkin], currentBaseSize, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
 }
 
 function spawnNewBlock(overrideSize = null) {
@@ -1895,6 +2143,15 @@ function startGame(mode = gameMode) {
     if (dailyModifiers.forcePalette && !savedPaletteBeforeDaily) { savedPaletteBeforeDaily = currentPalette; currentPalette = dailyModifiers.forcePalette; }
 
     clearScene();
+    resetDynamicLighting(sceneLights);
+
+    currentRunSeed = activeDuel ? activeDuel.seed : generateRunSeed();
+    runRng = createSeededRng(currentRunSeed);
+    if (activeDuel) {
+        activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS };
+        activeContract = null;
+    }
+
     score = 0; combo = 0; runPerfects = 0;
     runStartPerfects = 0; runStartBroken = false;
     sessionCoins = 0; sessionXP = 0;
@@ -1904,7 +2161,10 @@ function startGame(mode = gameMode) {
     shakeIntensity = 0; cameraZoomPulse = 0; hitStopUntil = 0; currentBiomeIndex = 0;
     cameraAngle = Math.PI / 4; targetCameraAngle = Math.PI / 4;
 
-    const upg = getUpgradeBonuses();
+    const upg = activeDuel
+        ? { baseSizeMult: 0, extraTime: 0, luckMult: 0, perfectMult: 0, windResist: 0, comboScoreMult: 0 }
+        : getUpgradeBonuses();
+
     let baseSize = dailyModifiers.baseSize || BLOCK_SIZE;
     if (activePowerups.foundation) baseSize *= 1.35;
     baseSize *= (1 + upg.baseSizeMult);
@@ -1915,8 +2175,8 @@ function startGame(mode = gameMode) {
     if (gameMode === GAME_MODES.STORM) startSpeed *= 1.1;
     if (gameMode === GAME_MODES.MIRROR || gameMode === MODE_ANTIGRAVITY) startSpeed *= 1.12;
     if (dailyModifiers.speedMult) startSpeed *= dailyModifiers.speedMult;
-    if (skinMods.speedMult) startSpeed *= skinMods.speedMult;
-    currentSpeed = startSpeed * getSmartDifficultyMultiplier();
+    if (!activeDuel && skinMods.speedMult) startSpeed *= skinMods.speedMult;
+    currentSpeed = startSpeed * (activeDuel ? 1 : getSmartDifficultyMultiplier());
     dynamicMaxSpeed = gameMode === GAME_MODES.ENDLESS ? CFG.ENDLESS_MAX_SPEED : CFG.DEFAULT_MAX_SPEED;
 
     const bgColors = getBgColors();
@@ -1934,9 +2194,15 @@ function startGame(mode = gameMode) {
     if (scoreEl) scoreEl.innerText = '0';
     if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
     if (modeLabel) {
-        modeLabel.innerText = dailyChallengeActive ? `📅 ${getDailyChallenge().name.toUpperCase()}` : gameMode === MODE_ANTIGRAVITY ? '🪐 АНТИГРАВИТАЦИЯ' : (GAME_MODE_NAMES[gameMode] || 'КЛАССИКА');
+        modeLabel.innerText = activeDuel
+            ? `⚔️ ДУЭЛЬ · ${activeDuel.modeLabel.toUpperCase()}`
+            : dailyChallengeActive
+                ? `📅 ${getDailyChallenge().name.toUpperCase()}`
+                : gameMode === MODE_ANTIGRAVITY
+                    ? '🪐 АНТИГРАВИТАЦИЯ'
+                    : (GAME_MODE_NAMES[gameMode] || 'КЛАССИКА');
     }
-    updateCoinUI(); updateComboIndicator(); updateActivePowerupsUI(); updateContractHUD(); cacheCoinPopupAnchor();
+    updateCoinUI(); updateComboIndicator(); updateActivePowerupsUI(); updateContractHUD(); updateDuelHUD(); cacheCoinPopupAnchor();
 
     const timeLimit = dailyModifiers.timeLimit || (gameMode === GAME_MODES.TIME ? CFG.DEFAULT_TIME_LIMIT + upg.extraTime : 0);
     if (timeLimit > 0 && timerEl) {
@@ -1952,6 +2218,7 @@ function startGame(mode = gameMode) {
 
     createBaseBlock();
     createRecordLine();
+    createDuelLine();
     try { initAtmosphereLayers(scene, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
     try { initHeightProps(scene, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
     nextBlockData = generateNextBlockData();
@@ -2084,7 +2351,7 @@ function triggerMilestone(points) {
 
 // ============ ВТОРОЙ ШАНС, HIT-STOP, ОДОМЕТР, РИСК И GAME OVER ============
 function canOfferSecondChance() {
-    if (secondChanceUsed || secondChanceActive || dailyChallengeActive || gameMode === GAME_MODES.PRECISION) return false;
+    if (activeDuel || secondChanceUsed || secondChanceActive || dailyChallengeActive || gameMode === GAME_MODES.PRECISION) return false;
     if (coins < getSecondChanceCost()) return false;
     return score >= CFG.SECOND_CHANCE_MIN_SCORE || (highScore > 0 && score >= Math.max(5, highScore - CFG.SECOND_CHANCE_NEAR_RECORD));
 }
@@ -2228,8 +2495,10 @@ function handleGamble() {
     const rollTimer = setTimeout(() => {
         gambleBtn.classList.remove('rolling');
         const isWin = Math.random() < 0.5;
+        stats.gamblePlayed = (stats.gamblePlayed || 0) + 1;
 
         if (isWin) {
+            stats.gambleWins = (stats.gambleWins || 0) + 1;
             const bonus = gamblePot;
             coins += bonus;
             sessionCoins += bonus;
@@ -2263,6 +2532,7 @@ function handleGamble() {
             playSound('gameover');
             triggerHaptic('error');
         }
+        saveStats();
     }, 450);
     gameOverTimers.push(rollTimer);
 }
@@ -2290,7 +2560,7 @@ function triggerGameOver() {
 
     addXP(Math.max(5, Math.round(score * 3 + combo * 2)));
     updateMissionProgress(missions, 'score', score, true);
-    checkAchievements(); flushCloudSave();
+    checkAchievements();
 
     let contractNote = '';
     if (activeContract) {
@@ -2300,6 +2570,35 @@ function triggerGameOver() {
         activeContract = null;
         updateContractHUD();
     }
+
+    if (duelResultBoxEl) {
+        if (activeDuel) {
+            stats.duelsPlayed = (stats.duelsPlayed || 0) + 1;
+            duelResultBoxEl.style.display = 'block';
+            if (score > activeDuel.targetScore) {
+                stats.duelsWon = (stats.duelsWon || 0) + 1;
+                addCoins(75, { raw: true });
+                duelResultBoxEl.className = 'duel-result-box win';
+                if (duelResultTitleEl) duelResultTitleEl.textContent = `🏆 ПОБЕДА В ДУЭЛИ! +75 🪙`;
+                if (duelResultSubEl) duelResultSubEl.textContent = `Ты обошёл ${activeDuel.challenger} (${score} vs ${activeDuel.targetScore})`;
+            } else if (score === activeDuel.targetScore) {
+                addCoins(25, { raw: true });
+                duelResultBoxEl.className = 'duel-result-box draw';
+                if (duelResultTitleEl) duelResultTitleEl.textContent = `🤝 НИЧЬЯ! +25 🪙`;
+                if (duelResultSubEl) duelResultSubEl.textContent = `Ровно ${score} очк., как у ${activeDuel.challenger}`;
+            } else {
+                const diff = activeDuel.targetScore - score;
+                duelResultBoxEl.className = 'duel-result-box lose';
+                if (duelResultTitleEl) duelResultTitleEl.textContent = `⚔️ ${activeDuel.challenger} удержал победу`;
+                if (duelResultSubEl) duelResultSubEl.textContent = `Не хватило ${diff} очк. — жми «Заново» для реванша!`;
+            }
+            saveStats();
+        } else {
+            duelResultBoxEl.style.display = 'none';
+        }
+    }
+    updateDuelHUD();
+    flushCloudSave();
 
     pendingGameOverStats = {
         scoreVal: score,
@@ -2352,7 +2651,7 @@ function dropBlock() {
     const missZ = movingAxis === 'z' && absDiffZ >= sizeZ - 0.08;
     const noCutActive = dailyModifiers.noCut || gameMode === GAME_MODES.PRECISION;
 
-    const upg = getUpgradeBonuses();
+    const upg = activeDuel ? { perfectMult: 0, comboScoreMult: 0 } : getUpgradeBonuses();
     let perfectThreshold = dailyModifiers.tightThreshold || CFG.PERFECT_THRESHOLD;
     if (activePowerups.focus) perfectThreshold = Math.min(Math.max(perfectThreshold * 3.5, 0.55), (movingAxis === 'x' ? sizeX : sizeZ) * 0.45);
     perfectThreshold *= (1 + upg.perfectMult);
@@ -2461,12 +2760,13 @@ function dropBlock() {
         if (combo >= 2 && Number.isFinite(upg.comboScoreMult) && upg.comboScoreMult > 0) pointsGain *= (1 + upg.comboScoreMult);
         if (isFury) pointsGain *= 2;
         if (Number.isFinite(dailyModifiers.scoreMult)) pointsGain *= dailyModifiers.scoreMult;
-        if (Number.isFinite(skinMods.scoreMult)) pointsGain *= skinMods.scoreMult;
-        if (Number.isFinite(prestigeBonus?.scoreMult) && prestigeBonus.scoreMult > 0) pointsGain *= (1 + prestigeBonus.scoreMult);
-        if (Number.isFinite(prestigeBonus?.allMult) && prestigeBonus.allMult > 0) pointsGain *= (1 + prestigeBonus.allMult);
+        if (!activeDuel && Number.isFinite(skinMods.scoreMult)) pointsGain *= skinMods.scoreMult;
+        if (!activeDuel && Number.isFinite(prestigeBonus?.scoreMult) && prestigeBonus.scoreMult > 0) pointsGain *= (1 + prestigeBonus.scoreMult);
+        if (!activeDuel && Number.isFinite(prestigeBonus?.allMult) && prestigeBonus.allMult > 0) pointsGain *= (1 + prestigeBonus.allMult);
         pointsGain = Number.isFinite(pointsGain) ? Math.max(1, Math.round(pointsGain)) : Math.max(1, Math.round(basePoints));
     }
 
+    stats.totalBlocks = (stats.totalBlocks || 0) + 1;
     const prevScore = Number.isFinite(score) ? score : 0;
     score = Math.max(0, prevScore + (Number.isFinite(pointsGain) ? pointsGain : 0));
     if (scoreEl) { scoreEl.innerText = score; scoreEl.classList.remove('score-pop'); requestAnimationFrame(() => scoreEl.classList.add('score-pop')); }
@@ -2516,6 +2816,22 @@ function dropBlock() {
         playSound('record_break'); spawnConfetti(28, recordLineGroup.position); showPopup(milestoneText, '👑 РЕКОРД ПОБИТ!', 1500); triggerHaptic('success'); triggerHitStop(45);
     }
 
+    if (activeDuel) {
+        updateDuelHUD();
+        if (!duelLinePassed && score > activeDuel.targetScore) {
+            duelLinePassed = true;
+            if (duelLineGroup?.userData?.ringMat) {
+                duelLineGroup.userData.ringMat.color.setHex(0x00E676);
+                duelLineGroup.userData.ringMat.opacity = 0.5;
+            }
+            playSound('record_break');
+            spawnConfetti(28, duelLineGroup ? duelLineGroup.position : null);
+            showPopup(milestoneText, `⚔️ ${activeDuel.challenger} ПОВЕРЖЕН!`, 1600);
+            triggerHaptic('success');
+            triggerHitStop(45);
+        }
+    }
+
     if (isFury) { furyBlocksLeft--; if (furyBlocksLeft <= 0) { isFury = false; document.body.classList.remove('fury-active'); } }
     if (Math.floor(score / 10) > Math.floor(prevScore / 10) && score >= 10) triggerMilestone(Math.floor(score / 10) * 10);
 
@@ -2545,15 +2861,17 @@ function goToMenu() {
     clearGameOverTimers();
     if (secondChanceRaf) { cancelAnimationFrame(secondChanceRaf); secondChanceRaf = null; }
     if (timeAttackTimer) { clearInterval(timeAttackTimer); timeAttackTimer = null; }
-    gameState = GAME_STATES.MENU; secondChanceActive = false; overviewActive = false; overviewSkipped = false; cameraZoomPulse = 0; hitStopUntil = 0; activeContract = null;
+    gameState = GAME_STATES.MENU; secondChanceActive = false; overviewActive = false; overviewSkipped = false; cameraZoomPulse = 0; hitStopUntil = 0; activeContract = null; activeDuel = null;
     document.body.classList.remove('in-game', 'fury-active');
-    stopMusic(); stopWindSystem(); hideTowerHeightBanner(); updateContractHUD();
+    stopMusic(); stopWindSystem(); hideTowerHeightBanner(); updateContractHUD(); updateDuelHUD();
     restoreDailyVisuals(); dailyChallengeActive = false; dailyModifiers = {};
     document.querySelectorAll('.screen.modal.open').forEach(m => { m.classList.remove('open'); updateAriaAttributes(m, false); });
-    clearScene(); clearVisualCaches(); stopRenderLoop();
-    document.body.style.background = getBgColors()[0]; syncTelegramTheme('#FFE5EC');
+    clearScene(); clearVisualCaches();
+    const menuBg = getBgColors()[0];
+    document.body.style.background = menuBg; syncTelegramTheme(menuBg);
     startScreen.style.display = 'flex';
-    updateCoinUI(); updateLevelUI(); updateChestUI(); updateWheelUI(); updateMissionsBadge(); renderDailyChallenge();
+    buildMenuShowcase();
+    updateCoinUI(); updateLevelUI(); updateChestUI(); updateWheelUI(); updateMissionsBadge(); renderDailyChallenge(); renderProfileStats();
     if (currentMenuTab === 'shop') renderShop();
     if (currentMenuTab === 'tasks') renderMissions();
     updateTelegramBackButton();
@@ -2561,6 +2879,17 @@ function goToMenu() {
 
 function updateCamera(dt = 1) {
     if (!camera) return;
+
+    if (gameState === GAME_STATES.MENU) {
+        cameraAngle += 0.0045 * dt;
+        targetCameraAngle = cameraAngle;
+        const camX = Math.cos(cameraAngle) * CAMERA_RADIUS;
+        const camZ = Math.sin(cameraAngle) * CAMERA_RADIUS;
+        camera.position.set(camX, 11.2, camZ);
+        camera.lookAt(0, 2.0, 0);
+        return;
+    }
+
     cameraAngle += (targetCameraAngle - cameraAngle) * Math.min(1, 0.06 * dt);
     const camX = Math.cos(cameraAngle) * CAMERA_RADIUS;
     const camZ = Math.sin(cameraAngle) * CAMERA_RADIUS;
@@ -2600,7 +2929,7 @@ function startRenderLoop() { if (rafId !== null) return; clock.getDelta(); rafId
 function stopRenderLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
 
 function animate() {
-    if (document.hidden || (gameState === GAME_STATES.MENU && startScreen && startScreen.style.display !== 'none')) { rafId = null; return; }
+    if (document.hidden) { rafId = null; return; }
     rafId = requestAnimationFrame(animate);
     try {
         const rawDelta = clock.getDelta(), dt = Math.min(rawDelta * 60, 2.5), now = performance.now();
@@ -2631,6 +2960,10 @@ function animate() {
         if (scene?.background) scene.background.lerp(targetBgColor, Math.min(1, 0.03 * dt));
         if (scene?.fog) scene.fog.color.copy(scene.background);
         updateAnimatedMaterials(dt, now, lowPerfMode);
+        updatePedestal(rawDelta, now);
+        if (gameState !== GAME_STATES.MENU) {
+            updateDynamicLighting(sceneLights, Math.max(0, blocks.length - 1), gameMode, dt, now);
+        }
 
         if (gameState === GAME_STATES.PLAYING && currentBlock?.userData.moving) {
             let speed = currentSpeed;
@@ -2688,11 +3021,18 @@ function animate() {
         }
         updateLandingShadow();
 
-        if (recordLineGroup && !recordLinePassed && recordLineGroup.userData?.sprite) recordLineGroup.userData.sprite.position.y = 0.45 + Math.sin(now * 0.004) * 0.16;
+        if (recordLineGroup && !recordLinePassed && recordLineGroup.userData?.sprite) {
+            recordLineGroup.userData.sprite.position.y = 0.45 + Math.sin(now * 0.004) * 0.16;
+        }
+        if (duelLineGroup && !duelLinePassed && duelLineGroup.userData?.sprite) {
+            duelLineGroup.userData.sprite.position.y = 0.45 + Math.sin(now * 0.0045 + 1.4) * 0.16;
+        }
         if (!lowPerfMode) {
             try { updateEnvironmentParticles(rawDelta); } catch (e) {}
-            try { updateAtmosphereLayers(rawDelta, Math.max(0, blocks.length - 1), BLOCK_HEIGHT); } catch (e) {}
-            try { updateHeightProps(rawDelta, now, Math.max(0, blocks.length - 1)); } catch (e) {}
+            if (gameState !== GAME_STATES.MENU) {
+                try { updateAtmosphereLayers(rawDelta, Math.max(0, blocks.length - 1), BLOCK_HEIGHT); } catch (e) {}
+                try { updateHeightProps(rawDelta, now, Math.max(0, blocks.length - 1)); } catch (e) {}
+            }
         }
         updateCamera(dt);
         renderer.render(scene, camera);
@@ -2729,17 +3069,31 @@ window.addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopRenderLoop(); if (gameState === GAME_STATES.PLAYING) togglePause(); flushCloudSave(); }
-    else if (gameState !== GAME_STATES.MENU) startRenderLoop();
+    else startRenderLoop();
 });
 window.addEventListener('pagehide', () => flushCloudSave());
 
 function shareChallenge() {
-    const text = `Я построил башню высотой ${score} в «Башне хайпа»! 🏗️ Сможешь побить мой рекорд?`;
-    const url = `https://t.me/share/url?url=${encodeURIComponent(TELEGRAM_APP_URL)}&text=${encodeURIComponent(text)}`;
+    const builtMeters = Math.max(1, blocks.length - 1);
+    const duelUrl = score > 0
+        ? buildDuelShareUrl(TELEGRAM_APP_URL, {
+            mode: gameMode,
+            seed: currentRunSeed,
+            score,
+            floors: builtMeters,
+            name: getPlayerDisplayName(tg),
+        })
+        : TELEGRAM_APP_URL;
+
+    const text = score > 0
+        ? `⚔️ Бросаю вызов в «Башне хайпа»! Я набрал ${score} очк. (${builtMeters} м). Пройди ровно тот же расклад и побей мой счёт!`
+        : `Построй самую высокую 3D-башню в «Башне хайпа»! 🏗️`;
+
+    const shareLink = `https://t.me/share/url?url=${encodeURIComponent(duelUrl)}&text=${encodeURIComponent(text)}`;
     try {
-        if (tg?.openTelegramLink) tg.openTelegramLink(url);
-        else if (navigator.share) navigator.share({ title: 'Башня хайпа', text, url: TELEGRAM_APP_URL }).catch(() => {});
-        else window.open(url, '_blank');
+        if (tg?.openTelegramLink) tg.openTelegramLink(shareLink);
+        else if (navigator.share) navigator.share({ title: 'Башня хайпа — Дуэль', text, url: duelUrl }).catch(() => {});
+        else window.open(shareLink, '_blank');
     } catch (e) {}
 }
 
@@ -2753,6 +3107,7 @@ function bindEvents() {
     safeClick($('btn-time'), () => showPowerupSelection(GAME_MODES.TIME));
     document.querySelectorAll('.mini-mode-btn').forEach(btn => {
         safeClick(btn, () => {
+            activeDuel = null;
             if (btn.dataset.mode === MODE_ANTIGRAVITY) showPowerupSelection(MODE_ANTIGRAVITY);
             else { activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS }; activeContract = null; startGame(btn.dataset.mode); }
         });
@@ -2778,6 +3133,11 @@ function bindEvents() {
     safeClick($('pause-menu'), goToMenu);
     safeClick($('start-with-powerups'), startGameWithPowerups);
     safeClick($('close-powerups'), () => { pendingGameMode = null; selectedContractId = null; hideModal(powerupsScreen); });
+
+    safeClick($('duel-accept-btn'), acceptDuelInvite);
+    safeClick($('duel-decline-btn'), () => { pendingDuelInvite = null; hideModal(duelInviteScreen); });
+    safeClick(profileTitleBtn, () => { renderTitlesModal(); showModal(titlesScreen); });
+    safeClick($('close-titles'), () => hideModal(titlesScreen));
 
     safeClick($('ach-btn'), () => { renderAchievements(); showModal(achScreen); });
     safeClick($('close-achievements'), () => hideModal(achScreen));
@@ -2816,9 +3176,9 @@ function bindEvents() {
 function init() {
     initThree(); loadUpgrades(); bindEvents(); initSeason(); loadQuests(); initMissions(); initEvents();
     checkDailyStreak(); renderDailyChallenge();
-    updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI();
-    normalizeFontSizes(); syncTelegramTheme('#FFE5EC');
-    if (renderer && scene && camera) renderer.render(scene, camera);
+    updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); renderProfileStats();
+    normalizeFontSizes(); syncTelegramTheme(getBgColors()[0]);
+    buildMenuShowcase();
     if (splashScreen) { requestAnimationFrame(() => { splashScreen.classList.add('splash-hidden'); setTimeout(() => splashScreen.remove(), 450); }); }
     if (dailyRewardPending) setTimeout(showDailyReward, 450);
 
@@ -2831,6 +3191,11 @@ function init() {
             playSound('victory');
             triggerHaptic('success');
         }, 700);
+    }
+
+    const incomingDuel = getIncomingDuel(tg);
+    if (incomingDuel) {
+        setTimeout(() => showDuelInviteModal(incomingDuel), 650);
     }
 
     initCloudSync(() => { reloadFromLocalAfterCloudMerge(); updateCloudStatusUI(); }).then(updateCloudStatusUI);
