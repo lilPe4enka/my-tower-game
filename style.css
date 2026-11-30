@@ -1735,29 +1735,6 @@ canvas.wheel-canvas {
     75% { transform: translateX(4px) rotate(0.8deg); }
 }
 /* =========================================
-ЖИВОЙ 3D-ФОН В ГЛАВНОМ МЕНЮ
-========================================= */
-#start-screen {
-    background: radial-gradient(
-        circle at 50% 35%,
-        rgba(255, 255, 255, 0.10) 0%,
-        rgba(18, 12, 34, 0.34) 100%
-    ) !important;
-}
-
-#start-screen .menu-header,
-#start-screen .mode-btn,
-#start-screen .mini-mode-btn,
-#start-screen .daily-challenge-banner,
-#start-screen .event-banner,
-#start-screen .bottom-nav,
-#start-screen .shop-section,
-#start-screen .tasks-section,
-#start-screen .profile-card {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-}
-/* =========================================
 АСИНХРОННЫЕ ДУЭЛИ (PvP ПО ССЫЛКЕ)
 ========================================= */
 .duel-hud {
