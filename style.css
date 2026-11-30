@@ -1679,3 +1679,58 @@ canvas.wheel-canvas {
     color: var(--text-secondary);
 }
 .rules-section p:last-child { margin-bottom: 0; }
+/* =========================================
+РИСКНУТЬ КУШЕМ (GAME OVER)
+========================================= */
+.gamble-box {
+    width: 100%;
+    margin: 8px 0 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.gamble-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #FFB300, #FF6F00);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255, 143, 0, 0.38);
+    transition: transform 0.15s, opacity 0.2s;
+}
+.gamble-btn:active {
+    transform: scale(0.97);
+}
+.gamble-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    box-shadow: none;
+}
+.gamble-btn.rolling {
+    animation: gambleShake 0.18s ease-in-out infinite;
+}
+.gamble-result {
+    font-size: 12px;
+    font-weight: 800;
+    min-height: 16px;
+    text-align: center;
+}
+.gamble-result.win {
+    color: #2E7D32;
+}
+.gamble-result.lose {
+    color: #C62828;
+}
+
+@keyframes gambleShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px) rotate(-0.8deg); }
+    75% { transform: translateX(4px) rotate(0.8deg); }
+}
