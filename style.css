@@ -1757,3 +1757,116 @@ canvas.wheel-canvas {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
+/* =========================================
+АСИНХРОННЫЕ ДУЭЛИ (PvP ПО ССЫЛКЕ)
+========================================= */
+.duel-hud {
+    position: fixed;
+    top: calc(var(--safe-top, 0px) + var(--tg-content-top, 0px) + 96px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(24, 14, 48, 0.78);
+    border: 1.5px solid rgba(255, 64, 129, 0.75);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(255, 64, 129, 0.28);
+    pointer-events: none;
+    transition: border-color 0.25s, background 0.25s;
+}
+.duel-hud.won {
+    background: rgba(14, 54, 34, 0.85);
+    border-color: #00E676;
+    box-shadow: 0 4px 16px rgba(0, 230, 118, 0.35);
+}
+
+.duel-invite-card {
+    text-align: center;
+    gap: 10px;
+}
+.duel-invite-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #FF4081, #7C4DFF);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+}
+.duel-invite-desc {
+    font-size: 13px;
+    opacity: 0.85;
+    margin: 0;
+}
+.duel-invite-stats {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin: 4px 0;
+}
+.duel-stat-pill {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 8px;
+    border-radius: 14px;
+    background: rgba(124, 77, 255, 0.12);
+    border: 1px solid rgba(124, 77, 255, 0.25);
+}
+.duel-stat-label {
+    font-size: 11px;
+    opacity: 0.7;
+    font-weight: 700;
+}
+.duel-stat-val {
+    font-size: 15px;
+    font-weight: 900;
+}
+.duel-invite-note {
+    font-size: 11px;
+    opacity: 0.72;
+    margin: 0 0 4px 0;
+}
+
+.duel-result-box {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 14px;
+    margin: 6px 0 8px 0;
+    text-align: center;
+    border: 1.5px solid transparent;
+}
+.duel-result-box.win {
+    background: rgba(0, 230, 118, 0.14);
+    border-color: rgba(0, 230, 118, 0.55);
+    color: #1B5E20;
+}
+.duel-result-box.draw {
+    background: rgba(255, 193, 7, 0.16);
+    border-color: rgba(255, 193, 7, 0.6);
+    color: #8D6E00;
+}
+.duel-result-box.lose {
+    background: rgba(255, 64, 129, 0.12);
+    border-color: rgba(255, 64, 129, 0.45);
+    color: #AD1457;
+}
+.duel-result-title {
+    font-size: 14px;
+    font-weight: 900;
+}
+.duel-result-sub {
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 2px;
+    opacity: 0.9;
+}
