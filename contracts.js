@@ -1,15 +1,15 @@
 // contracts.js — общие и режимные контракты (Классика, На время, Шторм, Зеркальный, Антигравитация)
 
 export const CONTRACTS = [
-    // ================= ОБЩИЕ (доступны во всех режимах) =================
+    // ================= ОБЩИЕ =================
     {
         id: 'combo_6',
         modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'],
-        icon: '🔥',
+        icon: 'flame',
         name: 'Горячая рука',
-        desc: 'Собери серию комбо x3 подряд',
+        desc: 'Собери серию комбо x6 подряд',
         metric: 'combo',
-        target: 3,
+        target: 6,
         stake: 60,
         reward: 170,
         noPowerups: false,
@@ -17,7 +17,7 @@ export const CONTRACTS = [
     {
         id: 'perfect_10',
         modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'],
-        icon: '🎯',
+        icon: 'target',
         name: 'Десятка в яблочко',
         desc: 'Сделай 10 идеальных попаданий за забег',
         metric: 'runPerfects',
@@ -29,7 +29,7 @@ export const CONTRACTS = [
     {
         id: 'fury_twice',
         modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'],
-        icon: '😡',
+        icon: 'zap',
         name: 'Двойная ярость',
         desc: 'Активируй режим Ярости 2 раза за забег',
         metric: 'runFury',
@@ -43,7 +43,7 @@ export const CONTRACTS = [
     {
         id: 'classic_height_35',
         modes: ['classic'],
-        icon: '🏛️',
+        icon: 'building',
         name: 'Высотный подряд',
         desc: 'Построй башню высотой 35 этажей',
         metric: 'floors',
@@ -55,7 +55,7 @@ export const CONTRACTS = [
     {
         id: 'classic_clean_45',
         modes: ['classic'],
-        icon: '🛡️',
+        icon: 'shield',
         name: 'Чистый архитектор',
         desc: 'Набери 45 очков без бустов',
         metric: 'score',
@@ -67,7 +67,7 @@ export const CONTRACTS = [
     {
         id: 'classic_sniper_start',
         modes: ['classic'],
-        icon: '💎',
+        icon: 'gem',
         name: 'Идеальный фундамент',
         desc: 'Сделай 8 идеалов подряд с самого старта',
         metric: 'startPerfects',
@@ -79,7 +79,7 @@ export const CONTRACTS = [
     {
         id: 'classic_skyscraper_90',
         modes: ['classic'],
-        icon: '👑',
+        icon: 'crown',
         name: 'Небоскрёб',
         desc: 'Набери 90 очков за один забег',
         metric: 'score',
@@ -93,7 +93,7 @@ export const CONTRACTS = [
     {
         id: 'time_sprint_35',
         modes: ['time'],
-        icon: '⏱',
+        icon: 'clock',
         name: 'Спринт на минуту',
         desc: 'Набери 35 очков в режиме «На время»',
         metric: 'score',
@@ -105,7 +105,7 @@ export const CONTRACTS = [
     {
         id: 'time_lord_12',
         modes: ['time'],
-        icon: '⏳',
+        icon: 'sparkles',
         name: 'Повелитель секунд',
         desc: 'Добудь +24 сек за идеалы (12 идеалов)',
         metric: 'runPerfects',
@@ -117,7 +117,7 @@ export const CONTRACTS = [
     {
         id: 'time_lightning_65',
         modes: ['time'],
-        icon: '⚡',
+        icon: 'zap',
         name: 'Молниеносный',
         desc: 'Набери 65 очков без бустов',
         metric: 'score',
@@ -131,7 +131,7 @@ export const CONTRACTS = [
     {
         id: 'storm_hold_25',
         modes: ['storm'],
-        icon: '🌪️',
+        icon: 'wind',
         name: 'Против урагана',
         desc: 'Удержи башню до 25 этажей в «Шторме»',
         metric: 'floors',
@@ -143,11 +143,11 @@ export const CONTRACTS = [
     {
         id: 'storm_calm_eye',
         modes: ['storm'],
-        icon: '🌀',
+        icon: 'target',
         name: 'Око бури',
-        desc: 'Собери комбо x4 под порывами ветра',
+        desc: 'Собери комбо x7 под порывами ветра',
         metric: 'combo',
-        target: 4,
+        target: 7,
         stake: 160,
         reward: 490,
         noPowerups: false,
@@ -155,7 +155,7 @@ export const CONTRACTS = [
     {
         id: 'storm_tamer_55',
         modes: ['storm'],
-        icon: '🌩️',
+        icon: 'shield',
         name: 'Укротитель стихии',
         desc: 'Набери 55 очков в «Шторме» без бустов',
         metric: 'score',
@@ -169,7 +169,7 @@ export const CONTRACTS = [
     {
         id: 'mirror_reflex_25',
         modes: ['mirror'],
-        icon: '🪞',
+        icon: 'mirror',
         name: 'Обратный отсчёт',
         desc: 'Набери 25 очков в «Зеркальном»',
         metric: 'score',
@@ -181,11 +181,11 @@ export const CONTRACTS = [
     {
         id: 'mirror_rhythm_8',
         modes: ['mirror'],
-        icon: '✨',
+        icon: 'sparkles',
         name: 'Зеркальный ритм',
-        desc: 'Собери комбо x5 в «Зеркальном»',
+        desc: 'Собери комбо x8 в «Зеркальном»',
         metric: 'combo',
-        target: 5,
+        target: 8,
         stake: 170,
         reward: 520,
         noPowerups: false,
@@ -193,7 +193,7 @@ export const CONTRACTS = [
     {
         id: 'mirror_pure_50',
         modes: ['mirror'],
-        icon: '👑',
+        icon: 'crown',
         name: 'Властелин отражений',
         desc: 'Набери 50 очков в «Зеркальном» без бустов',
         metric: 'score',
@@ -207,7 +207,7 @@ export const CONTRACTS = [
     {
         id: 'antigrav_orbit_2',
         modes: ['antigravity'],
-        icon: '🪐',
+        icon: 'orbit',
         name: 'Полный разворот',
         desc: 'Переживи 2 поворота камеры (30 этажей)',
         metric: 'rotations',
@@ -219,7 +219,7 @@ export const CONTRACTS = [
     {
         id: 'antigrav_zero_g',
         modes: ['antigravity'],
-        icon: '👨‍🚀',
+        icon: 'rocket',
         name: 'Снайпер невесомости',
         desc: 'Сделай 14 идеалов в «Антигравитации»',
         metric: 'runPerfects',
@@ -231,7 +231,7 @@ export const CONTRACTS = [
     {
         id: 'antigrav_cosmos_70',
         modes: ['antigravity'],
-        icon: '🌌',
+        icon: 'star',
         name: 'Космический подряд',
         desc: 'Набери 70 очков в «Антигравитации» без бустов',
         metric: 'score',
@@ -248,7 +248,6 @@ export function getContractById(id) {
 }
 
 export function getContractsForMode(mode) {
-    // Сначала показываем уникальные контракты этого режима, затем общие
     const specific = CONTRACTS.filter(c => c.modes.includes(mode) && c.modes.length === 1);
     const shared = CONTRACTS.filter(c => c.modes.includes(mode) && c.modes.length > 1);
     return [...specific, ...shared];
@@ -294,9 +293,9 @@ export function updateContractTracker(tracker, state = {}) {
 
 export function formatContractHUD(tracker) {
     if (!tracker) return '';
-    const { icon, name, target } = tracker.contract;
+    const { name, target } = tracker.contract;
     if (tracker.completed) {
-        return `${icon} ${name}: ВЫПОЛНЕНО! (+${tracker.finalReward} 🪙)`;
+        return `${name}: ВЫПОЛНЕНО (+${tracker.finalReward})`;
     }
-    return `${icon} ${name}: ${tracker.current}/${target}`;
+    return `${name}: ${tracker.current}/${target}`;
 }
