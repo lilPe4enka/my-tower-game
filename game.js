@@ -11,10 +11,10 @@ import { throttle, updateDOMText, updateDOMStyle, updateFpsCounter, getCurrentFp
 import { saveLastFocus, restoreLastFocus, trapFocus, releaseFocusTrap, setupEscapeKeyHandler, removeEscapeKeyHandler, updateAriaAttributes, announceToScreenReader, addDecorativeStars, normalizeFontSizes, addCloseButtonToModal } from './accessibility.js?v=18';
 import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventReward, getEventStats, formatEventDate, isEventsSystemActive } from './seasonal-events.js?v=18';
 import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=18';
-import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=18';
+import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=19';
 import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=35';
 import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=36';
-import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=24';
+import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=25';
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
 
 // Вынесенные модули
@@ -174,7 +174,6 @@ async function showModal(el) {
     const modalContent = el.querySelector('.modal-content');
     if (modalContent) {
         trapFocus(modalContent);
-        addCloseButtonToModal(modalContent, () => handleModalDismiss(el));
         const animEls = modalContent.querySelectorAll('.ach-item, .skin-item, .powerup-item, .contract-item, .lb-attempt, .quest-chip, .mission-item, .event-reward-item, .title-item');
         if (animEls.length > 0 && animEls.length < 30) staggerElements(animEls, 40);
     }
