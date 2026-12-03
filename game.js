@@ -3261,10 +3261,4 @@ function applyPersonalGrants() {
     }
 }
 
-    initCloudSync(() => {
-        reloadFromLocalAfterCloudMerge();
-        updateCloudStatusUI();
-    }).then(() => {
-        updateCloudStatusUI();
-        applyPersonalGrants();
-    });
+    init()
