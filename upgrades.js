@@ -1,4 +1,4 @@
-// upgrades.js — постоянные улучшения за монеты (5 уровней каждое)
+// upgrades.js — постоянные улучшения за монеты (5 уровней каждое, векторные иконки)
 
 import { safeGetItem, safeSetItem, validateObject } from './utils.js?v=18';
 
@@ -10,16 +10,16 @@ export const UPGRADES = [
     {
         id: 'greed',
         name: 'Жадность',
-        icon: '💰',
+        icon: 'coin',
         desc: '+8% к получаемым монетам за уровень',
         basePrice: 300,
         priceMult: 1.9,
-        formatBonus: (lvl) => `+${lvl * 8}% 🪙`,
+        formatBonus: (lvl) => `+${lvl * 8}% монет`,
     },
     {
-        id: 'scholar',
+        id: 'experienced',
         name: 'Опытный',
-        icon: '⭐',
+        icon: 'star',
         desc: '+10% к получаемому опыту за уровень',
         basePrice: 280,
         priceMult: 1.85,
@@ -28,25 +28,25 @@ export const UPGRADES = [
     {
         id: 'wide_base',
         name: 'Широкая база',
-        icon: '🏛️',
+        icon: 'building',
         desc: '+4% к стартовой ширине башни за уровень',
         basePrice: 450,
         priceMult: 1.95,
         formatBonus: (lvl) => `+${lvl * 4}% шир.`,
     },
     {
-        id: 'safety_net',
+        id: 'safety_margin',
         name: 'Запас прочности',
-        icon: '💖',
+        icon: 'heart',
         desc: '-12% к цене Второго шанса и +3 сек в «На время»',
         basePrice: 350,
         priceMult: 1.85,
         formatBonus: (lvl) => `-${lvl * 12}% · +${lvl * 3}с`,
     },
     {
-        id: 'eagle_eye',
+        id: 'sharp_eye',
         name: 'Зоркий глаз',
-        icon: '🎯',
+        icon: 'target',
         desc: '+6% к зоне идеального попадания за уровень',
         basePrice: 500,
         priceMult: 2.0,
@@ -55,7 +55,7 @@ export const UPGRADES = [
     {
         id: 'combo_master',
         name: 'Мастер комбо',
-        icon: '⚡',
+        icon: 'zap',
         desc: '+8% к очкам при серии x2 и выше',
         basePrice: 420,
         priceMult: 1.95,
@@ -64,16 +64,16 @@ export const UPGRADES = [
     {
         id: 'fortune',
         name: 'Удача',
-        icon: '🍀',
+        icon: 'clover',
         desc: '+12% к шансу золотых и редких блоков',
         basePrice: 400,
         priceMult: 1.9,
         formatBonus: (lvl) => `+${lvl * 12}% удача`,
     },
     {
-        id: 'wind_breaker',
+        id: 'windbreaker',
         name: 'Ветрозащита',
-        icon: '🌪️',
+        icon: 'wind',
         desc: '-10% к силе ветра в режиме «Шторм»',
         basePrice: 320,
         priceMult: 1.85,
@@ -84,7 +84,7 @@ export const UPGRADES = [
     {
         id: 'sapper',
         name: 'Сапёр',
-        icon: '💣',
+        icon: 'bomb',
         desc: 'Шанс обезвредить бомбу при срезе (+15% за ур.)',
         basePrice: 550,
         priceMult: 1.95,
@@ -93,25 +93,25 @@ export const UPGRADES = [
     {
         id: 'blazing_fury',
         name: 'Пылающая ярость',
-        icon: '🔥',
+        icon: 'flame',
         desc: '+20% к очкам в Ярости (на 5 ур. +1 блок Ярости)',
         basePrice: 650,
         priceMult: 2.0,
-        formatBonus: (lvl) => lvl >= 5 ? `+100% · +1 бл.` : `+${lvl * 20}% очк.`,
+        formatBonus: (lvl) => lvl >= 5 ? '+100% · +1 бл.' : `+${lvl * 20}% очк.`,
     },
     {
         id: 'gold_vein',
         name: 'Золотая жила',
-        icon: '👑',
-        desc: '+2 🪙 за идеальный золотой блок и +10% шанс секретных',
+        icon: 'crown',
+        desc: '+2 монеты за идеальный золотой блок и +10% шанс секретных',
         basePrice: 600,
         priceMult: 2.0,
-        formatBonus: (lvl) => `+${lvl * 2} 🪙 · +${lvl * 10}%`,
+        formatBonus: (lvl) => `+${lvl * 2} · +${lvl * 10}%`,
     },
     {
         id: 'lucky_dealer',
         name: 'Фартовый делец',
-        icon: '🎲',
+        icon: 'dice',
         desc: '+3% к шансу в «Рискнуть кушем» и +6% к контрактам',
         basePrice: 700,
         priceMult: 2.0,
@@ -188,7 +188,6 @@ export function getUpgradeBonuses() {
         luckMult: luck * 0.12,
         windResist: Math.min(0.50, wind * 0.10),
 
-        // Новые бонусы (подключим в Этапе 4 в game.js)
         bombDefuseChance: Math.min(0.75, sapper * 0.15),
         furyScoreBonus: fury * 0.20,
         furyExtraBlocks: fury >= MAX_UPGRADE_LEVEL ? 1 : 0,
