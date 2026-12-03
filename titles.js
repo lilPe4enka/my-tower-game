@@ -8,7 +8,7 @@ export const TITLES = [
     {
         id: 'builder',
         name: 'Строитель',
-        icon: '🏗️',
+        icon: 'tower',
         rarity: 'common',
         desc: 'Стартовый титул',
         check: () => true,
@@ -16,7 +16,7 @@ export const TITLES = [
     {
         id: 'jeweler',
         name: 'Ювелир',
-        icon: '💎',
+        icon: 'gem',
         rarity: 'rare',
         desc: 'Точность ≥ 60% (минимум 100 блоков) или 200 идеалов',
         check: ({ stats }) => {
@@ -28,7 +28,7 @@ export const TITLES = [
     {
         id: 'metronome',
         name: 'Метроном',
-        icon: '⚡',
+        icon: 'zap',
         rarity: 'rare',
         desc: 'Достигни комбо x15 подряд',
         check: ({ stats }) => (stats.maxCombo || 0) >= 15,
@@ -36,7 +36,7 @@ export const TITLES = [
     {
         id: 'gambler',
         name: 'Лудоман',
-        icon: '🎲',
+        icon: 'dice',
         rarity: 'rare',
         desc: 'Выиграй 5 раз в «Рискнуть кушем»',
         check: ({ stats }) => (stats.gambleWins || 0) >= 5,
@@ -44,7 +44,7 @@ export const TITLES = [
     {
         id: 'duelist',
         name: 'Дуэлянт',
-        icon: '⚔️',
+        icon: 'swords',
         rarity: 'epic',
         desc: 'Победи в 3 дуэлях по ссылке',
         check: ({ stats }) => (stats.duelsWon || 0) >= 3,
@@ -52,7 +52,7 @@ export const TITLES = [
     {
         id: 'mercenary',
         name: 'Наёмник',
-        icon: '📜',
+        icon: 'scroll',
         rarity: 'epic',
         desc: 'Выполни 5 контрактов',
         check: ({ stats }) => (stats.contractsWon || 0) >= 5,
@@ -60,7 +60,7 @@ export const TITLES = [
     {
         id: 'berserk',
         name: 'Берсерк',
-        icon: '🔥',
+        icon: 'flame',
         rarity: 'epic',
         desc: 'Активируй режим Ярости 10 раз',
         check: ({ stats }) => (stats.totalFury || 0) >= 10,
@@ -68,7 +68,7 @@ export const TITLES = [
     {
         id: 'cosmonaut',
         name: 'Космонавт',
-        icon: '👨‍🚀',
+        icon: 'rocket',
         rarity: 'epic',
         desc: 'Построй суммарно 1 км башен или 100 этажей за раз',
         check: ({ stats }) => (stats.totalBlocks || 0) >= 1000 || (stats.maxScore || 0) >= 100,
@@ -76,7 +76,7 @@ export const TITLES = [
     {
         id: 'tycoon',
         name: 'Магнат',
-        icon: '🏦',
+        icon: 'coin',
         rarity: 'epic',
         desc: 'Накопи 3000 монет или открой 12 обликов',
         check: ({ coins, unlockedSkins }) => (coins || 0) >= 3000 || (unlockedSkins?.length || 0) >= 12,
@@ -84,7 +84,7 @@ export const TITLES = [
     {
         id: 'sky_architect',
         name: 'Архитектор неба',
-        icon: '🏛️',
+        icon: 'building',
         rarity: 'legendary',
         desc: 'Построй суммарно 5 км башен',
         check: ({ stats }) => (stats.totalBlocks || 0) >= 5000,
@@ -92,7 +92,7 @@ export const TITLES = [
     {
         id: 'ascended',
         name: 'Вознесённый',
-        icon: '⭐',
+        icon: 'star',
         rarity: 'legendary',
         desc: 'Выполни хотя бы 1 Престиж',
         check: ({ prestigeCount }) => (prestigeCount || 0) >= 1,
@@ -100,7 +100,7 @@ export const TITLES = [
     {
         id: 'first_wipe_keeper',
         name: 'Хранитель Вайпа',
-        icon: '👑',
+        icon: 'crown',
         rarity: 'legendary',
         desc: 'Обладатель эксклюзивного облика «Первый вайп»',
         check: ({ unlockedSkins }) => Array.isArray(unlockedSkins) && unlockedSkins.includes('first_wipe_leg'),
@@ -150,6 +150,6 @@ export function getCumulativeHeightComparison(meters) {
     if (m < 3000) return `Как ${(m / 828).toFixed(1)} Бурдж-Халифы`;
     if (m < 8848) return 'Выше горных вершин';
     if (m < 20000) return `Как ${(m / 8848).toFixed(1)} Эвереста`;
-    if (m < 100000) return 'Стратосфера пробита!';
-    return 'Космическая станция!';
+    if (m < 100000) return 'Стратосфера пробита';
+    return 'Космическая станция';
 }
