@@ -3200,5 +3200,71 @@ function init() {
 
     initCloudSync(() => { reloadFromLocalAfterCloudMerge(); updateCloudStatusUI(); }).then(updateCloudStatusUI);
 }
+const CLAIMED_GRANTS_KEY = 'towerClaimedGrants';
 
-init();
+// Список персональных выдач: ключ — уникальный id выдачи (никогда не повторяй его)
+const PERSONAL_GRANTS = [
+    {
+        id: '1_reward',
+        tgId: 756722940,       // Telegram ID пользователя (узнать можно через @userinfobot)
+        coins: 1500,           // сколько монет добавить (0 — если не нужно)
+        setLevel: 100,          // установить конкретный уровень (или убери поле и используй addLevels)
+        addLevels: 0,          // либо добавить N уровней к текущему
+        message: '🎁 Подарок от разработчика!',
+    },
+];
+
+function applyPersonalGrants() {
+    const userId = tg?.initDataUnsafe?.user?.id;
+    if (!userId) return;
+
+    const claimed = validateArray(safeGetItem(CLAIMED_GRANTS_KEY, []), []);
+    let changed = false;
+
+    for (const grant of PERSONAL_GRANTS) {
+        if (grant.tgId !== userId || claimed.includes(grant.id)) continue;
+
+        if (grant.coins > 0) {
+            coins += grant.coins;
+            safeSetItem(STORAGE_KEYS.COINS, coins);
+        }
+
+        if (grant.setLevel && grant.setLevel > level) {
+            level = Math.min(LIMITS.MAX_LEVEL, grant.setLevel);
+            xpTotal = 0;
+            saveLevelProgress();
+        } else if (grant.addLevels > 0) {
+            level = Math.min(LIMITS.MAX_LEVEL, level + grant.addLevels);
+            saveLevelProgress();
+        }
+
+        claimed.push(grant.id);
+        changed = true;
+
+        const parts = [];
+        if (grant.coins > 0) parts.push(`+${grant.coins} 🪙`);
+        if (grant.setLevel) parts.push(`Уровень ${level}`);
+        else if (grant.addLevels > 0) parts.push(`+${grant.addLevels} ур.`);
+
+        showPopup(milestoneText, `${grant.message || '🎁 НАГРАДА!'} ${parts.join(' · ')}`, 3200);
+        playSound('victory');
+        triggerHaptic('success');
+    }
+
+    if (changed) {
+        safeSetItem(CLAIMED_GRANTS_KEY, claimed);
+        updateCoinUI();
+        updateLevelUI();
+        renderProfileStats();
+        checkAchievements();
+        flushCloudSave();
+    }
+}
+
+    initCloudSync(() => {
+        reloadFromLocalAfterCloudMerge();
+        updateCloudStatusUI();
+    }).then(() => {
+        updateCloudStatusUI();
+        applyPersonalGrants();
+    });
