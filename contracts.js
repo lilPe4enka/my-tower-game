@@ -1,113 +1,302 @@
-// contracts.js — система контрактов (ставок за монеты перед игрой)
+// contracts.js — общие и режимные контракты (Классика, На время, Шторм, Зеркальный, Антигравитация)
 
 export const CONTRACTS = [
-    {
-        id: 'score_25_clean',
-        icon: '🏗️',
-        name: 'Чистый подъём',
-        desc: 'Набрать 25+ очков без бустов',
-        stake: 80,
-        reward: 220,
-        noPowerups: true,
-        type: 'score',
-        target: 25,
-    },
-    {
-        id: 'score_45_clean',
-        icon: '🗼',
-        name: 'Вызов высоте',
-        desc: 'Набрать 45+ очков без бустов',
-        stake: 150,
-        reward: 450,
-        noPowerups: true,
-        type: 'score',
-        target: 45,
-    },
+    // ================= ОБЩИЕ (доступны во всех режимах) =================
     {
         id: 'combo_6',
+        modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'],
         icon: '🔥',
-        name: 'Ритм-машина',
-        desc: 'Собрать серию x6 за один забег',
-        stake: 100,
-        reward: 280,
+        name: 'Горячая рука',
+        desc: 'Собери серию комбо x3 подряд',
+        metric: 'combo',
+        target: 3,
+        stake: 60,
+        reward: 170,
         noPowerups: false,
-        type: 'combo',
-        target: 6,
     },
     {
-        id: 'combo_10',
-        icon: '⚡',
-        name: 'Стальные нервы',
-        desc: 'Собрать серию x10 за один забег',
-        stake: 200,
-        reward: 650,
-        noPowerups: false,
-        type: 'combo',
-        target: 10,
-    },
-    {
-        id: 'perfect_15',
+        id: 'perfect_10',
+        modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'],
         icon: '🎯',
-        name: 'Ювелир',
-        desc: 'Сделать 15 идеалов за одну игру',
-        stake: 120,
-        reward: 340,
+        name: 'Десятка в яблочко',
+        desc: 'Сделай 10 идеальных попаданий за забег',
+        metric: 'runPerfects',
+        target: 10,
+        stake: 80,
+        reward: 230,
         noPowerups: false,
-        type: 'perfect',
-        target: 15,
     },
     {
-        id: 'antigrav_20',
-        icon: '🪐',
-        name: 'Повелитель орбиты',
-        desc: 'Набрать 20+ очков в «Антигравитации»',
-        stake: 120,
-        reward: 380,
+        id: 'fury_twice',
+        modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'],
+        icon: '😡',
+        name: 'Двойная ярость',
+        desc: 'Активируй режим Ярости 2 раза за забег',
+        metric: 'runFury',
+        target: 2,
+        stake: 150,
+        reward: 460,
         noPowerups: false,
-        onlyMode: 'antigravity',
-        type: 'score',
-        target: 20,
+    },
+
+    // ================= КЛАССИКА =================
+    {
+        id: 'classic_height_35',
+        modes: ['classic'],
+        icon: '🏛️',
+        name: 'Высотный подряд',
+        desc: 'Построй башню высотой 35 этажей',
+        metric: 'floors',
+        target: 35,
+        stake: 100,
+        reward: 290,
+        noPowerups: false,
+    },
+    {
+        id: 'classic_clean_45',
+        modes: ['classic'],
+        icon: '🛡️',
+        name: 'Чистый архитектор',
+        desc: 'Набери 45 очков без бустов',
+        metric: 'score',
+        target: 45,
+        stake: 140,
+        reward: 420,
+        noPowerups: true,
+    },
+    {
+        id: 'classic_sniper_start',
+        modes: ['classic'],
+        icon: '💎',
+        name: 'Идеальный фундамент',
+        desc: 'Сделай 8 идеалов подряд с самого старта',
+        metric: 'startPerfects',
+        target: 8,
+        stake: 180,
+        reward: 560,
+        noPowerups: true,
+    },
+    {
+        id: 'classic_skyscraper_90',
+        modes: ['classic'],
+        icon: '👑',
+        name: 'Небоскрёб',
+        desc: 'Набери 90 очков за один забег',
+        metric: 'score',
+        target: 90,
+        stake: 260,
+        reward: 780,
+        noPowerups: false,
+    },
+
+    // ================= НА ВРЕМЯ =================
+    {
+        id: 'time_sprint_35',
+        modes: ['time'],
+        icon: '⏱',
+        name: 'Спринт на минуту',
+        desc: 'Набери 35 очков в режиме «На время»',
+        metric: 'score',
+        target: 35,
+        stake: 90,
+        reward: 260,
+        noPowerups: false,
+    },
+    {
+        id: 'time_lord_12',
+        modes: ['time'],
+        icon: '⏳',
+        name: 'Повелитель секунд',
+        desc: 'Добудь +24 сек за идеалы (12 идеалов)',
+        metric: 'runPerfects',
+        target: 12,
+        stake: 130,
+        reward: 390,
+        noPowerups: false,
+    },
+    {
+        id: 'time_lightning_65',
+        modes: ['time'],
+        icon: '⚡',
+        name: 'Молниеносный',
+        desc: 'Набери 65 очков без бустов',
+        metric: 'score',
+        target: 65,
+        stake: 220,
+        reward: 680,
+        noPowerups: true,
+    },
+
+    // ================= ШТОРМ =================
+    {
+        id: 'storm_hold_25',
+        modes: ['storm'],
+        icon: '🌪️',
+        name: 'Против урагана',
+        desc: 'Удержи башню до 25 этажей в «Шторме»',
+        metric: 'floors',
+        target: 25,
+        stake: 110,
+        reward: 330,
+        noPowerups: false,
+    },
+    {
+        id: 'storm_calm_eye',
+        modes: ['storm'],
+        icon: '🌀',
+        name: 'Око бури',
+        desc: 'Собери комбо x4 под порывами ветра',
+        metric: 'combo',
+        target: 4,
+        stake: 160,
+        reward: 490,
+        noPowerups: false,
+    },
+    {
+        id: 'storm_tamer_55',
+        modes: ['storm'],
+        icon: '🌩️',
+        name: 'Укротитель стихии',
+        desc: 'Набери 55 очков в «Шторме» без бустов',
+        metric: 'score',
+        target: 55,
+        stake: 240,
+        reward: 740,
+        noPowerups: true,
+    },
+
+    // ================= ЗЕРКАЛЬНЫЙ =================
+    {
+        id: 'mirror_reflex_25',
+        modes: ['mirror'],
+        icon: '🪞',
+        name: 'Обратный отсчёт',
+        desc: 'Набери 25 очков в «Зеркальном»',
+        metric: 'score',
+        target: 25,
+        stake: 100,
+        reward: 300,
+        noPowerups: false,
+    },
+    {
+        id: 'mirror_rhythm_8',
+        modes: ['mirror'],
+        icon: '✨',
+        name: 'Зеркальный ритм',
+        desc: 'Собери комбо x5 в «Зеркальном»',
+        metric: 'combo',
+        target: 5,
+        stake: 170,
+        reward: 520,
+        noPowerups: false,
+    },
+    {
+        id: 'mirror_pure_50',
+        modes: ['mirror'],
+        icon: '👑',
+        name: 'Властелин отражений',
+        desc: 'Набери 50 очков в «Зеркальном» без бустов',
+        metric: 'score',
+        target: 50,
+        stake: 230,
+        reward: 710,
+        noPowerups: true,
+    },
+
+    // ================= АНТИГРАВИТАЦИЯ =================
+    {
+        id: 'antigrav_orbit_2',
+        modes: ['antigravity'],
+        icon: '🪐',
+        name: 'Полный разворот',
+        desc: 'Переживи 2 поворота камеры (30 этажей)',
+        metric: 'rotations',
+        target: 2,
+        stake: 130,
+        reward: 390,
+        noPowerups: false,
+    },
+    {
+        id: 'antigrav_zero_g',
+        modes: ['antigravity'],
+        icon: '👨‍🚀',
+        name: 'Снайпер невесомости',
+        desc: 'Сделай 14 идеалов в «Антигравитации»',
+        metric: 'runPerfects',
+        target: 14,
+        stake: 180,
+        reward: 540,
+        noPowerups: false,
+    },
+    {
+        id: 'antigrav_cosmos_70',
+        modes: ['antigravity'],
+        icon: '🌌',
+        name: 'Космический подряд',
+        desc: 'Набери 70 очков в «Антигравитации» без бустов',
+        metric: 'score',
+        target: 70,
+        stake: 280,
+        reward: 880,
+        noPowerups: true,
     },
 ];
 
 export function getContractById(id) {
+    if (!id) return null;
     return CONTRACTS.find(c => c.id === id) || null;
 }
 
 export function getContractsForMode(mode) {
-    return CONTRACTS.filter(c => !c.onlyMode || c.onlyMode === mode);
+    // Сначала показываем уникальные контракты этого режима, затем общие
+    const specific = CONTRACTS.filter(c => c.modes.includes(mode) && c.modes.length === 1);
+    const shared = CONTRACTS.filter(c => c.modes.includes(mode) && c.modes.length > 1);
+    return [...specific, ...shared];
 }
 
-export function createContractTracker(contract) {
-    if (!contract) return null;
+export function getContractReward(contract, rewardMult = 0) {
+    if (!contract) return 0;
+    return Math.round(contract.reward * (1 + Math.max(0, rewardMult)));
+}
+
+export function createContractTracker(contract, rewardMult = 0) {
     return {
         contract,
         current: 0,
         completed: false,
-        paidOut: false,
+        finalReward: getContractReward(contract, rewardMult),
     };
 }
 
-export function updateContractTracker(tracker, { score = 0, combo = 0, runPerfects = 0 } = {}) {
-    if (!tracker || tracker.completed) return { justCompleted: false };
-    const { type, target } = tracker.contract;
+export function updateContractTracker(tracker, state = {}) {
+    if (!tracker || tracker.completed) return { justCompleted: false, reward: 0 };
+    const { metric, target } = tracker.contract;
 
-    if (type === 'score') tracker.current = Math.max(tracker.current, score);
-    else if (type === 'combo') tracker.current = Math.max(tracker.current, combo);
-    else if (type === 'perfect') tracker.current = Math.max(tracker.current, runPerfects);
+    let value = 0;
+    if (metric === 'score') value = state.score || 0;
+    else if (metric === 'combo') value = state.combo || 0;
+    else if (metric === 'runPerfects') value = state.runPerfects || 0;
+    else if (metric === 'floors') value = state.floors || 0;
+    else if (metric === 'startPerfects') value = state.runStartPerfects || 0;
+    else if (metric === 'runFury') value = state.runFury || 0;
+    else if (metric === 'rotations') value = state.rotations || 0;
+
+    if (value > tracker.current) {
+        tracker.current = Math.min(target, value);
+    }
 
     if (tracker.current >= target) {
         tracker.completed = true;
-        return { justCompleted: true, reward: tracker.contract.reward };
+        return { justCompleted: true, reward: tracker.finalReward };
     }
-    return { justCompleted: false };
+    return { justCompleted: false, reward: 0 };
 }
 
 export function formatContractHUD(tracker) {
     if (!tracker) return '';
-    const { icon, target, reward } = tracker.contract;
+    const { icon, name, target } = tracker.contract;
     if (tracker.completed) {
-        return `✅ ${icon} Контракт выполнен (+${reward} 🪙)`;
+        return `${icon} ${name}: ВЫПОЛНЕНО! (+${tracker.finalReward} 🪙)`;
     }
-    return `📜 ${icon} ${Math.min(tracker.current, target)}/${target} → ${reward} 🪙`;
+    return `${icon} ${name}: ${tracker.current}/${target}`;
 }
