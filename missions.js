@@ -45,7 +45,6 @@ const MISSIONS_POOL = [
     { id: 'combo_10',      tier: 'hard',   type: 'combo',           target: 10,  icon: '⚡', text: 'Собери серию x10',               reward: { coins: 160, chest: true, rare: false } },
     { id: 'score_75',      tier: 'hard',   type: 'score',           target: 75,  icon: '🗼', text: 'Набери 75 очков за игру',        reward: { coins: 150, chest: true, rare: false } },
     { id: 'fury_3',        tier: 'hard',   type: 'fury',            target: 3,   icon: '👹', text: 'Активируй Ярость 3 раза',        reward: { coins: 140, chest: true, rare: false } },
-    { id: 'precision_12',  tier: 'hard',   type: 'precision_score', target: 12,  icon: '🩺', text: '12 очков в режиме «Точность»',   reward: { coins: 160, chest: true, rare: false } },
     { id: 'antigrav_35',   tier: 'hard',   type: 'antigrav_score',  target: 35,  icon: '🌌', text: '35 очков в «Антигравитации»',    reward: { coins: 160, chest: true, rare: false } },
     { id: 'clean_45',      tier: 'hard',   type: 'clean_score',     target: 45,  icon: '🥋', text: '45 очков без способностей',      reward: { coins: 150, xp: 130 } },
     { id: 'pstart_6',      tier: 'hard',   type: 'perfect_start',   target: 6,   icon: '☄️', text: 'Первые 6 блоков игры идеально',  reward: { coins: 150, chest: true, rare: false } },
