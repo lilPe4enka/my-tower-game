@@ -1,91 +1,121 @@
-// upgrades.js — система постоянных апгрейдов за монеты
+// upgrades.js — постоянные улучшения за монеты (5 уровней каждое)
 
-import { safeGetItem, safeSetItem, validateObject } from './utils.js?v=17';
+import { safeGetItem, safeSetItem, validateObject } from './utils.js?v=18';
 
-export const UPGRADES_STORAGE_KEY = 'towerPermanentUpgrades';
+export const UPGRADES_STORAGE_KEY = 'towerUpgrades';
 export const MAX_UPGRADE_LEVEL = 5;
 
 export const UPGRADES = [
+    // === БАЗОВЫЕ АПГРЕЙДЫ ===
     {
         id: 'greed',
-        icon: '🪙',
         name: 'Жадность',
-        desc: '+5% к получаемым монетам',
+        icon: '💰',
+        desc: '+8% к получаемым монетам за уровень',
         basePrice: 300,
-        perLevel: 0.05,
-        formatBonus: (lvl) => `+${lvl * 5}% 🪙`,
+        priceMult: 1.9,
+        formatBonus: (lvl) => `+${lvl * 8}% 🪙`,
     },
     {
         id: 'scholar',
-        icon: '⭐',
         name: 'Опытный',
-        desc: '+5% к получаемому опыту',
-        basePrice: 300,
-        perLevel: 0.05,
-        formatBonus: (lvl) => `+${lvl * 5}% XP`,
-    },
-    {
-        id: 'safety_net',
-        icon: '💖',
-        name: 'Запас прочности',
-        desc: '-10% к цене «Второго шанса»',
-        basePrice: 320,
-        perLevel: 0.10,
-        formatBonus: (lvl) => `-${lvl * 10}% цена`,
+        icon: '⭐',
+        desc: '+10% к получаемому опыту за уровень',
+        basePrice: 280,
+        priceMult: 1.85,
+        formatBonus: (lvl) => `+${lvl * 10}% XP`,
     },
     {
         id: 'wide_base',
-        icon: '🧱',
         name: 'Широкая база',
-        desc: '+2% к стартовому размеру блока',
+        icon: '🏛️',
+        desc: '+4% к стартовой ширине башни за уровень',
+        basePrice: 450,
+        priceMult: 1.95,
+        formatBonus: (lvl) => `+${lvl * 4}% шир.`,
+    },
+    {
+        id: 'safety_net',
+        name: 'Запас прочности',
+        icon: '💖',
+        desc: '-12% к цене Второго шанса и +3 сек в «На время»',
         basePrice: 350,
-        perLevel: 0.02,
-        formatBonus: (lvl) => `+${lvl * 2}% база`,
+        priceMult: 1.85,
+        formatBonus: (lvl) => `-${lvl * 12}% · +${lvl * 3}с`,
     },
     {
         id: 'eagle_eye',
+        name: 'Зоркий глаз',
         icon: '🎯',
-        name: 'Орлиный глаз',
-        desc: '+4% к зоне идеального попадания',
-        basePrice: 350,
-        perLevel: 0.04,
-        formatBonus: (lvl) => `+${lvl * 4}% зона`,
-    },
-    {
-        id: 'fortune',
-        icon: '🍀',
-        name: 'Фортуна',
-        desc: '+8% к шансу золотых и секретных блоков',
-        basePrice: 380,
-        perLevel: 0.08,
-        formatBonus: (lvl) => `+${lvl * 8}% удача`,
+        desc: '+6% к зоне идеального попадания за уровень',
+        basePrice: 500,
+        priceMult: 2.0,
+        formatBonus: (lvl) => `+${lvl * 6}% зона`,
     },
     {
         id: 'combo_master',
-        icon: '🔥',
         name: 'Мастер комбо',
-        desc: '+4% к очкам во время серий (x2+)',
-        basePrice: 400,
-        perLevel: 0.04,
-        formatBonus: (lvl) => `+${lvl * 4}% очки`,
+        icon: '⚡',
+        desc: '+8% к очкам при серии x2 и выше',
+        basePrice: 420,
+        priceMult: 1.95,
+        formatBonus: (lvl) => `+${lvl * 8}% комбо`,
     },
     {
-        id: 'time_keeper',
-        icon: '⏱️',
-        name: 'Хранитель времени',
-        desc: '+2 сек к старту в режиме «На время»',
-        basePrice: 320,
-        perLevel: 2,
-        formatBonus: (lvl) => `+${lvl * 2} сек`,
+        id: 'fortune',
+        name: 'Удача',
+        icon: '🍀',
+        desc: '+12% к шансу золотых и редких блоков',
+        basePrice: 400,
+        priceMult: 1.9,
+        formatBonus: (lvl) => `+${lvl * 12}% удача`,
     },
     {
         id: 'wind_breaker',
+        name: 'Ветрозащита',
         icon: '🌪️',
-        name: 'Волнорез',
-        desc: '-6% к силе ветра в «Шторме»',
+        desc: '-10% к силе ветра в режиме «Шторм»',
         basePrice: 320,
-        perLevel: 0.06,
-        formatBonus: (lvl) => `-${lvl * 6}% ветер`,
+        priceMult: 1.85,
+        formatBonus: (lvl) => `-${lvl * 10}% ветер`,
+    },
+
+    // === НОВЫЕ АПГРЕЙДЫ ===
+    {
+        id: 'sapper',
+        name: 'Сапёр',
+        icon: '💣',
+        desc: 'Шанс обезвредить бомбу при срезе (+15% за ур.)',
+        basePrice: 550,
+        priceMult: 1.95,
+        formatBonus: (lvl) => `${lvl * 15}% блок`,
+    },
+    {
+        id: 'blazing_fury',
+        name: 'Пылающая ярость',
+        icon: '🔥',
+        desc: '+20% к очкам в Ярости (на 5 ур. +1 блок Ярости)',
+        basePrice: 650,
+        priceMult: 2.0,
+        formatBonus: (lvl) => lvl >= 5 ? `+100% · +1 бл.` : `+${lvl * 20}% очк.`,
+    },
+    {
+        id: 'gold_vein',
+        name: 'Золотая жила',
+        icon: '👑',
+        desc: '+2 🪙 за идеальный золотой блок и +10% шанс секретных',
+        basePrice: 600,
+        priceMult: 2.0,
+        formatBonus: (lvl) => `+${lvl * 2} 🪙 · +${lvl * 10}%`,
+    },
+    {
+        id: 'lucky_dealer',
+        name: 'Фартовый делец',
+        icon: '🎲',
+        desc: '+3% к шансу в «Рискнуть кушем» и +6% к контрактам',
+        basePrice: 700,
+        priceMult: 2.0,
+        formatBonus: (lvl) => `+${lvl * 3}% · +${lvl * 6}%`,
     },
 ];
 
@@ -95,13 +125,13 @@ export function loadUpgrades() {
     const saved = validateObject(safeGetItem(UPGRADES_STORAGE_KEY, {}), {});
     upgradeLevels = {};
     UPGRADES.forEach(u => {
-        const raw = Number(saved[u.id] || 0);
-        upgradeLevels[u.id] = Math.max(0, Math.min(MAX_UPGRADE_LEVEL, Math.floor(raw)));
+        const val = parseInt(saved[u.id] || '0', 10);
+        upgradeLevels[u.id] = Number.isFinite(val) ? Math.max(0, Math.min(MAX_UPGRADE_LEVEL, val)) : 0;
     });
     return upgradeLevels;
 }
 
-export function saveUpgrades() {
+function saveUpgrades() {
     safeSetItem(UPGRADES_STORAGE_KEY, upgradeLevels);
 }
 
@@ -109,38 +139,63 @@ export function getUpgradeLevel(id) {
     return upgradeLevels[id] || 0;
 }
 
-// Прогрессивный рост цены: ~300 -> 560 -> 1030 -> 1900 -> 3520
 export function getUpgradePrice(upgrade) {
     const lvl = getUpgradeLevel(upgrade.id);
-    if (lvl >= MAX_UPGRADE_LEVEL) return null;
-    const raw = upgrade.basePrice * Math.pow(1.85, lvl);
+    const raw = upgrade.basePrice * Math.pow(upgrade.priceMult || 1.9, lvl);
     return Math.round(raw / 10) * 10;
 }
 
 export function buyUpgrade(id, currentCoins) {
     const upgrade = UPGRADES.find(u => u.id === id);
     if (!upgrade) return { success: false };
-    const lvl = getUpgradeLevel(id);
-    if (lvl >= MAX_UPGRADE_LEVEL) return { success: false, reason: 'max' };
-    const price = getUpgradePrice(upgrade);
-    if (currentCoins < price) return { success: false, reason: 'coins', price };
 
-    upgradeLevels[id] = lvl + 1;
+    const lvl = getUpgradeLevel(id);
+    if (lvl >= MAX_UPGRADE_LEVEL) return { success: false };
+
+    const price = getUpgradePrice(upgrade);
+    if (currentCoins < price) return { success: false, price };
+
+    const newLevel = lvl + 1;
+    upgradeLevels[id] = newLevel;
     saveUpgrades();
-    return { success: true, price, newLevel: upgradeLevels[id], upgrade };
+
+    return { success: true, price, newLevel, upgrade };
 }
 
 export function getUpgradeBonuses() {
+    const greed = getUpgradeLevel('greed');
+    const exp = getUpgradeLevel('experienced');
+    const wide = getUpgradeLevel('wide_base');
+    const safety = getUpgradeLevel('safety_margin');
+    const eye = getUpgradeLevel('sharp_eye');
+    const combo = getUpgradeLevel('combo_master');
+    const luck = getUpgradeLevel('fortune');
+    const wind = getUpgradeLevel('windbreaker');
+
+    const sapper = getUpgradeLevel('sapper');
+    const fury = getUpgradeLevel('blazing_fury');
+    const vein = getUpgradeLevel('gold_vein');
+    const dealer = getUpgradeLevel('lucky_dealer');
+
     return {
-        coinMult: getUpgradeLevel('greed') * 0.05,
-        xpMult: getUpgradeLevel('scholar') * 0.05,
-        secondChanceDiscount: getUpgradeLevel('safety_net') * 0.10,
-        baseSizeMult: getUpgradeLevel('wide_base') * 0.02,
-        perfectMult: getUpgradeLevel('eagle_eye') * 0.04,
-        luckMult: getUpgradeLevel('fortune') * 0.08,
-        comboScoreMult: getUpgradeLevel('combo_master') * 0.04,
-        extraTime: getUpgradeLevel('time_keeper') * 2,
-        windResist: getUpgradeLevel('wind_breaker') * 0.06,
+        coinMult: greed * 0.08,
+        xpMult: exp * 0.10,
+        baseSizeMult: wide * 0.04,
+        secondChanceDiscount: Math.min(0.60, safety * 0.12),
+        extraTime: safety * 3,
+        perfectMult: eye * 0.06,
+        comboScoreMult: combo * 0.08,
+        luckMult: luck * 0.12,
+        windResist: Math.min(0.50, wind * 0.10),
+
+        // Новые бонусы (подключим в Этапе 4 в game.js)
+        bombDefuseChance: Math.min(0.75, sapper * 0.15),
+        furyScoreBonus: fury * 0.20,
+        furyExtraBlocks: fury >= MAX_UPGRADE_LEVEL ? 1 : 0,
+        goldenExtraCoins: vein * 2,
+        secretLuckBonus: vein * 0.10,
+        gambleWinBonus: Math.min(0.15, dealer * 0.03),
+        contractRewardMult: dealer * 0.06,
     };
 }
 
