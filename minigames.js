@@ -1,4 +1,4 @@
-// minigames.js — 3 мини-игры в стиле Neo-Glass Arcade (Взлом сейфа, Пары блоков, Звёздный дождь)
+// minigames.js — 6 мини-игр в стиле Neo-Glass Arcade
 
 import { safeGetItem, safeSetItem } from './utils.js?v=18';
 import { icon } from './icons.js?v=36';
@@ -11,7 +11,7 @@ export const MINIGAMES = [
     {
         id: 'safe_crack',
         name: 'Взлом сейфа',
-        desc: 'Попади стрелкой в золотую дугу 5 раз',
+        desc: 'Попади маркером в золотую дугу 5 раз',
         icon: 'lock',
         color: 'linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(16, 19, 34, 0.9))',
         reward: { coins: 45, xp: 30 },
@@ -31,6 +31,30 @@ export const MINIGAMES = [
         icon: 'sparkles',
         color: 'linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(16, 19, 34, 0.9))',
         reward: { coins: 55, xp: 40 },
+    },
+    {
+        id: 'gold_rush',
+        name: 'Охота за золотом',
+        desc: 'Тапай по золоту и алмазам, не трогай бомбы',
+        icon: 'coin',
+        color: 'linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(16, 19, 34, 0.9))',
+        reward: { coins: 50, xp: 35 },
+    },
+    {
+        id: 'timing_bar',
+        name: 'Идеальный тайминг',
+        desc: 'Останови луч в светящейся зоне 5 раз',
+        icon: 'target',
+        color: 'linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(16, 19, 34, 0.9))',
+        reward: { coins: 45, xp: 35 },
+    },
+    {
+        id: 'simon_neon',
+        name: 'Неоновый код',
+        desc: 'Запомни и повтори 4 раунда вспышек',
+        icon: 'zap',
+        color: 'linear-gradient(135deg, rgba(244, 63, 94, 0.26), rgba(16, 19, 34, 0.9))',
+        reward: { coins: 60, xp: 45 },
     },
 ];
 
@@ -131,14 +155,12 @@ function initSafeCrack(container, onComplete) {
     function draw() {
         ctx.clearRect(0, 0, SIZE, SIZE);
 
-        // Внешний тёмный круг
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
         ctx.lineWidth = 18;
         ctx.stroke();
 
-        // Золотая целевая дуга
         ctx.beginPath();
         ctx.arc(cx, cy, r, zoneStart, zoneStart + zoneSize);
         ctx.strokeStyle = '#FBBF24';
@@ -149,7 +171,6 @@ function initSafeCrack(container, onComplete) {
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Движущийся неоновый маркер
         const mx = cx + Math.cos(angle) * r;
         const my = cy + Math.sin(angle) * r;
         ctx.beginPath();
@@ -163,7 +184,6 @@ function initSafeCrack(container, onComplete) {
         ctx.strokeStyle = '#38BDF8';
         ctx.stroke();
 
-        // Центральный счётчик оставшихся замков
         ctx.beginPath();
         ctx.arc(cx, cy, 46, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
@@ -194,9 +214,7 @@ function initSafeCrack(container, onComplete) {
     function onTap(e) {
         if (ended) return;
         e.preventDefault();
-        const a = norm(angle);
-        const s = norm(zoneStart);
-        const diff = norm(a - s);
+        const diff = norm(norm(angle) - norm(zoneStart));
         const hit = diff <= zoneSize + 0.08;
 
         attempts--;
@@ -409,7 +427,6 @@ function initStarRain(container, onComplete) {
 
         ctx.clearRect(0, 0, W, H);
 
-        // Платформа
         const py = H - 22;
         const pGrad = ctx.createLinearGradient(paddleX - paddleW / 2, py, paddleX + paddleW / 2, py);
         pGrad.addColorStop(0, '#8B5CF6');
@@ -423,7 +440,6 @@ function initStarRain(container, onComplete) {
             const it = items[i];
             it.y += it.vy * dt;
 
-            // Отрисовка
             ctx.beginPath();
             if (it.isBomb) {
                 ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
@@ -440,7 +456,6 @@ function initStarRain(container, onComplete) {
             ctx.fill();
             ctx.shadowBlur = 0;
 
-            // Столкновение с платформой
             if (it.y + it.r >= py && it.y - it.r <= py + 12 && Math.abs(it.x - paddleX) <= paddleW / 2 + it.r) {
                 score = Math.max(0, score + (it.isBomb ? -2 : 1));
                 if (scoreEl) scoreEl.textContent = `${score} / ${TARGET}`;
@@ -465,8 +480,313 @@ function initStarRain(container, onComplete) {
     };
 }
 
+// ================= 4. ОХОТА ЗА ЗОЛОТОМ (3x3) =================
+function initGoldRush(container, onComplete) {
+    const TARGET = 12;
+    let score = 0;
+    let timeLeft = 15;
+    let ended = false;
+    const cellTimers = new Map();
+
+    container.innerHTML = `
+        <div class="mg-hud">
+            <span class="mg-hud-pill">${icon('coin', 'ic-xs ic-gold')} <span id="mg-gold-score">0 / ${TARGET}</span></span>
+            <span class="mg-hud-pill timer">${icon('clock', 'ic-xs')} <span id="mg-gold-time">${timeLeft}</span>с</span>
+        </div>
+        <div id="mg-whack-grid" class="mg-whack-grid"></div>
+        <div class="mg-hint">Золото +1 · Алмаз +2 · Бомба -2</div>
+    `;
+
+    const grid = container.querySelector('#mg-whack-grid');
+    const scoreEl = container.querySelector('#mg-gold-score');
+    const timeEl = container.querySelector('#mg-gold-time');
+    const cells = [];
+
+    function clearCell(cell) {
+        const t = cellTimers.get(cell);
+        if (t) { clearTimeout(t); cellTimers.delete(cell); }
+        cell.className = 'mg-hole';
+        cell.dataset.kind = '';
+        cell.innerHTML = '';
+    }
+
+    for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'mg-hole';
+        cell.addEventListener('pointerdown', (e) => {
+            if (ended) return;
+            e.preventDefault();
+            const kind = cell.dataset.kind;
+            if (!kind) return;
+            if (kind === 'gold') score += 1;
+            else if (kind === 'diamond') score += 2;
+            else if (kind === 'bomb') score = Math.max(0, score - 2);
+            if (scoreEl) scoreEl.textContent = `${score} / ${TARGET}`;
+            clearCell(cell);
+        });
+        grid.appendChild(cell);
+        cells.push(cell);
+    }
+
+    function spawnOne() {
+        if (ended) return;
+        const empty = cells.filter(c => !c.dataset.kind);
+        if (empty.length === 0) return;
+        const cell = empty[Math.floor(Math.random() * empty.length)];
+        const r = Math.random();
+        const kind = r < 0.24 ? 'bomb' : r < 0.42 ? 'diamond' : 'gold';
+        const icName = kind === 'bomb' ? 'bomb' : kind === 'diamond' ? 'gem' : 'coin';
+        cell.dataset.kind = kind;
+        cell.classList.add(kind);
+        cell.innerHTML = icon(icName, 'ic-lg');
+        const ttl = kind === 'diamond' ? 760 : 980;
+        cellTimers.set(cell, setTimeout(() => clearCell(cell), ttl));
+    }
+
+    const spawnId = setInterval(spawnOne, 480);
+    spawnOne();
+
+    const timerId = setInterval(() => {
+        if (ended) return;
+        timeLeft--;
+        if (timeEl) timeEl.textContent = String(timeLeft);
+        if (timeLeft <= 0) finish();
+    }, 1000);
+
+    function finish() {
+        if (ended) return;
+        ended = true;
+        clearInterval(spawnId);
+        clearInterval(timerId);
+        cellTimers.forEach(t => clearTimeout(t));
+        cellTimers.clear();
+        onComplete({
+            success: score >= TARGET,
+            score,
+            maxScore: TARGET,
+            message: score >= TARGET ? `Отличная реакция! Собрано ${score} очк.` : `Собрано ${score} из ${TARGET} очк.`,
+        });
+    }
+
+    return {
+        destroy() {
+            ended = true;
+            clearInterval(spawnId);
+            clearInterval(timerId);
+            cellTimers.forEach(t => clearTimeout(t));
+            cellTimers.clear();
+        },
+    };
+}
+
+// ================= 5. ИДЕАЛЬНЫЙ ТАЙМИНГ =================
+function initTimingBar(container, onComplete) {
+    const TARGET = 5;
+    let hits = 0;
+    let attempts = 8;
+    let pos = 0;
+    let dir = 1;
+    let speed = 1.05;
+    let zoneWidth = 0.28;
+    let zoneLeft = 0.36;
+    let ended = false;
+    let rafId = null;
+    let lastTs = performance.now();
+
+    container.innerHTML = `
+        <div class="mg-hud">
+            <span class="mg-hud-pill">${icon('target', 'ic-xs ic-success')} <span id="mg-tm-hits">0 / ${TARGET}</span></span>
+            <span class="mg-hud-pill timer">Попытки: <span id="mg-tm-att">${attempts}</span></span>
+        </div>
+        <div class="mg-timing-wrap">
+            <div class="mg-timing-track">
+                <div id="mg-tm-zone" class="mg-timing-zone"></div>
+                <div id="mg-tm-cursor" class="mg-timing-cursor"></div>
+            </div>
+            <button id="mg-tm-btn" class="mg-timing-tap" type="button">СТОП</button>
+        </div>
+        <div class="mg-hint">Нажми «СТОП», когда белый луч окажется в золотой зоне</div>
+    `;
+
+    const hitsEl = container.querySelector('#mg-tm-hits');
+    const attEl = container.querySelector('#mg-tm-att');
+    const zoneEl = container.querySelector('#mg-tm-zone');
+    const cursorEl = container.querySelector('#mg-tm-cursor');
+    const tapBtn = container.querySelector('#mg-tm-btn');
+
+    function syncZone() {
+        zoneEl.style.left = `${zoneLeft * 100}%`;
+        zoneEl.style.width = `${zoneWidth * 100}%`;
+    }
+    syncZone();
+
+    function finish(success) {
+        if (ended) return;
+        ended = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        onComplete({
+            success,
+            score: hits,
+            maxScore: TARGET,
+            message: success ? 'Ювелирная точность!' : `Попаданий: ${hits} из ${TARGET}`,
+        });
+    }
+
+    function onTap(e) {
+        if (ended) return;
+        e.preventDefault();
+        attempts--;
+        const hit = pos >= zoneLeft - 0.015 && pos <= zoneLeft + zoneWidth + 0.015;
+        if (hit) {
+            hits++;
+            speed = Math.min(2.1, speed + 0.2);
+            zoneWidth = Math.max(0.14, zoneWidth - 0.03);
+            zoneLeft = 0.1 + Math.random() * (0.8 - zoneWidth);
+            syncZone();
+        }
+        if (hitsEl) hitsEl.textContent = `${hits} / ${TARGET}`;
+        if (attEl) attEl.textContent = String(attempts);
+
+        if (hits >= TARGET) finish(true);
+        else if (attempts <= 0) finish(false);
+    }
+
+    tapBtn.addEventListener('pointerdown', onTap);
+
+    function loop(now) {
+        if (ended) return;
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        pos += speed * dir * dt;
+        if (pos >= 1) { pos = 1; dir = -1; }
+        else if (pos <= 0) { pos = 0; dir = 1; }
+        cursorEl.style.left = `${pos * 100}%`;
+        rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+
+    return {
+        destroy() {
+            ended = true;
+            if (rafId) cancelAnimationFrame(rafId);
+            tapBtn.removeEventListener('pointerdown', onTap);
+        },
+    };
+}
+
+// ================= 6. НЕОНОВЫЙ КОД (САЙМОН) =================
+function initSimonNeon(container, onComplete) {
+    const TOTAL_ROUNDS = 4;
+    const PAD_ICONS = ['zap', 'orbit', 'crown', 'flame'];
+    let round = 1;
+    let sequence = [];
+    let inputIdx = 0;
+    let accepting = false;
+    let ended = false;
+    const timeouts = [];
+
+    function schedule(fn, ms) {
+        const id = setTimeout(() => { if (!ended) fn(); }, ms);
+        timeouts.push(id);
+    }
+
+    container.innerHTML = `
+        <div class="mg-hud">
+            <span class="mg-hud-pill">${icon('zap', 'ic-xs ic-danger')} Раунд: <span id="mg-sim-round">1 / ${TOTAL_ROUNDS}</span></span>
+            <span class="mg-hud-pill timer" id="mg-sim-state">Смотри...</span>
+        </div>
+        <div id="mg-simon-grid" class="mg-simon-grid"></div>
+        <div class="mg-hint">Запомни порядок вспышек и повтори его</div>
+    `;
+
+    const grid = container.querySelector('#mg-simon-grid');
+    const roundEl = container.querySelector('#mg-sim-round');
+    const stateEl = container.querySelector('#mg-sim-state');
+    const pads = [];
+
+    function flashPad(idx, ms = 360) {
+        const pad = pads[idx];
+        if (!pad) return;
+        pad.classList.add('lit');
+        schedule(() => pad.classList.remove('lit'), ms);
+    }
+
+    function playRound() {
+        accepting = false;
+        inputIdx = 0;
+        const len = round + 2; // 3, 4, 5, 6 шагов
+        sequence = Array.from({ length: len }, () => Math.floor(Math.random() * 4));
+        if (roundEl) roundEl.textContent = `${round} / ${TOTAL_ROUNDS}`;
+        if (stateEl) stateEl.textContent = 'Смотри...';
+
+        sequence.forEach((padIdx, i) => {
+            schedule(() => flashPad(padIdx, 340), 450 + i * 520);
+        });
+        schedule(() => {
+            accepting = true;
+            if (stateEl) stateEl.textContent = 'Твой ход!';
+        }, 450 + sequence.length * 520);
+    }
+
+    function finish(success) {
+        if (ended) return;
+        ended = true;
+        timeouts.forEach(clearTimeout);
+        const passed = success ? TOTAL_ROUNDS : round - 1;
+        onComplete({
+            success,
+            score: passed,
+            maxScore: TOTAL_ROUNDS,
+            message: success ? 'Все 4 неоновых кода взломаны!' : `Пройдено раундов: ${passed} из ${TOTAL_ROUNDS}`,
+        });
+    }
+
+    PAD_ICONS.forEach((icName, idx) => {
+        const pad = document.createElement('button');
+        pad.type = 'button';
+        pad.className = 'mg-simon-pad';
+        pad.dataset.pad = String(idx);
+        pad.innerHTML = icon(icName, 'ic-lg');
+        pad.addEventListener('pointerdown', (e) => {
+            if (ended || !accepting) return;
+            e.preventDefault();
+            flashPad(idx, 200);
+            if (sequence[inputIdx] === idx) {
+                inputIdx++;
+                if (inputIdx >= sequence.length) {
+                    accepting = false;
+                    if (round >= TOTAL_ROUNDS) {
+                        schedule(() => finish(true), 320);
+                    } else {
+                        round++;
+                        if (stateEl) stateEl.textContent = 'Верно!';
+                        schedule(playRound, 650);
+                    }
+                }
+            } else {
+                finish(false);
+            }
+        });
+        grid.appendChild(pad);
+        pads.push(pad);
+    });
+
+    playRound();
+
+    return {
+        destroy() {
+            ended = true;
+            timeouts.forEach(clearTimeout);
+        },
+    };
+}
+
 export function createMinigame(gameId, container, onComplete) {
     if (gameId === 'safe_crack') return initSafeCrack(container, onComplete);
     if (gameId === 'memory_pairs') return initMemoryPairs(container, onComplete);
-    return initStarRain(container, onComplete);
+    if (gameId === 'star_rain') return initStarRain(container, onComplete);
+    if (gameId === 'gold_rush') return initGoldRush(container, onComplete);
+    if (gameId === 'timing_bar') return initTimingBar(container, onComplete);
+    return initSimonNeon(container, onComplete);
 }
