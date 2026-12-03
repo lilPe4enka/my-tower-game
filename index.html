@@ -271,6 +271,7 @@
                     <button id="cloud-sync-btn" class="toggle-btn" data-on="true">СИНХР.</button>
                 </div>
             </div>
+            <button id="admin-panel-btn" class="btn-accent" style="display:none; margin-bottom:8px;">🛠 АДМИН-ПАНЕЛЬ</button>
             <button id="close-settings" class="close-modal-btn">ЗАКРЫТЬ</button>
         </div>
     </div>
@@ -625,6 +626,58 @@
                 <span class="nav-tab-label">Профиль</span>
             </button>
         </nav>
+    </div>
+    
+        <!-- Скрытая админ-панель (видна только по ADMIN_TG_IDS) -->
+    <div id="admin-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content admin-modal">
+            <h2>🛠 Выдача подарка</h2>
+            <div id="admin-my-id" class="admin-my-id">Твой ID: —</div>
+
+            <div class="admin-form">
+                <label class="admin-label">
+                    Telegram ID получателя
+                    <div class="admin-id-row">
+                        <input id="admin-tg-id" class="admin-input" type="number" inputmode="numeric" placeholder="Например: 123456789">
+                        <button id="admin-fill-self" class="admin-mini-btn" type="button">Мой ID</button>
+                    </div>
+                </label>
+
+                <label class="admin-label">
+                    Монеты (🪙)
+                    <input id="admin-coins" class="admin-input" type="number" inputmode="numeric" min="0" max="9999999" value="500">
+                </label>
+
+                <div class="admin-level-row">
+                    <label class="admin-label">
+                        Действие с уровнем
+                        <select id="admin-level-mode" class="admin-input">
+                            <option value="none">Не менять</option>
+                            <option value="set">Установить уровень</option>
+                            <option value="add">Добавить уровней (+)</option>
+                        </select>
+                    </label>
+                    <label class="admin-label">
+                        Значение
+                        <input id="admin-level-val" class="admin-input" type="number" inputmode="numeric" min="0" max="100" value="0">
+                    </label>
+                </div>
+
+                <button id="admin-generate-btn" class="btn-primary" type="button">🎁 СОЗДАТЬ ССЫЛКУ</button>
+            </div>
+
+            <div id="admin-error" class="admin-error"></div>
+
+            <div id="admin-result-box" class="admin-result-box" style="display:none;">
+                <textarea id="admin-link-output" class="admin-link-output" rows="2" readonly></textarea>
+                <div class="admin-result-actions">
+                    <button id="admin-copy-btn" class="btn-accent" type="button">📋 КОПИРОВАТЬ</button>
+                    <button id="admin-share-btn" class="btn-primary" type="button">📤 ОТПРАВИТЬ</button>
+                </div>
+            </div>
+
+            <button id="close-admin" class="btn-secondary">ЗАКРЫТЬ</button>
+        </div>
     </div>
 
     <!-- Mute Button (только в игре) -->
