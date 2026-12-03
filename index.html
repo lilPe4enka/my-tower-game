@@ -3,619 +3,516 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#FF6B9D">
-    <meta name="description" content="Построй самую высокую башню! 🏗️">
-    <title>Башня хайпа</title>
+    <title>Башня хайпа — 3D Аркада</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script>
-        // Снимаем старый Service Worker и кэш, если они остались в WebView
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(regs => {
-                regs.forEach(r => r.unregister());
-            }).catch(() => {});
-        }
-        if ('caches' in window) {
-            caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
-        }
-    </script>
+    <link rel="stylesheet" href="style.css?v=36">
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
         }
     }
     </script>
 </head>
 <body>
-    <!-- Экран загрузки -->
-    <div id="splash-screen" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#FFE5EC 0%,#E0F7F5 50%,#FFE5EC 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.4s ease, visibility 0.4s ease;">
-        <div class="splash-logo">🏗️</div>
+    <!-- Сплэш-экран -->
+    <div id="splash-screen">
+        <div class="splash-logo"><i data-icon="tower" data-icon-class="ic-xl"></i></div>
         <div class="splash-title">БАШНЯ ХАЙПА</div>
-        <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+        <div class="splash-loader"></div>
     </div>
 
-    <!-- UI в игре -->
-    <div id="ui-layer" aria-label="Игровой интерфейс">
-        <div id="score-container">
-            <div id="score" aria-live="polite">0</div>
-            <div id="high-score">РЕКОРД: 0</div>
-            <div id="game-coins">🪙 0</div>
-            <div id="timer" aria-live="polite">⏱ 60</div>
+    <div id="screen-flash"></div>
+    <div id="victory-crown" aria-hidden="true"><i data-icon="crown" data-icon-class="ic-2xl"></i></div>
+
+    <!-- Игровой HUD -->
+    <div id="hud">
+        <div id="top-left-hud">
             <div id="mode-label">КЛАССИКА</div>
-            <div id="wind-indicator" aria-label="Индикатор ветра">
-            <div id="contract-hud" class="contract-hud" style="display:none;"></div>
-                <span class="wind-side" id="wind-left">◀</span>
-                <div class="wind-bar"><div id="wind-fill"></div></div>
-                <span class="wind-side" id="wind-right">▶</span>
-            </div>
+            <div id="high-score">РЕКОРД: 0</div>
+            <div id="game-coins"><i data-icon="coin" data-icon-class="ic-xs ic-gold"></i> 0</div>
+            <div id="timer" style="display:none;"><i data-icon="clock" data-icon-class="ic-xs"></i> 60</div>
         </div>
-
-        <!-- Комбо-индикатор -->
-        <div id="combo-indicator" aria-label="Индикатор комбо">
-            <div id="combo-multiplier-text">Серия 0</div>
-            <div class="combo-progress-bar">
-                <div id="combo-progress-fill"></div>
-            </div>
-        </div>
-
-        <div id="quests" aria-label="Задания"></div>
 
         <div id="top-right-controls">
-            <button id="menu-toggle-btn" aria-label="В меню">🏠</button>
-            <button id="pause-btn" aria-label="Пауза">⏸</button>
+            <div id="next-block-preview" title="Следующий блок"></div>
+            <button id="mute-btn" class="hud-icon-btn" aria-label="Звук"><i data-icon="volume" data-icon-class="ic-sm"></i></button>
+            <button id="pause-btn" class="hud-icon-btn" aria-label="Пауза"><i data-icon="pause" data-icon-class="ic-sm"></i></button>
+            <button id="menu-toggle-btn" class="hud-icon-btn" aria-label="В меню"><i data-icon="home" data-icon-class="ic-sm"></i></button>
         </div>
 
-        <div id="next-block-ui">
-            <div class="label">Следующий</div>
-            <div id="next-block-preview"></div>
+        <div id="score">0</div>
+
+        <div id="combo-indicator">
+            <span id="combo-multiplier-text">x1</span>
+            <div class="combo-progress-bar"><div id="combo-progress-fill"></div></div>
         </div>
 
-        <div id="active-powerups" aria-label="Активные способности"></div>
-
-        <div id="fury-overlay"></div>
-        <div id="screen-flash"></div>
-
-        <div id="perfect-text" class="popup-text">ИДЕАЛЬНО</div>
-        <div id="combo-text" class="popup-text">СЕРИЯ x2</div>
-        <div id="milestone-text" class="popup-text">БОНУС</div>
-        <div id="bonus-text" class="popup-text">10 ЭТАЖЕЙ</div>
-        <div id="levelup-popup" class="popup-text">НОВЫЙ УРОВЕНЬ!</div>
-        <div id="achievement-popup" class="popup-text">АЧИВКА!</div>
-
-        <div id="tower-height-banner" aria-live="polite">
-            <div id="tower-height-meters">🏗️ Высота: 0 м</div>
-            <div id="tower-height-compare"></div>
+        <div id="wind-indicator" style="display:none;">
+            <span id="wind-left"><i data-icon="chevronLeft" data-icon-class="ic-xs"></i></span>
+            <div class="wind-bar"><div id="wind-fill"></div></div>
+            <span id="wind-right"><i data-icon="chevronRight" data-icon-class="ic-xs"></i></span>
         </div>
 
-        <div id="tutorial">Тапни, когда блок будет ровно над башней!</div>
+        <div id="active-powerups"></div>
+        <div id="contract-hud" class="contract-hud" style="display:none;"></div>
+        <div id="duel-hud" class="duel-hud" style="display:none;"></div>
+
+        <div id="quests"></div>
+        <div id="tutorial" style="display:none;">Тапни по экрану, чтобы поставить блок</div>
+    </div>
+
+    <!-- Всплывающие уведомления -->
+    <div id="perfect-text" class="game-popup">ИДЕАЛЬНО!</div>
+    <div id="combo-text" class="game-popup">СЕРИЯ!</div>
+    <div id="milestone-text" class="game-popup">10 ЭТАЖЕЙ!</div>
+    <div id="bonus-text" class="game-popup">БОНУС!</div>
+    <div id="levelup-popup" class="game-popup">НОВЫЙ УРОВЕНЬ!</div>
+    <div id="achievement-popup" class="game-popup">ДОСТИЖЕНИЕ!</div>
+
+    <!-- Баннер высоты при облёте башни -->
+    <div id="tower-height-banner" class="tower-height-banner">
+        <div id="tower-height-meters" class="tower-height-meters">Высота: 0 м</div>
+        <div id="tower-height-compare" class="tower-height-compare"></div>
+        <div class="tower-height-skip">Тапни, чтобы пропустить</div>
+    </div>
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div id="start-screen" class="screen">
+        <div class="menu-header">
+            <div class="menu-brand">
+                <span class="menu-logo"><i data-icon="tower" data-icon-class="ic-md"></i></span>
+                <div>
+                    <h1 class="menu-title">БАШНЯ ХАЙПА</h1>
+                    <div id="season-pill" class="season-pill" style="display:none;"></div>
+                </div>
+            </div>
+            <div class="menu-currencies">
+                <span id="menu-streak" class="streak-pill hidden"><i data-icon="flame" data-icon-class="ic-xs ic-orange"></i> 1</span>
+                <span id="menu-coins" class="coins-pill"><i data-icon="coin" data-icon-class="ic-xs ic-gold"></i> 0</span>
+            </div>
+        </div>
+
+        <div id="tab-viewport">
+            <!-- Вкладка: ИГРАТЬ -->
+            <div id="tab-play" class="tab-pane active">
+                <div id="event-banner" class="event-banner" style="display:none;">
+                    <div class="event-banner-top">
+                        <span id="event-icon" class="event-icon"><i data-icon="snowflake" data-icon-class="ic-md"></i></span>
+                        <div class="event-banner-info">
+                            <span id="event-label" class="event-label">СЕЗОН</span>
+                            <span id="event-name" class="event-name">Событие</span>
+                            <span id="event-desc" class="event-desc"></span>
+                        </div>
+                        <span id="event-badge" class="event-badge">0/5</span>
+                    </div>
+                    <div class="event-progress-wrap">
+                        <div class="event-progress-bar"><div id="event-progress-fill"></div></div>
+                        <span id="event-progress-text">День 1</span>
+                    </div>
+                </div>
+
+                <div id="daily-challenge-banner" class="daily-challenge-banner">
+                    <span id="daily-icon" class="daily-icon"><i data-icon="calendar" data-icon-class="ic-md"></i></span>
+                    <div class="daily-info">
+                        <span class="daily-label">ИСПЫТАНИЕ ДНЯ</span>
+                        <span id="daily-name" class="daily-name">Загрузка...</span>
+                        <span id="daily-desc" class="daily-desc"></span>
+                    </div>
+                    <button id="daily-play-btn" class="daily-play-btn">ИГРАТЬ</button>
+                </div>
+
+                <div class="main-modes">
+                    <button id="btn-classic" class="mode-btn primary-mode">
+                        <span class="mode-icon"><i data-icon="gamepad" data-icon-class="ic-md"></i></span>
+                        <div class="mode-info">
+                            <span class="mode-name">КЛАССИКА</span>
+                            <span class="mode-desc">Строй выше, лови комбо и контракты</span>
+                        </div>
+                        <span class="mode-arrow"><i data-icon="chevronRight" data-icon-class="ic-sm"></i></span>
+                    </button>
+                    <button id="btn-time" class="mode-btn time-mode">
+                        <span class="mode-icon"><i data-icon="clock" data-icon-class="ic-md"></i></span>
+                        <div class="mode-info">
+                            <span class="mode-name">НА ВРЕМЯ</span>
+                            <span class="mode-desc">60 секунд · +2 сек за идеал</span>
+                        </div>
+                        <span class="mode-arrow"><i data-icon="chevronRight" data-icon-class="ic-sm"></i></span>
+                    </button>
+                </div>
+
+                <div class="mini-modes-grid">
+                    <button class="mini-mode-btn" data-mode="storm">
+                        <span class="mini-mode-icon"><i data-icon="wind" data-icon-class="ic-sm"></i></span>
+                        <span class="mini-mode-name">Шторм</span>
+                    </button>
+                    <button class="mini-mode-btn" data-mode="mirror">
+                        <span class="mini-mode-icon"><i data-icon="mirror" data-icon-class="ic-sm"></i></span>
+                        <span class="mini-mode-name">Зеркальный</span>
+                    </button>
+                    <button class="mini-mode-btn" data-mode="antigravity">
+                        <span class="mini-mode-icon"><i data-icon="orbit" data-icon-class="ic-sm"></i></span>
+                        <span class="mini-mode-name">Антигравитация</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Вкладка: МАГАЗИН -->
+            <div id="tab-shop" class="tab-pane">
+                <div class="shop-section">
+                    <div class="shop-tabs">
+                        <button class="shop-tab active" data-tab="skins"><i data-icon="palette" data-icon-class="ic-sm"></i> Облики</button>
+                        <button class="shop-tab" data-tab="upgrades"><i data-icon="wrench" data-icon-class="ic-sm"></i> Апгрейды</button>
+                    </div>
+                    <div id="shop-progress" class="shop-progress">Открыто: 1/25</div>
+                    <div id="skin-list" class="shop-list"></div>
+                    <div id="upgrades-list" class="shop-list" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Вкладка: ЗАДАНИЯ -->
+            <div id="tab-tasks" class="tab-pane">
+                <div class="tasks-section">
+                    <div class="tasks-quick-banners">
+                        <button id="wheel-btn" class="wheel-banner" type="button">
+                            <span class="wheel-banner-icon"><i data-icon="wheel" data-icon-class="ic-md"></i></span>
+                            <div class="wheel-banner-info">
+                                <span class="wheel-banner-title">Колесо удачи</span>
+                                <span id="wheel-banner-desc" class="wheel-banner-desc">Бесплатный спин доступен</span>
+                            </div>
+                            <span id="wheel-banner-dot" class="notif-dot"></span>
+                        </button>
+
+                        <button id="minigames-btn" class="minigames-banner" type="button">
+                            <span class="wheel-banner-icon"><i data-icon="gamepad" data-icon-class="ic-md"></i></span>
+                            <div class="wheel-banner-info">
+                                <span class="wheel-banner-title">Мини-игры</span>
+                                <span class="wheel-banner-desc">Сейф, Золото и Звёздный дождь</span>
+                            </div>
+                        </button>
+
+                        <div id="chest-btn-container" style="display:none;">
+                            <button id="chest-btn" class="chest-banner" type="button">
+                                <span class="wheel-banner-icon"><i data-icon="chest" data-icon-class="ic-md"></i></span>
+                                <div class="wheel-banner-info">
+                                    <span class="wheel-banner-title">Сундуки с наградами</span>
+                                    <span class="wheel-banner-desc">Нажми, чтобы открыть</span>
+                                </div>
+                                <span id="chest-count-badge" class="chest-count-badge">0</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="missions-header">
+                        <div>
+                            <h3 class="missions-title"><i data-icon="tasks" data-icon-class="ic-sm ic-accent"></i> Миссии дня</h3>
+                            <div id="missions-timer" class="missions-timer">Обновление через: 00:00:00</div>
+                        </div>
+                        <button id="reroll-missions-btn" class="reroll-btn"><i data-icon="refresh" data-icon-class="ic-xs"></i> Обновить</button>
+                    </div>
+                    <div class="missions-stats-row">
+                        <span id="missions-stats-text">Выполнено: 0/5</span>
+                        <span id="missions-available-text">Доступно наград: 0</span>
+                    </div>
+                    <div id="missions-list" class="missions-list"></div>
+                </div>
+            </div>
+
+            <!-- Вкладка: ПРОФИЛЬ -->
+            <div id="tab-profile" class="tab-pane">
+                <div class="profile-card">
+                    <div class="profile-level-header">
+                        <div class="profile-level-badge">Ур. <span id="menu-level-num">1</span></div>
+                        <div id="prestige-profile-badge" class="prestige-profile-badge" style="display:none;">
+                            <i data-icon="star" data-icon-class="ic-xs"></i> <span id="prestige-count-badge">0</span>
+                        </div>
+                    </div>
+                    <div class="xp-bar"><div id="menu-xp-fill" class="xp-fill"></div></div>
+                    <div id="menu-xp-text" class="xp-text">0 / 100 опыта</div>
+
+                    <div class="profile-title-row">
+                        <button id="profile-title-btn" class="profile-title-badge rarity-common" type="button">
+                            <span id="profile-title-icon" class="icon-slot"><i data-icon="tower" data-icon-class="ic-xs"></i></span>
+                            <span id="profile-title-name">Строитель</span>
+                            <span class="profile-title-edit"><i data-icon="edit" data-icon-class="ic-xs"></i></span>
+                        </button>
+                    </div>
+
+                    <div class="profile-stats-card">
+                        <div class="profile-height-hero">
+                            <div class="profile-height-label">Всего построено</div>
+                            <div id="stat-total-height" class="profile-height-val">0 м</div>
+                            <div id="stat-height-compare" class="profile-height-sub">Начало стройки</div>
+                        </div>
+                        <div class="profile-stats-grid">
+                            <div class="pstat-item">
+                                <span class="pstat-val" id="stat-accuracy">0%</span>
+                                <span class="pstat-label"><i data-icon="target" data-icon-class="ic-xs ic-cyan"></i> Точность</span>
+                            </div>
+                            <div class="pstat-item">
+                                <span class="pstat-val" id="stat-max-combo">x0</span>
+                                <span class="pstat-label"><i data-icon="flame" data-icon-class="ic-xs ic-orange"></i> Макс. комбо</span>
+                            </div>
+                            <div class="pstat-item">
+                                <span class="pstat-val" id="stat-duels">0 / 0</span>
+                                <span class="pstat-label"><i data-icon="swords" data-icon-class="ic-xs ic-danger"></i> Дуэли (побед)</span>
+                            </div>
+                            <div class="pstat-item">
+                                <span class="pstat-val" id="stat-gamble">0 / 0</span>
+                                <span class="pstat-label"><i data-icon="dice" data-icon-class="ic-xs ic-accent"></i> Куш (удач)</span>
+                            </div>
+                            <div class="pstat-item">
+                                <span class="pstat-val" id="stat-contracts">0</span>
+                                <span class="pstat-label"><i data-icon="scroll" data-icon-class="ic-xs ic-gold"></i> Контракты</span>
+                            </div>
+                            <div class="pstat-item">
+                                <span class="pstat-val" id="stat-games">0</span>
+                                <span class="pstat-label"><i data-icon="gamepad" data-icon-class="ic-xs ic-success"></i> Игр сыграно</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="prestige-section" class="prestige-section" style="display:none;">
+                        <div class="prestige-head">
+                            <span>Престиж: <strong id="prestige-count-display">0</strong></span>
+                            <span id="prestige-bonus-text" class="prestige-bonus-text">Бонусы: —</span>
+                        </div>
+                        <div class="prestige-bar"><div id="prestige-progress-fill"></div></div>
+                        <div id="prestige-progress-text" class="prestige-progress-text">1 / 100 уровня</div>
+                        <button id="prestige-activate-btn" class="btn-primary" disabled>ДОСТУПНО С 100 УРОВНЯ</button>
+                    </div>
+
+                    <div class="profile-actions-grid">
+                        <button id="ach-btn" class="profile-action-btn"><i data-icon="trophy" data-icon-class="ic-sm ic-gold"></i> Достижения</button>
+                        <button id="lb-btn" class="profile-action-btn"><i data-icon="chart" data-icon-class="ic-sm ic-cyan"></i> Рекорды</button>
+                        <button id="rules-btn" class="profile-action-btn"><i data-icon="book" data-icon-class="ic-sm ic-accent"></i> Правила</button>
+                        <button id="settings-btn" class="profile-action-btn"><i data-icon="settings" data-icon-class="ic-sm"></i> Настройки</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bottom-nav" role="tablist">
+            <button class="nav-tab-btn active" data-menu-tab="play" role="tab" aria-selected="true">
+                <span class="nav-icon"><i data-icon="gamepad" data-icon-class="ic-md"></i></span>
+                <span class="nav-label">Играть</span>
+            </button>
+            <button class="nav-tab-btn" data-menu-tab="shop" role="tab" aria-selected="false">
+                <span class="nav-icon"><i data-icon="shop" data-icon-class="ic-md"></i></span>
+                <span class="nav-label">Магазин</span>
+            </button>
+            <button class="nav-tab-btn" data-menu-tab="tasks" role="tab" aria-selected="false">
+                <span class="nav-icon"><i data-icon="tasks" data-icon-class="ic-md"></i></span>
+                <span class="nav-label">Задания</span>
+                <span id="missions-badge" class="nav-badge hidden">0</span>
+            </button>
+            <button class="nav-tab-btn" data-menu-tab="profile" role="tab" aria-selected="false">
+                <span class="nav-icon"><i data-icon="user" data-icon-class="ic-md"></i></span>
+                <span class="nav-label">Профиль</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ============ МОДАЛКИ ============ -->
+
+    <!-- Выбор бустов и контракта -->
+    <div id="powerups-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <h2><i data-icon="zap" data-icon-class="ic-md ic-gold"></i> Подготовка к забегу</h2>
+            <div class="modal-section-title"><i data-icon="sparkles" data-icon-class="ic-xs"></i> Бусты на забег</div>
+            <div id="powerup-list" class="powerup-list"></div>
+            <div class="modal-section-title"><i data-icon="scroll" data-icon-class="ic-xs"></i> Контракт (необязательно)</div>
+            <div id="contract-list" class="contract-list"></div>
+            <button id="start-with-powerups" class="btn-primary"><i data-icon="rocket" data-icon-class="ic-sm"></i> ПОЕХАЛИ</button>
+            <button id="close-powerups" class="btn-secondary">НАЗАД</button>
+        </div>
+    </div>
+
+    <!-- Второй шанс -->
+    <div id="second-chance-overlay" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content second-chance-card">
+            <h2><i data-icon="heart" data-icon-class="ic-md ic-danger"></i> Второй шанс</h2>
+            <p id="second-chance-sub">Промах! Продолжить забег?</p>
+            <div class="second-chance-timer"><div id="second-chance-timer-fill"></div></div>
+            <button id="second-chance-buy" class="btn-primary">ПРОДОЛЖИТЬ</button>
+            <button id="second-chance-skip" class="btn-secondary">ЗАВЕРШИТЬ</button>
+        </div>
     </div>
 
     <!-- Game Over -->
-    <div id="game-over" class="screen modal" role="dialog" aria-labelledby="game-over-title">
+    <div id="game-over" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-content">
-            <h1 id="game-over-title">БАШНЯ РУХНУЛА</h1>
-            <div id="new-record">🏆 НОВЫЙ РЕКОРД!</div>
-            <p>Твой результат:</p>
-            <div class="final-score"><span id="final-score-val">0</span></div>
-            <div id="game-over-height"></div>
-            <div id="game-coins-earned">+0 🪙 за игру</div>
-            <div id="game-xp-earned">+0 опыта</div>
+            <div id="new-record" class="new-record-badge" style="display:none;"><i data-icon="crown" data-icon-class="ic-xs"></i> НОВЫЙ РЕКОРД</div>
+            <h2>ИГРА ОКОНЧЕНА</h2>
+            <div id="final-score-val" class="final-score">0</div>
+            <div id="game-over-height" class="game-over-height"></div>
+            <div class="game-over-rewards">
+                <span id="game-coins-earned">+0 за игру</span>
+                <span id="game-xp-earned">+0 опыта</span>
+            </div>
+
+            <div id="duel-result-box" class="duel-result-box" style="display:none;">
+                <div id="duel-result-title" class="duel-result-title"></div>
+                <div id="duel-result-sub" class="duel-result-sub"></div>
+            </div>
+
             <div id="gamble-box" class="gamble-box" style="display:none;">
-                <button id="gamble-btn" class="gamble-btn">🎲 РИСКНУТЬ КУШЕМ (x2 или ÷2)</button>
+                <button id="gamble-btn" class="gamble-btn"><i data-icon="dice" data-icon-class="ic-sm"></i> РИСКНУТЬ КУШЕМ (x2 или ÷2)</button>
                 <div id="gamble-result" class="gamble-result"></div>
             </div>
-            <div class="btn-group">
-                <button id="restart-powerups-btn" class="btn-powerup-replay" style="display:none;"></button>
-                <button id="challenge-btn" class="btn-secondary">📣 ВЫЗВАТЬ ДРУГА</button>
-                <div class="btn-row">
-                    <button id="restart-btn" class="btn-primary">🔄 ЗАНОВО</button>
-                    <button id="menu-btn" class="btn-ghost">🏠 В ГЛАВНОЕ МЕНЮ</button>
-                </div>
-            </div>
+
+            <button id="restart-powerups-btn" class="btn-accent" style="display:none;">ЗАНОВО С БУСТАМИ</button>
+            <button id="restart-btn" class="btn-primary"><i data-icon="refresh" data-icon-class="ic-sm"></i> ЗАНОВО</button>
+            <button id="challenge-btn" class="btn-secondary"><i data-icon="swords" data-icon-class="ic-sm ic-danger"></i> БРОСИТЬ ВЫЗОВ</button>
+            <button id="menu-btn" class="btn-secondary"><i data-icon="home" data-icon-class="ic-sm"></i> В МЕНЮ</button>
         </div>
     </div>
 
-    <!-- Second Chance -->
-    <div id="second-chance-overlay" class="screen modal" role="dialog" aria-labelledby="second-chance-title">
-        <div class="modal-content second-chance-content">
-            <div class="second-chance-icon">💖</div>
-            <h2 id="second-chance-title">ВТОРОЙ ШАНС!</h2>
-            <p id="second-chance-sub">Не бросай такую башню — продолжи с этого же места!</p>
-            <div class="second-chance-timer-bar">
-                <div id="second-chance-timer-fill"></div>
-            </div>
-            <div class="btn-group">
-                <button id="second-chance-buy" class="btn-primary">💖 ПРОДОЛЖИТЬ (50 🪙)</button>
-                <button id="second-chance-skip" class="btn-ghost">Пропустить</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Pause -->
-    <div id="pause-screen" class="screen modal" role="dialog" aria-labelledby="pause-title">
+    <!-- Пауза -->
+    <div id="pause-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-content">
-            <h1 id="pause-title">ПАУЗА</h1>
-            <p>Отдохни немного</p>
-            <div class="btn-group">
-                <button id="pause-resume" class="btn-primary">▶ ПРОДОЛЖИТЬ</button>
-                <button id="pause-menu" class="btn-ghost">🏠 В МЕНЮ</button>
-            </div>
+            <h2><i data-icon="pause" data-icon-class="ic-md"></i> ПАУЗА</h2>
+            <button id="pause-resume" class="btn-primary"><i data-icon="play" data-icon-class="ic-sm"></i> ПРОДОЛЖИТЬ</button>
+            <button id="pause-menu" class="btn-secondary"><i data-icon="home" data-icon-class="ic-sm"></i> В МЕНЮ</button>
         </div>
     </div>
 
-    <!-- Rules -->
-    <div id="rules-screen" class="screen modal">
-        <div class="modal-content rules-modal">
-            <h2>📖 Правила и справка</h2>
-            <div class="rules-scroll">
-                <div class="rules-section">
-                    <h3>🏗️ Основы и серии</h3>
-                    <p>• Тапай вовремя, чтобы поставить блок точно на предыдущий — всё лишнее срезается.</p>
-                    <p>• <b>Идеальное попадание</b> даёт серию (комбо) и множитель очков. Каждые 5 идеалов подряд слегка расширяют блок.</p>
-                    <p>• <b>Ярость (x5 серия)</b> — на 3 блока замедляет скорость и удваивает все очки.</p>
-                    <p>• <b>Второй шанс</b> — при промахе на высокой башне можно продолжиться за монеты.</p>
+    <!-- Входящая дуэль -->
+    <div id="duel-invite-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content duel-invite-card">
+            <div class="duel-invite-badge"><i data-icon="swords" data-icon-class="ic-xs"></i> ВЫЗОВ НА ДУЭЛЬ</div>
+            <h2 id="duel-invite-title">Соперник бросил вызов</h2>
+            <p id="duel-invite-desc" class="duel-invite-desc"></p>
+            <div class="duel-invite-stats">
+                <div class="duel-stat-pill">
+                    <span class="duel-stat-label">Режим</span>
+                    <span id="duel-invite-mode" class="duel-stat-val">Классика</span>
                 </div>
-
-                <div class="rules-section">
-                    <h3>🧱 Особые блоки</h3>
-                    <p>• <b>👑 Золотой</b> — x3 очки и +5 🪙 за идеальное попадание.</p>
-                    <p>• <b>💣 Бомба</b> — при срезе взрывается (-1 очко), при идеале обезвреживается (+2 очка).</p>
-                    <p>• <b>🌈 Радужный / 🐉 Дракон / 💎 Алмаз</b> — ультраредкие секретные блоки (+5…+10 очков, монеты, авто-идеал у Алмаза).</p>
-                </div>
-
-                <div class="rules-section">
-                    <h3>🎮 Режимы игры</h3>
-                    <p>• <b>Классика</b> — строй башню как можно выше, скорость плавно растёт.</p>
-                    <p>• <b>⏱ На время</b> — 60 секунд на старт, каждый идеал добавляет +2 сек.</p>
-                    <p>• <b>🌪 Шторм</b> — порывы ветра сдувают летящий блок, идеалы ослабляют ветер.</p>
-                    <p>• <b>🪞 Зеркальный</b> — блоки вылетают с противоположной стороны.</p>
-                    <p>• <b>🪐 Антигравитация</b> — каждые 15 этажей камера плавно разворачивается на 90° и меняет направление полёта.</p>
-                </div>
-
-                <div class="rules-section">
-                    <h3>🎨 Редкости обликов и бафы</h3>
-                    <p>• <b>Обычный</b> (200–1 000 🪙) — стильные цветовые палитры без бафов.</p>
-                    <p>• <b>Редкий</b> (1 500–6 000 🪙) — простые узоры и лёгкие бафы (+4%…+8% к монетам, опыту, очкам или замедление скорости).</p>
-                    <p>• <b>Эпический</b> (8 000–15 000 🪙) — сложные текстуры, эффекты и сильные бафы (~18%–25%).</p>
-                    <p>• <b>👑 Легендарный</b> — падает <b>только в Колесе удачи (шанс 2%)</b>. Даёт максимальные бафы до +45% к монетам, +40% к очкам/опыту и -15% к скорости.</p>
-                </div>
-
-                <div class="rules-section">
-                    <h3>⚡ Бусты, Контракты и Прогресс</h3>
-                    <p>• <b>Способности перед игрой</b>: 🧱 Фундамент (+35% ширины), 🎯 Точный глаз (идеал x3.5), 🍀 Удача (x2 редких, без бомб), 💰 Множитель (x2 монет).</p>
-                    <p>• <b>📜 Контракты</b> — ставка монет на условие забега. Выполнил — забираешь куш, провалил — ставка сгорает.</p>
-                    <p>• <b>🔧 Апгрейды</b> — постоянные улучшения в Магазине (ширина, точность, удача, время, скидка на Второй шанс).</p>
-                    <p>• <b>⭐ Престиж</b> — сброс прогресса на высоком уровне ради вечных множителей и уникальных сундуков.</p>
+                <div class="duel-stat-pill">
+                    <span class="duel-stat-label">Цель</span>
+                    <span id="duel-invite-target" class="duel-stat-val">0 очк.</span>
                 </div>
             </div>
-            <button id="close-rules" class="btn-primary">ПОНЯТНО</button>
+            <p class="duel-invite-note">Одинаковый расклад блоков · Без бустов · Победа +75 монет</p>
+            <button id="duel-accept-btn" class="btn-primary"><i data-icon="swords" data-icon-class="ic-sm"></i> ПРИНЯТЬ ВЫЗОВ</button>
+            <button id="duel-decline-btn" class="btn-secondary">ПОЗЖЕ</button>
         </div>
     </div>
 
-    <!-- Achievements -->
-    <div id="achievements-screen" class="screen modal" role="dialog" aria-labelledby="ach-title">
+    <!-- Титулы -->
+    <div id="titles-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="ach-title">🏆 Достижения</h2>
-                <div id="ach-progress">0/54</div>
-            </div>
-            <div class="ach-tabs" id="ach-tabs">
-                <button class="ach-tab active" data-ach-cat="all">🌟 Все</button>
-                <button class="ach-tab" data-ach-cat="general">🏗️ Общие</button>
-                <button class="ach-tab" data-ach-cat="classic">🎮 Классика</button>
-                <button class="ach-tab" data-ach-cat="time">⏱ На время</button>
-                <button class="ach-tab" data-ach-cat="storm">🌪 Шторм</button>
-                <button class="ach-tab" data-ach-cat="mirror">🪞 Зеркало</button>
-                <button class="ach-tab" data-ach-cat="antigravity">🪐 Антиграв.</button>
-                <button class="ach-tab" data-ach-cat="progress">🎲 Прогресс</button>
+            <h2><i data-icon="award" data-icon-class="ic-md ic-gold"></i> Титулы <span id="titles-progress" class="ach-progress">1/12</span></h2>
+            <div id="titles-list" class="titles-list"></div>
+            <button id="close-titles" class="btn-secondary">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <!-- Достижения -->
+    <div id="achievements-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <h2><i data-icon="trophy" data-icon-class="ic-md ic-gold"></i> Достижения <span id="ach-progress" class="ach-progress">0/0</span></h2>
+            <div class="ach-tabs">
+                <button class="ach-tab active" data-ach-cat="all">Все</button>
+                <button class="ach-tab" data-ach-cat="general">Общие</button>
+                <button class="ach-tab" data-ach-cat="classic">Классика</button>
+                <button class="ach-tab" data-ach-cat="time">Время</button>
+                <button class="ach-tab" data-ach-cat="storm">Шторм</button>
+                <button class="ach-tab" data-ach-cat="mirror">Зеркало</button>
+                <button class="ach-tab" data-ach-cat="antigravity">Антиграв</button>
+                <button class="ach-tab" data-ach-cat="progress">Прогресс</button>
             </div>
             <div id="ach-list" class="ach-list"></div>
-            <button id="close-achievements" class="close-modal-btn">ЗАКРЫТЬ</button>
+            <button id="close-achievements" class="btn-secondary">ЗАКРЫТЬ</button>
         </div>
     </div>
 
-    <!-- Leaderboard -->
-    <div id="leaderboard-screen" class="screen modal" role="dialog" aria-labelledby="lb-title">
+    <!-- Рекорды -->
+    <div id="leaderboard-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-content">
-            <h2 id="lb-title">👑 Личная статистика</h2>
+            <h2><i data-icon="chart" data-icon-class="ic-md ic-cyan"></i> Рекорды</h2>
             <div class="lb-mode-tabs">
-                <button class="lb-mode-tab active" data-mode="classic">🎮 Обычный</button>
-                <button class="lb-mode-tab" data-mode="time">⏱ На время</button>
-                <button class="lb-mode-tab" data-mode="storm">🌪 Шторм</button>
-                <button class="lb-mode-tab" data-mode="mirror">🪞 Зеркальный</button>
-                <button class="lb-mode-tab" data-mode="antigravity">🪐 Антиграв.</button>
+                <button class="lb-mode-tab active" data-mode="classic">Классика</button>
+                <button class="lb-mode-tab" data-mode="time">Время</button>
+                <button class="lb-mode-tab" data-mode="storm">Шторм</button>
+                <button class="lb-mode-tab" data-mode="mirror">Зеркало</button>
+                <button class="lb-mode-tab" data-mode="antigravity">Антиграв</button>
             </div>
-            <div class="lb-best">
-                <div class="lb-best-label">🏆 Лучший результат</div>
-                <div class="lb-best-value" id="lb-best-value">0</div>
-                <div class="lb-best-sub" id="lb-best-sub">Играй, чтобы установить рекорд</div>
+            <div class="lb-best-card">
+                <div class="lb-best-label">Лучший результат</div>
+                <div id="lb-best-value" class="lb-best-value">0</div>
+                <div id="lb-best-sub" class="lb-best-sub">Играй, чтобы установить рекорд</div>
             </div>
-            <div class="lb-attempts-header">📋 Последние 5 попыток</div>
-            <div class="lb-attempts" id="lb-attempts"></div>
-            <button id="close-leaderboard" class="close-modal-btn">ЗАКРЫТЬ</button>
+            <div id="lb-attempts" class="lb-attempts"></div>
+            <button id="close-leaderboard" class="btn-secondary">ЗАКРЫТЬ</button>
         </div>
     </div>
 
-    <!-- Settings -->
-    <div id="settings-screen" class="screen modal" role="dialog" aria-labelledby="settings-title">
+    <!-- Правила -->
+    <div id="rules-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content rules-content">
+            <h2><i data-icon="book" data-icon-class="ic-md ic-accent"></i> Правила игры</h2>
+            <div class="rules-scroll">
+                <div class="rules-block">
+                    <h3><i data-icon="layers" data-icon-class="ic-xs"></i> Как играть</h3>
+                    <p>Тапай по экрану в момент, когда движущийся блок ровно над башней. Лишняя часть отрезается. 5 идеальных попаданий подряд включают режим <strong>Ярости</strong> (замедление и x2+ очки) и расширяют блок.</p>
+                </div>
+                <div class="rules-block">
+                    <h3><i data-icon="gem" data-icon-class="ic-xs"></i> Особые блоки</h3>
+                    <p><strong>Золотой</strong> — +3 очка и бонус монет за идеал.<br>
+                    <strong>Бомба</strong> — за идеал +2 очка, за срез взрыв (-1 очко, можно обезвредить апгрейдом «Сапёр»).<br>
+                    <strong>Секретные</strong> — крупные бонусы очков и монет.</p>
+                </div>
+                <div class="rules-block">
+                    <h3><i data-icon="zap" data-icon-class="ic-xs"></i> Бусты и контракты</h3>
+                    <p>Перед любым забегом бери бусты и подписывай <strong>Контракт</strong> — поставь монеты и забери крупную выплату за выполнение цели.</p>
+                </div>
+                <div class="rules-block">
+                    <h3><i data-icon="swords" data-icon-class="ic-xs"></i> Дуэли и куш</h3>
+                    <p>После игры жми <strong>«Бросить вызов»</strong> — друг получит ровно тот же расклад блоков. Если за забег собрано от 40 монет, можно рискнуть кушем (x2 или ÷2).</p>
+                </div>
+            </div>
+            <button id="close-rules" class="btn-secondary">ПОНЯТНО</button>
+        </div>
+    </div>
+
+    <!-- Настройки -->
+    <div id="settings-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-content">
-            <h2 id="settings-title">⚙️ Настройки</h2>
+            <h2><i data-icon="settings" data-icon-class="ic-md"></i> Настройки</h2>
             <div class="settings-list">
                 <div class="setting-row">
-                    <span class="setting-label">🎵 Музыка</span>
+                    <span class="setting-label"><i data-icon="music" data-icon-class="ic-sm ic-accent"></i> Музыка</span>
                     <button id="toggle-music" class="toggle-btn" data-on="true">ВКЛ</button>
                 </div>
                 <div class="setting-row">
-                    <span class="setting-label">🔊 Звуки</span>
+                    <span class="setting-label"><i data-icon="volume" data-icon-class="ic-sm ic-cyan"></i> Звуки</span>
                     <button id="toggle-sfx" class="toggle-btn" data-on="true">ВКЛ</button>
                 </div>
                 <div class="setting-row">
-                    <span class="setting-label">📳 Вибрация</span>
+                    <span class="setting-label"><i data-icon="vibrate" data-icon-class="ic-sm ic-orange"></i> Вибрация</span>
                     <button id="toggle-haptics" class="toggle-btn" data-on="true">ВКЛ</button>
                 </div>
                 <div class="setting-row">
                     <div>
-                        <span class="setting-label">☁️ Облако Telegram</span>
-                        <div id="cloud-sync-status" style="font-size:11px;color:var(--text-secondary);font-weight:600;margin-top:2px;">Проверка...</div>
+                        <span class="setting-label"><i data-icon="cloud" data-icon-class="ic-sm ic-success"></i> Облако Telegram</span>
+                        <small id="cloud-sync-status" class="cloud-status">Проверка...</small>
                     </div>
                     <button id="cloud-sync-btn" class="toggle-btn" data-on="true">СИНХР.</button>
                 </div>
             </div>
-            <button id="admin-panel-btn" class="btn-accent" style="display:none; margin-bottom:8px;">🛠 АДМИН-ПАНЕЛЬ</button>
-            <button id="close-settings" class="close-modal-btn">ЗАКРЫТЬ</button>
+            <button id="admin-panel-btn" class="btn-accent" style="display:none;"><i data-icon="wrench" data-icon-class="ic-sm"></i> АДМИН-ПАНЕЛЬ</button>
+            <button id="close-settings" class="btn-secondary">ЗАКРЫТЬ</button>
         </div>
     </div>
 
-    <!-- Daily Reward -->
-    <div id="daily-screen" class="screen modal" role="dialog" aria-labelledby="daily-title">
-        <div class="modal-content">
-            <h2 id="daily-title">🎁 Ежедневный вход!</h2>
-            <div id="daily-streak-text">День 1</div>
-            <div class="daily-coins"><span id="daily-coins-reward">+10 🪙</span></div>
-            <div class="daily-sub"><span id="daily-sub-text">Заходи каждый день — награда растёт!</span></div>
-            <button id="claim-daily" class="claim-btn">ЗАБРАТЬ</button>
-        </div>
-    </div>
-
-    <!-- Powerups -->
-    <div id="powerups-screen" class="screen modal" role="dialog" aria-labelledby="powerups-title">
-        <div class="modal-content">
-            <h2 id="powerups-title">⚡ Способности</h2>
-            <p>Выбери способности для этой игры</p>
-            <div id="powerup-list" class="powerup-list"></div>
-            <div class="contracts-divider">📜 Контракт (ставка на забег)</div>
-            <div id="contract-list" class="contract-list"></div>
-            <div class="btn-group">
-                <button id="start-with-powerups" class="btn-primary">🚀 НАЧАТЬ ИГРУ</button>
-                <button id="close-powerups" class="btn-ghost">ОТМЕНА</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Chest -->
-    <div id="chest-screen" class="screen modal" role="dialog" aria-labelledby="chest-title">
-        <div class="modal-content">
-            <h2 id="chest-title">🎁 Сундук!</h2>
-            <p id="chest-sub">Что же внутри?</p>
-            <div class="chest-container">
-                <div id="chest-rays" class="chest-rays"></div>
-                <div id="chest-icon" class="chest-icon">📦</div>
-                <div id="chest-reward" class="chest-reward"></div>
-            </div>
-            <button id="open-chest-btn" class="btn-primary">ОТКРЫТЬ</button>
-            <button id="close-chest" class="close-modal-btn" style="display:none;">ЗАБРАТЬ</button>
-        </div>
-    </div>
-
-    <!-- Prestige Confirm -->
-    <div id="prestige-confirm-screen" class="screen modal" role="dialog" aria-labelledby="prestige-confirm-title">
-        <div class="modal-content prestige-confirm-content">
-            <div class="prestige-confirm-icon">⭐</div>
-            <h2 id="prestige-confirm-title" class="prestige-confirm-title">Активировать Престиж?</h2>
-            <p class="prestige-confirm-desc">Ты сбросишь уровень и рекорды, но получишь постоянные бонусы и награды:</p>
-            <div class="prestige-rewards-list">
-                <div class="prestige-reward-item"><span class="reward-icon">🪙</span><span id="prestige-coins-preview">+1000 монет</span></div>
-                <div class="prestige-reward-item"><span class="reward-icon">🎁</span><span id="prestige-chests-preview">+3 престиж-сундуков</span></div>
-                <div class="prestige-reward-item"><span class="reward-icon">✨</span><span id="prestige-bonus-preview">+10% 🪙, +10% ⭐, +5% 🏗️</span></div>
-            </div>
-            <div class="prestige-warning">⚠️ Сбросятся: уровень, опыт, рекорд и таблица попыток. Монеты, скины и достижения сохранятся.</div>
-            <div class="btn-group">
-                <button id="prestige-confirm-btn" class="btn-primary">⭐ ПЕРЕРОДИТЬСЯ</button>
-                <button id="prestige-cancel-btn" class="btn-ghost">ОТМЕНА</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Prestige Chest -->
-    <div id="prestige-chest-screen" class="screen modal" role="dialog" aria-labelledby="prestige-chest-title">
-        <div class="modal-content">
-            <h2 id="prestige-chest-title">🎁 Престиж-сундук!</h2>
-            <p id="prestige-chest-sub">Осталось сундуков: 3</p>
-            <div class="prestige-chest-container">
-                <div class="prestige-chest-rays"></div>
-                <div id="prestige-chest-icon" class="prestige-chest-icon">🎁</div>
-                <div class="prestige-reward-display">
-                    <div id="prestige-reward-text" class="prestige-reward-text"></div>
-                </div>
-            </div>
-            <button id="open-prestige-chest-btn" class="btn-primary">ОТКРЫТЬ</button>
-            <button id="close-prestige-chest" class="close-modal-btn" style="display:none;">ЗАБРАТЬ</button>
-        </div>
-    </div>
-
-    <!-- Event -->
-    <div id="event-screen" class="screen modal" role="dialog" aria-labelledby="event-title">
-        <div class="modal-content">
-            <div class="event-modal-header">
-                <div id="event-modal-icon" class="event-modal-icon">🎉</div>
-                <h2 id="event-title" class="event-modal-title">Событие</h2>
-                <div id="event-modal-desc" class="event-modal-desc"></div>
-                <div id="event-modal-dates" class="event-modal-dates"></div>
-            </div>
-            <div id="event-rewards-timeline" class="event-rewards-timeline"></div>
-            <button id="close-event" class="close-modal-btn">ЗАКРЫТЬ</button>
-        </div>
-    </div>
-
-    <!-- Minigames -->
-    <div id="minigames-screen" class="screen modal" role="dialog" aria-labelledby="minigames-title">
-        <div class="modal-content">
-            <h1 id="minigames-title">🎲 Мини-игры</h1>
-            <div id="minigames-status" class="minigames-status"></div>
-            <div id="minigames-list" class="minigames-list"></div>
-            <div id="minigame-stage" class="minigame-stage" style="display:none;"></div>
-            <div id="minigame-result" class="minigame-result" style="display:none;"></div>
-            <button id="close-minigames" class="close-modal-btn">ЗАКРЫТЬ</button>
-        </div>
-    </div>
-
-    <!-- Wheel of Fortune -->
-    <div id="wheel-screen" class="screen modal" role="dialog" aria-labelledby="wheel-title">
-        <div class="modal-content wheel-modal-content">
-            <h2 id="wheel-title">🎡 Колесо удачи</h2>
-            <div id="wheel-status" class="wheel-status">1 бесплатный спин каждый день!</div>
-            <div class="wheel-stage">
-                <div class="wheel-pointer">▼</div>
-                <canvas id="wheel-canvas" class="wheel-canvas" width="270" height="270"></canvas>
-            </div>
-            <div id="wheel-result" class="wheel-result"></div>
-            <button id="wheel-spin-btn" class="btn-primary wheel-spin-btn">🎰 КРУТИТЬ БЕСПЛАТНО</button>
-            <button id="close-wheel" class="close-modal-btn">ЗАКРЫТЬ</button>
-        </div>
-    </div>
-
-    <!-- Victory Crown -->
-    <div id="victory-crown">👑</div>
-
-    <!-- Start Screen (4 вкладки) -->
-    <div id="start-screen" class="screen">
-        <!-- Общая компактная шапка -->
-        <header class="menu-topbar">
-            <div class="topbar-brand">
-                <span class="topbar-logo">🏗️</span>
-                <span class="topbar-title">БАШНЯ ХАЙПА</span>
-            </div>
-            <div class="topbar-pills">
-                <div class="pill pill-streak hidden" id="menu-streak">🔥 0</div>
-                <div class="pill pill-coin"><span id="menu-coins">🪙 0</span></div>
-            </div>
-        </header>
-
-        <!-- Область активной вкладки -->
-        <main class="tab-viewport" id="tab-viewport">
-            <!-- Вкладка 1: ИГРА -->
-            <section class="tab-pane active" id="tab-play" role="tabpanel">
-                <div class="pill pill-season" id="season-pill" style="display:none;">❄️ Зима +20% 🪙</div>
-
-                <!-- Сезонное/праздничное событие -->
-                <div class="event-banner" id="event-banner" style="display:none;">
-                    <div class="event-header">
-                        <div class="event-icon" id="event-icon">🎉</div>
-                        <div class="event-info">
-                            <div class="event-label" id="event-label">СЕЗОН</div>
-                            <div class="event-name" id="event-name">...</div>
-                            <div class="event-desc" id="event-desc">...</div>
-                        </div>
-                        <div class="event-badge" id="event-badge">0/0</div>
-                    </div>
-                    <div class="event-progress-container">
-                        <div class="event-progress-bar">
-                            <div class="event-progress-fill" id="event-progress-fill"></div>
-                        </div>
-                        <div class="event-progress-text" id="event-progress-text">День 1</div>
-                    </div>
-                </div>
-
-                <!-- Испытание дня -->
-                <div class="daily-challenge-banner" id="daily-challenge-banner">
-                    <div class="daily-icon" id="daily-icon">🎯</div>
-                    <div class="daily-info">
-                        <div class="daily-label">ИСПЫТАНИЕ ДНЯ</div>
-                        <div class="daily-name" id="daily-name">...</div>
-                        <div class="daily-desc" id="daily-desc">...</div>
-                    </div>
-                    <button class="daily-play-btn" id="daily-play-btn">ИГРАТЬ</button>
-                </div>
-
-                <!-- Основные режимы -->
-                <div class="mode-buttons">
-                    <button class="mode-btn" id="btn-classic">
-                        <span class="mode-icon">🎮</span>
-                        <div class="mode-info">
-                            <span class="mode-name">Классика</span>
-                            <span class="mode-desc">Без ограничений по времени</span>
-                        </div>
-                        <span class="mode-arrow">›</span>
-                    </button>
-                    <button class="mode-btn" id="btn-time">
-                        <span class="mode-icon">⏱</span>
-                        <div class="mode-info">
-                            <span class="mode-name">На время</span>
-                            <span class="mode-desc">60 сек, +2 сек за идеал</span>
-                        </div>
-                        <span class="mode-arrow">›</span>
-                    </button>
-                </div>
-
-                <!-- Дополнительные режимы -->
-                <div class="more-modes">
-                    <button class="mini-mode-btn" data-mode="storm">
-                        <span class="mm-icon">🌪</span>
-                        <span class="mm-name">Шторм</span>
-                    </button>
-                    <button class="mini-mode-btn" data-mode="mirror">
-                        <span class="mm-icon">🪞</span>
-                        <span class="mm-name">Зеркальный</span>
-                    </button>
-                    <button class="mini-mode-btn antigrav-btn" data-mode="antigravity">
-                        <span class="mm-icon">🪐</span>
-                        <span class="mm-name">Антигравитация</span>
-                    </button>
-                </div>
-            </section>
-
-            <!-- Вкладка 2: МАГАЗИН -->
-            <section class="tab-pane" id="tab-shop" role="tabpanel">
-                <div class="tab-card">
-                    <div class="tab-section-head">
-                        <h2>🛍️ Магазин</h2>
-                        <div id="shop-progress" class="shop-progress">Открыто: 1/26</div>
-                    </div>
-                    <div class="shop-tabs">
-                        <button class="shop-tab active" data-tab="skins">Облики</button>
-                        <button class="shop-tab" data-tab="upgrades">Апгрейды</button>
-                    </div>
-                    <div id="skin-list" class="skin-list"></div>
-                    <div id="upgrades-list" class="upgrades-list" style="display:none;"></div>
-                    <div id="colors-list" class="customize-list" style="display:none;"></div>
-                    <div id="backgrounds-list" class="customize-list" style="display:none;"></div>
-                </div>
-            </section>
-
-            <!-- Вкладка 3: ЗАДАНИЯ (Сундуки, Колесо, Мини-игры, Миссии) -->
-            <section class="tab-pane" id="tab-tasks" role="tabpanel">
-                <div id="chest-btn-container">
-                    <button class="chest-open-btn" id="chest-btn">
-                        📦 Открыть сундуки
-                        <span class="chest-badge" id="chest-count-badge">0</span>
-                    </button>
-                </div>
-
-                <!-- Карточка Колеса удачи -->
-                <button class="wheel-banner-btn" id="wheel-btn">
-                    <span class="mg-banner-icon">🎡</span>
-                    <div class="mg-banner-info">
-                        <span class="wheel-banner-title">Колесо удачи</span>
-                        <span class="mg-banner-desc" id="wheel-banner-desc">Бесплатный спин доступен!</span>
-                    </div>
-                    <span class="wheel-banner-dot hidden" id="wheel-banner-dot">1</span>
-                    <span class="mg-banner-arrow">›</span>
-                </button>
-
-                <!-- Карточка мини-игр -->
-                <button class="minigames-banner-btn" id="minigames-btn">
-                    <span class="mg-banner-icon">🎲</span>
-                    <div class="mg-banner-info">
-                        <span class="mg-banner-title">Мини-игры</span>
-                        <span class="mg-banner-desc">5 аркад · заработай монеты и опыт</span>
-                    </div>
-                    <span class="mg-banner-arrow">›</span>
-                </button>
-
-                <!-- Ежедневные миссии -->
-                <div class="tab-card">
-                    <div class="tab-section-head">
-                        <h2>🎯 Миссии дня</h2>
-                        <div class="missions-timer" id="missions-timer">Обновление через: 00:00:00</div>
-                    </div>
-                    <div class="missions-header-stats">
-                        <span class="missions-stats-text" id="missions-stats-text">Выполнено: 0/0</span>
-                        <span class="missions-stats-text" id="missions-available-text">Доступно наград: 0</span>
-                    </div>
-                    <div id="missions-list" class="missions-list"></div>
-                    <button id="reroll-missions-btn" class="reroll-missions-btn">🔄 Обновить миссии (100 🪙)</button>
-                </div>
-            </section>
-
-            <!-- Вкладка 4: ПРОФИЛЬ -->
-            <section class="tab-pane" id="tab-profile" role="tabpanel">
-                <div class="level-box">
-                    <div class="level-badge">
-                        🏅 УРОВЕНЬ <span id="menu-level-num">1</span>
-                        <span class="prestige-profile-badge" id="prestige-profile-badge" style="display:none;">
-                            ⭐ <span id="prestige-count-badge">0</span>
-                        </span>
-                    </div>
-                    <div class="xp-bar"><div class="xp-fill" id="menu-xp-fill"></div></div>
-                    <div class="xp-text" id="menu-xp-text">0 / 100 опыта</div>
-                </div>
-
-                <!-- Престиж -->
-                <div class="prestige-section" id="prestige-section" style="display:none;">
-                    <div class="prestige-header">
-                        <span class="prestige-title">⭐ Престиж</span>
-                        <span class="prestige-count" id="prestige-count-display">0</span>
-                    </div>
-                    <div class="prestige-bonus-text" id="prestige-bonus-text">Бонусы: —</div>
-                    <div class="prestige-progress-bar">
-                        <div class="prestige-progress-fill" id="prestige-progress-fill"></div>
-                    </div>
-                    <div class="prestige-progress-text" id="prestige-progress-text">1 / 100 уровня</div>
-                    <button class="prestige-activate-btn" id="prestige-activate-btn" disabled>🔒 ДОСТУПНО С 100 УРОВНЯ</button>
-                </div>
-
-                <!-- Действия профиля (сетка 2x2) -->
-                <div class="profile-grid">
-                    <button class="profile-card-btn" id="ach-btn">
-                        <span class="profile-card-icon">🏆</span>
-                        <span class="profile-card-label">Достижения</span>
-                    </button>
-                    <button class="profile-card-btn" id="lb-btn">
-                        <span class="profile-card-icon">👑</span>
-                        <span class="profile-card-label">Статистика</span>
-                    </button>
-                    <button class="profile-card-btn" id="rules-btn">
-                        <span class="profile-card-icon">📖</span>
-                        <span class="profile-card-label">Правила</span>
-                    </button>
-                    <button class="profile-card-btn" id="settings-btn">
-                        <span class="profile-card-icon">⚙️</span>
-                        <span class="profile-card-label">Настройки</span>
-                    </button>
-                </div>
-            </section>
-        </main>
-
-        <!-- Фиксированная нижняя навигация -->
-        <nav class="bottom-nav" role="tablist" aria-label="Разделы меню">
-            <button class="nav-tab-btn active" data-menu-tab="play" role="tab" aria-selected="true">
-                <span class="nav-tab-icon">🎮</span>
-                <span class="nav-tab-label">Игра</span>
-            </button>
-            <button class="nav-tab-btn" data-menu-tab="shop" role="tab" aria-selected="false">
-                <span class="nav-tab-icon">🛍️</span>
-                <span class="nav-tab-label">Магазин</span>
-            </button>
-            <button class="nav-tab-btn" data-menu-tab="tasks" role="tab" aria-selected="false">
-                <span class="missions-notification-badge hidden" id="missions-badge">0</span>
-                <span class="nav-tab-icon">🎯</span>
-                <span class="nav-tab-label">Задания</span>
-            </button>
-            <button class="nav-tab-btn" data-menu-tab="profile" role="tab" aria-selected="false">
-                <span class="nav-tab-icon">👤</span>
-                <span class="nav-tab-label">Профиль</span>
-            </button>
-        </nav>
-    </div>
-    
-        <!-- Скрытая админ-панель (видна только по ADMIN_TG_IDS) -->
+    <!-- Скрытая админ-панель -->
     <div id="admin-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-content admin-modal">
-            <h2>🛠 Выдача подарка</h2>
+            <h2><i data-icon="wrench" data-icon-class="ic-md ic-gold"></i> Выдача подарка</h2>
             <div id="admin-my-id" class="admin-my-id">Твой ID: —</div>
 
             <div class="admin-form">
@@ -628,7 +525,7 @@
                 </label>
 
                 <label class="admin-label">
-                    Монеты (🪙)
+                    Монеты
                     <input id="admin-coins" class="admin-input" type="number" inputmode="numeric" min="0" max="9999999" value="500">
                 </label>
 
@@ -647,7 +544,7 @@
                     </label>
                 </div>
 
-                <button id="admin-generate-btn" class="btn-primary" type="button">🎁 СОЗДАТЬ ССЫЛКУ</button>
+                <button id="admin-generate-btn" class="btn-primary" type="button"><i data-icon="gift" data-icon-class="ic-sm"></i> СОЗДАТЬ ССЫЛКУ</button>
             </div>
 
             <div id="admin-error" class="admin-error"></div>
@@ -655,8 +552,8 @@
             <div id="admin-result-box" class="admin-result-box" style="display:none;">
                 <textarea id="admin-link-output" class="admin-link-output" rows="2" readonly></textarea>
                 <div class="admin-result-actions">
-                    <button id="admin-copy-btn" class="btn-accent" type="button">📋 КОПИРОВАТЬ</button>
-                    <button id="admin-share-btn" class="btn-primary" type="button">📤 ОТПРАВИТЬ</button>
+                    <button id="admin-copy-btn" class="btn-accent" type="button"><i data-icon="copy" data-icon-class="ic-sm"></i> КОПИРОВАТЬ</button>
+                    <button id="admin-share-btn" class="btn-primary" type="button"><i data-icon="share" data-icon-class="ic-sm"></i> ОТПРАВИТЬ</button>
                 </div>
             </div>
 
@@ -664,9 +561,98 @@
         </div>
     </div>
 
-    <!-- Mute Button (только в игре) -->
-    <button id="mute-btn" class="floating-settings" style="top:auto;bottom:max(calc(var(--safe-bottom) + 16px), 20px);" aria-label="Звук">🔊</button>
+    <!-- Ежедневная награда -->
+    <div id="daily-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content daily-card">
+            <h2><i data-icon="gift" data-icon-class="ic-md ic-gold"></i> Ежедневный бонус</h2>
+            <div id="daily-streak-text" class="daily-streak-text">День 1 подряд</div>
+            <div id="daily-coins-reward" class="daily-coins-reward">+10</div>
+            <p id="daily-sub-text" class="daily-sub-text">Заходи каждый день — награда растёт</p>
+            <button id="claim-daily" class="btn-primary">ЗАБРАТЬ</button>
+        </div>
+    </div>
 
-    <script type="module" src="game.js?v=1"></script>
+    <!-- Сундук -->
+    <div id="chest-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content chest-card">
+            <h2 id="chest-title">Сундук</h2>
+            <p id="chest-sub"></p>
+            <div class="chest-stage">
+                <div id="chest-rays" class="chest-rays"></div>
+                <div id="chest-icon" class="chest-icon"><i data-icon="chest" data-icon-class="ic-2xl"></i></div>
+            </div>
+            <div id="chest-reward" class="chest-reward"></div>
+            <button id="open-chest-btn" class="btn-primary">ОТКРЫТЬ</button>
+            <button id="close-chest" class="btn-secondary" style="display:none;">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <!-- Колесо удачи -->
+    <div id="wheel-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content wheel-card">
+            <h2><i data-icon="wheel" data-icon-class="ic-md ic-gold"></i> Колесо удачи</h2>
+            <div id="wheel-status" class="wheel-status"></div>
+            <div class="wheel-wrap">
+                <div class="wheel-pointer">▼</div>
+                <canvas id="wheel-canvas" width="280" height="280"></canvas>
+            </div>
+            <div id="wheel-result" class="wheel-result"></div>
+            <button id="wheel-spin-btn" class="btn-primary">КРУТИТЬ БЕСПЛАТНО</button>
+            <button id="close-wheel" class="btn-secondary">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <!-- Мини-игры -->
+    <div id="minigames-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <h2><i data-icon="gamepad" data-icon-class="ic-md ic-cyan"></i> Мини-игры</h2>
+            <div id="minigames-status" class="minigames-status"></div>
+            <div id="minigames-list" class="minigames-list"></div>
+            <div id="minigame-stage" class="minigame-stage" style="display:none;"></div>
+            <div id="minigame-result" class="minigame-result" style="display:none;"></div>
+            <button id="close-minigames" class="btn-secondary">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <!-- Престиж: подтверждение -->
+    <div id="prestige-confirm-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <h2><i data-icon="star" data-icon-class="ic-md ic-gold"></i> Активировать Престиж?</h2>
+            <p>Уровень и рекорды сбросятся, но облики, апгрейды и монеты останутся</p>
+            <div class="prestige-preview-list">
+                <div id="prestige-coins-preview"></div>
+                <div id="prestige-chests-preview"></div>
+                <div id="prestige-bonus-preview"></div>
+            </div>
+            <button id="prestige-confirm-btn" class="btn-primary">ПОДТВЕРДИТЬ</button>
+            <button id="prestige-cancel-btn" class="btn-secondary">ОТМЕНА</button>
+        </div>
+    </div>
+
+    <!-- Престиж: сундуки -->
+    <div id="prestige-chest-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <h2><i data-icon="sparkles" data-icon-class="ic-md ic-gold"></i> Престиж-сундук</h2>
+            <p id="prestige-chest-sub"></p>
+            <div id="prestige-chest-icon" class="chest-icon"><i data-icon="chest" data-icon-class="ic-2xl"></i></div>
+            <div id="prestige-reward-text" class="prestige-reward-text"></div>
+            <button id="open-prestige-chest-btn" class="btn-primary">ОТКРЫТЬ</button>
+            <button id="close-prestige-chest" class="btn-secondary" style="display:none;">ГОТОВО</button>
+        </div>
+    </div>
+
+    <!-- Сезонное событие -->
+    <div id="event-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <div id="event-modal-icon" class="event-modal-icon"><i data-icon="sparkles" data-icon-class="ic-xl"></i></div>
+            <h2 id="event-title">Событие</h2>
+            <p id="event-modal-desc"></p>
+            <div id="event-modal-dates" class="event-modal-dates"></div>
+            <div id="event-rewards-timeline" class="event-rewards-timeline"></div>
+            <button id="close-event" class="btn-secondary">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <script type="module" src="game.js?v=36"></script>
 </body>
 </html>
