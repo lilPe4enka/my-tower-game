@@ -13,26 +13,28 @@ import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventRewar
 import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=18';
 import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=18';
 import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=35';
-import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=35';
+import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=36';
 import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=24';
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
 
 // Вынесенные модули
-import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=35';
+import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=36';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=22';
 import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=35';
-import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=35';
+import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=36';
 import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=28';
 import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=30';
 import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName, formatDuelHUD } from './duels.js?v=32';
-import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=33';
+import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=36';
 import { getTelegramUserId, isAdmin, buildGiftLink, getIncomingGift, isGiftAlreadyClaimed, markGiftClaimed } from './gifts.js?v=34';
+import { icon, renderIcon, hydrateIcons } from './icons.js?v=36';
 
 setupGlobalErrorHandler();
 const wipeResult = runGlobalWipeIfNeeded();
 
 const MODE_ANTIGRAVITY = 'antigravity';
 const CAMERA_RADIUS = Math.hypot(12, 12);
+const DARK_THEME_HEX = '#0B0D17';
 
 const CFG = {
     BLOCK_SIZE: GAME_CONFIG?.BLOCK_SIZE ?? 4,
@@ -64,7 +66,7 @@ function safeGetAdaptiveD(aspect) {
 }
 
 // ============ TELEGRAM & HAPTICS ============
-const TELEGRAM_APP_URL = 'https://t.me/TowerGameeee_bot';
+const TELEGRAM_APP_URL = 'https://t.me/YOUR_BOT_USERNAME/app';
 const tg = window.Telegram?.WebApp;
 
 if (tg) {
@@ -207,97 +209,97 @@ let currentAchCategory = 'all';
 
 const ACHIEVEMENTS = [
     // === ОБЩИЕ ===
-    { id: 'first_tower', category: 'general', name: 'Первая башня', desc: 'Построй 5 этажей', icon: '🏗️', reward: 20, check: () => stats.maxScore >= 5 },
-    { id: 'score_10', category: 'general', name: 'Новичок', desc: '10 очков в любой игре', icon: '🌱', reward: 25, check: () => stats.maxScore >= 10 },
-    { id: 'score_25', category: 'general', name: 'Строитель', desc: '25 очков в любой игре', icon: '🏠', reward: 40, check: () => stats.maxScore >= 25 },
-    { id: 'score_50', category: 'general', name: 'Мастер', desc: '50 очков в любой игре', icon: '🏰', reward: 80, check: () => stats.maxScore >= 50 },
-    { id: 'score_100', category: 'general', name: 'Легенда', desc: '100 очков в любой игре', icon: '👑', reward: 150, check: () => stats.maxScore >= 100 },
-    { id: 'score_200', category: 'general', name: 'Небоскрёб', desc: '200 очков в любой игре', icon: '🌆', reward: 300, check: () => stats.maxScore >= 200 },
-    { id: 'combo_3', category: 'general', name: 'Мастер серий', desc: 'Серия x3', icon: '🔥', reward: 25, check: () => stats.maxCombo >= 3 },
-    { id: 'combo_5', category: 'general', name: 'Огненный', desc: 'Серия x5', icon: '💥', reward: 50, check: () => stats.maxCombo >= 5 },
-    { id: 'combo_10', category: 'general', name: 'Метроном', desc: 'Серия x10 подряд', icon: '⚡', reward: 120, check: () => stats.maxCombo >= 10 },
-    { id: 'combo_20', category: 'general', name: 'Киборг', desc: 'Серия x20 подряд', icon: '🤖', reward: 250, check: () => stats.maxCombo >= 20 },
-    { id: 'combo_30', category: 'general', name: 'Абсолютный ритм', desc: 'Серия x30 подряд', icon: '🎶', reward: 400, check: () => stats.maxCombo >= 30 },
-    { id: 'perfect_50', category: 'general', name: 'Снайпер', desc: '50 идеальных попаданий', icon: '🎯', reward: 50, check: () => stats.totalPerfect >= 50 },
-    { id: 'perfect_200', category: 'general', name: 'Точность', desc: '200 идеалов → золотой след', icon: '🎪', reward: 200, feature: 'goldenTrail', check: () => stats.totalPerfect >= 200 },
-    { id: 'perfect_1000', category: 'general', name: 'Ювелир', desc: '1000 идеальных попаданий', icon: '💎', reward: 500, check: () => stats.totalPerfect >= 1000 },
-    { id: 'games_10', category: 'general', name: 'Игрок', desc: 'Сыграй 10 игр', icon: '🎮', reward: 30, check: () => stats.totalGames >= 10 },
-    { id: 'games_50', category: 'general', name: 'Заядлый', desc: 'Сыграй 50 игр', icon: '🎲', reward: 100, check: () => stats.totalGames >= 50 },
-    { id: 'games_150', category: 'general', name: 'Ветеран стройки', desc: 'Сыграй 150 игр', icon: '🏛️', reward: 250, check: () => stats.totalGames >= 150 },
-    { id: 'fury_1', category: 'general', name: 'В ярости', desc: 'Активируй ярость', icon: '😡', reward: 30, check: () => stats.totalFury >= 1 },
-    { id: 'fury_10', category: 'general', name: 'Берсерк', desc: '10 яростей → красная тема', icon: '👹', reward: 150, feature: 'redTheme', check: () => stats.totalFury >= 10 },
-    { id: 'fury_50', category: 'general', name: 'Вулкан', desc: 'Активируй ярость 50 раз', icon: '🌋', reward: 350, check: () => stats.totalFury >= 50 },
-    { id: 'golden_5', category: 'general', name: 'Король золота', desc: '5 идеальных золотых блоков', icon: '👑', reward: 40, check: () => stats.totalGolden >= 5 },
-    { id: 'golden_25', category: 'general', name: 'Золотая лихорадка', desc: '25 идеальных золотых блоков', icon: '🪙', reward: 180, check: () => stats.totalGolden >= 25 },
-    { id: 'bomb_5', category: 'general', name: 'Сапёр', desc: '5 идеальных бомб', icon: '💣', reward: 50, check: () => stats.totalBomb >= 5 },
-    { id: 'bomb_defuse_5', category: 'general', name: 'Железные нервы', desc: 'Обезвредь 5 бомб апгрейдом «Сапёр»', icon: '🧯', reward: 150, check: () => (stats.bombsDefused || 0) >= 5 },
-    { id: 'secret_1', category: 'general', name: 'Тайна', desc: 'Поймай секретный блок', icon: '🌟', reward: 40, check: () => stats.totalSecret >= 1 },
-    { id: 'secret_10', category: 'general', name: 'Охотник', desc: '10 секретных блоков', icon: '🔮', reward: 120, check: () => stats.totalSecret >= 10 },
+    { id: 'first_tower', category: 'general', name: 'Первая башня', desc: 'Построй 5 этажей', icon: 'tower', reward: 20, check: () => stats.maxScore >= 5 },
+    { id: 'score_10', category: 'general', name: 'Новичок', desc: '10 очков в любой игре', icon: 'leaf', reward: 25, check: () => stats.maxScore >= 10 },
+    { id: 'score_25', category: 'general', name: 'Строитель', desc: '25 очков в любой игре', icon: 'home', reward: 40, check: () => stats.maxScore >= 25 },
+    { id: 'score_50', category: 'general', name: 'Мастер', desc: '50 очков в любой игре', icon: 'building', reward: 80, check: () => stats.maxScore >= 50 },
+    { id: 'score_100', category: 'general', name: 'Легенда', desc: '100 очков в любой игре', icon: 'crown', reward: 150, check: () => stats.maxScore >= 100 },
+    { id: 'score_200', category: 'general', name: 'Небоскрёб', desc: '200 очков в любой игре', icon: 'building', reward: 300, check: () => stats.maxScore >= 200 },
+    { id: 'combo_3', category: 'general', name: 'Мастер серий', desc: 'Серия x3', icon: 'flame', reward: 25, check: () => stats.maxCombo >= 3 },
+    { id: 'combo_5', category: 'general', name: 'Огненный', desc: 'Серия x5', icon: 'zap', reward: 50, check: () => stats.maxCombo >= 5 },
+    { id: 'combo_10', category: 'general', name: 'Метроном', desc: 'Серия x10 подряд', icon: 'zap', reward: 120, check: () => stats.maxCombo >= 10 },
+    { id: 'combo_20', category: 'general', name: 'Киборг', desc: 'Серия x20 подряд', icon: 'target', reward: 250, check: () => stats.maxCombo >= 20 },
+    { id: 'combo_30', category: 'general', name: 'Абсолютный ритм', desc: 'Серия x30 подряд', icon: 'music', reward: 400, check: () => stats.maxCombo >= 30 },
+    { id: 'perfect_50', category: 'general', name: 'Снайпер', desc: '50 идеальных попаданий', icon: 'target', reward: 50, check: () => stats.totalPerfect >= 50 },
+    { id: 'perfect_200', category: 'general', name: 'Точность', desc: '200 идеалов → золотой след', icon: 'sparkles', reward: 200, feature: 'goldenTrail', check: () => stats.totalPerfect >= 200 },
+    { id: 'perfect_1000', category: 'general', name: 'Ювелир', desc: '1000 идеальных попаданий', icon: 'gem', reward: 500, check: () => stats.totalPerfect >= 1000 },
+    { id: 'games_10', category: 'general', name: 'Игрок', desc: 'Сыграй 10 игр', icon: 'gamepad', reward: 30, check: () => stats.totalGames >= 10 },
+    { id: 'games_50', category: 'general', name: 'Заядлый', desc: 'Сыграй 50 игр', icon: 'dice', reward: 100, check: () => stats.totalGames >= 50 },
+    { id: 'games_150', category: 'general', name: 'Ветеран стройки', desc: 'Сыграй 150 игр', icon: 'building', reward: 250, check: () => stats.totalGames >= 150 },
+    { id: 'fury_1', category: 'general', name: 'В ярости', desc: 'Активируй ярость', icon: 'flame', reward: 30, check: () => stats.totalFury >= 1 },
+    { id: 'fury_10', category: 'general', name: 'Берсерк', desc: '10 яростей → красная тема', icon: 'flame', reward: 150, feature: 'redTheme', check: () => stats.totalFury >= 10 },
+    { id: 'fury_50', category: 'general', name: 'Вулкан', desc: 'Активируй ярость 50 раз', icon: 'flame', reward: 350, check: () => stats.totalFury >= 50 },
+    { id: 'golden_5', category: 'general', name: 'Король золота', desc: '5 идеальных золотых блоков', icon: 'crown', reward: 40, check: () => stats.totalGolden >= 5 },
+    { id: 'golden_25', category: 'general', name: 'Золотая лихорадка', desc: '25 идеальных золотых блоков', icon: 'coin', reward: 180, check: () => stats.totalGolden >= 25 },
+    { id: 'bomb_5', category: 'general', name: 'Сапёр', desc: '5 идеальных бомб', icon: 'bomb', reward: 50, check: () => stats.totalBomb >= 5 },
+    { id: 'bomb_defuse_5', category: 'general', name: 'Железные нервы', desc: 'Обезвредь 5 бомб апгрейдом «Сапёр»', icon: 'shield', reward: 150, check: () => (stats.bombsDefused || 0) >= 5 },
+    { id: 'secret_1', category: 'general', name: 'Тайна', desc: 'Поймай секретный блок', icon: 'star', reward: 40, check: () => stats.totalSecret >= 1 },
+    { id: 'secret_10', category: 'general', name: 'Охотник', desc: '10 секретных блоков', icon: 'sparkles', reward: 120, check: () => stats.totalSecret >= 10 },
 
     // === КЛАССИКА ===
-    { id: 'classic_20', category: 'classic', name: 'Классик', desc: '20 очков в «Классике»', icon: '🎮', reward: 40, check: () => (stats.modeMax?.classic || 0) >= 20 },
-    { id: 'classic_50', category: 'classic', name: 'Архитектор', desc: '50 очков в «Классике»', icon: '🏛️', reward: 90, check: () => (stats.modeMax?.classic || 0) >= 50 },
-    { id: 'classic_100', category: 'classic', name: 'Гранд-архитектор', desc: '100 очков в «Классике»', icon: '🗼', reward: 200, check: () => (stats.modeMax?.classic || 0) >= 100 },
-    { id: 'classic_175', category: 'classic', name: 'Вавилонская башня', desc: '175 очков в «Классике»', icon: '🌇', reward: 400, check: () => (stats.modeMax?.classic || 0) >= 175 },
-    { id: 'classic_games_25', category: 'classic', name: 'Верный классике', desc: 'Сыграй 25 игр в «Классике»', icon: '🧱', reward: 120, check: () => (stats.modeGames?.classic || 0) >= 25 },
+    { id: 'classic_20', category: 'classic', name: 'Классик', desc: '20 очков в «Классике»', icon: 'gamepad', reward: 40, check: () => (stats.modeMax?.classic || 0) >= 20 },
+    { id: 'classic_50', category: 'classic', name: 'Архитектор', desc: '50 очков в «Классике»', icon: 'building', reward: 90, check: () => (stats.modeMax?.classic || 0) >= 50 },
+    { id: 'classic_100', category: 'classic', name: 'Гранд-архитектор', desc: '100 очков в «Классике»', icon: 'tower', reward: 200, check: () => (stats.modeMax?.classic || 0) >= 100 },
+    { id: 'classic_175', category: 'classic', name: 'Вавилонская башня', desc: '175 очков в «Классике»', icon: 'crown', reward: 400, check: () => (stats.modeMax?.classic || 0) >= 175 },
+    { id: 'classic_games_25', category: 'classic', name: 'Верный классике', desc: 'Сыграй 25 игр в «Классике»', icon: 'layers', reward: 120, check: () => (stats.modeGames?.classic || 0) >= 25 },
 
     // === НА ВРЕМЯ ===
-    { id: 'time_20', category: 'time', name: 'Спринтер', desc: '20 очков в «На время»', icon: '⏱', reward: 40, check: () => (stats.modeMax?.time || 0) >= 20 },
-    { id: 'time_45', category: 'time', name: 'Молния', desc: '45 очков в «На время»', icon: '⚡', reward: 100, check: () => (stats.modeMax?.time || 0) >= 45 },
-    { id: 'time_80', category: 'time', name: 'Повелитель секунд', desc: '80 очков в «На время»', icon: '⏳', reward: 220, check: () => (stats.modeMax?.time || 0) >= 80 },
-    { id: 'time_120', category: 'time', name: 'Вне времени', desc: '120 очков в «На время»', icon: '🕰️', reward: 380, check: () => (stats.modeMax?.time || 0) >= 120 },
-    { id: 'time_games_15', category: 'time', name: 'Гонщик', desc: 'Сыграй 15 игр в «На время»', icon: '🏁', reward: 110, check: () => (stats.modeGames?.time || 0) >= 15 },
+    { id: 'time_20', category: 'time', name: 'Спринтер', desc: '20 очков в «На время»', icon: 'clock', reward: 40, check: () => (stats.modeMax?.time || 0) >= 20 },
+    { id: 'time_45', category: 'time', name: 'Молния', desc: '45 очков в «На время»', icon: 'zap', reward: 100, check: () => (stats.modeMax?.time || 0) >= 45 },
+    { id: 'time_80', category: 'time', name: 'Повелитель секунд', desc: '80 очков в «На время»', icon: 'clock', reward: 220, check: () => (stats.modeMax?.time || 0) >= 80 },
+    { id: 'time_120', category: 'time', name: 'Вне времени', desc: '120 очков в «На время»', icon: 'award', reward: 380, check: () => (stats.modeMax?.time || 0) >= 120 },
+    { id: 'time_games_15', category: 'time', name: 'Гонщик', desc: 'Сыграй 15 игр в «На время»', icon: 'rocket', reward: 110, check: () => (stats.modeGames?.time || 0) >= 15 },
 
     // === ШТОРМ ===
-    { id: 'storm_15', category: 'storm', name: 'Против ветра', desc: '15 очков в «Шторме»', icon: '🌪', reward: 50, check: () => (stats.modeMax?.storm || 0) >= 15 },
-    { id: 'storm_35', category: 'storm', name: 'Укротитель бури', desc: '35 очков в «Шторме»', icon: '🌩️', reward: 120, check: () => (stats.modeMax?.storm || 0) >= 35 },
-    { id: 'storm_70', category: 'storm', name: 'Око урагана', desc: '70 очков в «Шторме»', icon: '🌀', reward: 250, check: () => (stats.modeMax?.storm || 0) >= 70 },
-    { id: 'storm_110', category: 'storm', name: 'Повелитель стихии', desc: '110 очков в «Шторме»', icon: '⛈️', reward: 420, check: () => (stats.modeMax?.storm || 0) >= 110 },
-    { id: 'storm_games_15', category: 'storm', name: 'Охотник за бурей', desc: 'Сыграй 15 игр в «Шторме»', icon: '🌬️', reward: 120, check: () => (stats.modeGames?.storm || 0) >= 15 },
+    { id: 'storm_15', category: 'storm', name: 'Против ветра', desc: '15 очков в «Шторме»', icon: 'wind', reward: 50, check: () => (stats.modeMax?.storm || 0) >= 15 },
+    { id: 'storm_35', category: 'storm', name: 'Укротитель бури', desc: '35 очков в «Шторме»', icon: 'zap', reward: 120, check: () => (stats.modeMax?.storm || 0) >= 35 },
+    { id: 'storm_70', category: 'storm', name: 'Око урагана', desc: '70 очков в «Шторме»', icon: 'wind', reward: 250, check: () => (stats.modeMax?.storm || 0) >= 70 },
+    { id: 'storm_110', category: 'storm', name: 'Повелитель стихии', desc: '110 очков в «Шторме»', icon: 'crown', reward: 420, check: () => (stats.modeMax?.storm || 0) >= 110 },
+    { id: 'storm_games_15', category: 'storm', name: 'Охотник за бурей', desc: 'Сыграй 15 игр в «Шторме»', icon: 'wind', reward: 120, check: () => (stats.modeGames?.storm || 0) >= 15 },
 
     // === ЗЕРКАЛЬНЫЙ ===
-    { id: 'mirror_15', category: 'mirror', name: 'Зазеркалье', desc: '15 очков в «Зеркальном»', icon: '🪞', reward: 50, check: () => (stats.modeMax?.mirror || 0) >= 15 },
-    { id: 'mirror_35', category: 'mirror', name: 'Мастер отражений', desc: '35 очков в «Зеркальном»', icon: '✨', reward: 120, check: () => (stats.modeMax?.mirror || 0) >= 35 },
-    { id: 'mirror_65', category: 'mirror', name: 'Король зеркал', desc: '65 очков в «Зеркальном»', icon: '👑', reward: 240, check: () => (stats.modeMax?.mirror || 0) >= 65 },
-    { id: 'mirror_100', category: 'mirror', name: 'Иллюзионист', desc: '100 очков в «Зеркальном»', icon: '🎭', reward: 400, check: () => (stats.modeMax?.mirror || 0) >= 100 },
-    { id: 'mirror_games_15', category: 'mirror', name: 'Сквозь стекло', desc: 'Сыграй 15 игр в «Зеркальном»', icon: '🔮', reward: 120, check: () => (stats.modeGames?.mirror || 0) >= 15 },
+    { id: 'mirror_15', category: 'mirror', name: 'Зазеркалье', desc: '15 очков в «Зеркальном»', icon: 'mirror', reward: 50, check: () => (stats.modeMax?.mirror || 0) >= 15 },
+    { id: 'mirror_35', category: 'mirror', name: 'Мастер отражений', desc: '35 очков в «Зеркальном»', icon: 'sparkles', reward: 120, check: () => (stats.modeMax?.mirror || 0) >= 35 },
+    { id: 'mirror_65', category: 'mirror', name: 'Король зеркал', desc: '65 очков в «Зеркальном»', icon: 'crown', reward: 240, check: () => (stats.modeMax?.mirror || 0) >= 65 },
+    { id: 'mirror_100', category: 'mirror', name: 'Иллюзионист', desc: '100 очков в «Зеркальном»', icon: 'gem', reward: 400, check: () => (stats.modeMax?.mirror || 0) >= 100 },
+    { id: 'mirror_games_15', category: 'mirror', name: 'Сквозь стекло', desc: 'Сыграй 15 игр в «Зеркальном»', icon: 'mirror', reward: 120, check: () => (stats.modeGames?.mirror || 0) >= 15 },
 
     // === АНТИГРАВИТАЦИЯ ===
-    { id: 'antigrav_15', category: 'antigravity', name: 'Выход на орбиту', desc: '15 очков в «Антигравитации»', icon: '🪐', reward: 60, check: () => (stats.modeMax?.antigravity || 0) >= 15 },
-    { id: 'antigrav_40', category: 'antigravity', name: 'Невесомость', desc: '40 очков в «Антигравитации»', icon: '👨‍🚀', reward: 150, check: () => (stats.modeMax?.antigravity || 0) >= 40 },
-    { id: 'antigrav_75', category: 'antigravity', name: 'Властелин орбит', desc: '75 очков в «Антигравитации»', icon: '🌌', reward: 280, check: () => (stats.modeMax?.antigravity || 0) >= 75 },
-    { id: 'antigrav_120', category: 'antigravity', name: 'Галактический зодчий', desc: '120 очков в «Антигравитации»', icon: '🚀', reward: 450, check: () => (stats.modeMax?.antigravity || 0) >= 120 },
-    { id: 'antigrav_games_15', category: 'antigravity', name: 'Космический рейс', desc: 'Сыграй 15 игр в «Антигравитации»', icon: '🛸', reward: 130, check: () => (stats.modeGames?.antigravity || 0) >= 15 },
+    { id: 'antigrav_15', category: 'antigravity', name: 'Выход на орбиту', desc: '15 очков в «Антигравитации»', icon: 'orbit', reward: 60, check: () => (stats.modeMax?.antigravity || 0) >= 15 },
+    { id: 'antigrav_40', category: 'antigravity', name: 'Невесомость', desc: '40 очков в «Антигравитации»', icon: 'rocket', reward: 150, check: () => (stats.modeMax?.antigravity || 0) >= 40 },
+    { id: 'antigrav_75', category: 'antigravity', name: 'Властелин орбит', desc: '75 очков в «Антигравитации»', icon: 'orbit', reward: 280, check: () => (stats.modeMax?.antigravity || 0) >= 75 },
+    { id: 'antigrav_120', category: 'antigravity', name: 'Галактический зодчий', desc: '120 очков в «Антигравитации»', icon: 'star', reward: 450, check: () => (stats.modeMax?.antigravity || 0) >= 120 },
+    { id: 'antigrav_games_15', category: 'antigravity', name: 'Космический рейс', desc: 'Сыграй 15 игр в «Антигравитации»', icon: 'rocket', reward: 130, check: () => (stats.modeGames?.antigravity || 0) >= 15 },
 
     // === ПРОГРЕСС ===
-    { id: 'skins_3', category: 'progress', name: 'Коллекционер', desc: 'Открой 3 облика', icon: '🎨', reward: 40, check: () => unlockedSkins.length >= 3 },
-    { id: 'skins_10', category: 'progress', name: 'Модник', desc: 'Открой 10 обликов', icon: '🧥', reward: 120, check: () => unlockedSkins.length >= 10 },
-    { id: 'skins_20', category: 'progress', name: 'Кутюрье', desc: 'Открой 20 обликов', icon: '👑', reward: 350, check: () => unlockedSkins.length >= 20 },
-    { id: 'skins_all', category: 'progress', name: 'Все облики', desc: 'Собери все основные облики', icon: '🏆', reward: 500, special: 'legend', check: () => {
+    { id: 'skins_3', category: 'progress', name: 'Коллекционер', desc: 'Открой 3 облика', icon: 'palette', reward: 40, check: () => unlockedSkins.length >= 3 },
+    { id: 'skins_10', category: 'progress', name: 'Модник', desc: 'Открой 10 обликов', icon: 'palette', reward: 120, check: () => unlockedSkins.length >= 10 },
+    { id: 'skins_20', category: 'progress', name: 'Кутюрье', desc: 'Открой 20 обликов', icon: 'crown', reward: 350, check: () => unlockedSkins.length >= 20 },
+    { id: 'skins_all', category: 'progress', name: 'Все облики', desc: 'Собери все основные облики', icon: 'trophy', reward: 500, special: 'legend', check: () => {
         const buyable = Object.keys(SKINS).filter(k => k !== 'legend' && !SKINS[k].notBuyable && !SKINS[k].wheelOnly && !SKINS[k].exclusiveOnly && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly);
         return buyable.every(k => unlockedSkins.includes(k));
     }},
-    { id: 'rich_500', category: 'progress', name: 'Богач', desc: 'Накопи 500 монет', icon: '💰', reward: 50, check: () => coins >= 500 },
-    { id: 'rich_3000', category: 'progress', name: 'Магнат', desc: 'Накопи 3000 монет', icon: '🏦', reward: 200, check: () => coins >= 3000 },
-    { id: 'rich_15000', category: 'progress', name: 'Миллионер', desc: 'Накопи 15 000 монет', icon: '💎', reward: 500, check: () => coins >= 15000 },
-    { id: 'level_10', category: 'progress', name: 'Ветеран', desc: 'Достигни 10 уровня', icon: '🌟', reward: 80, check: () => level >= 10 },
-    { id: 'level_25', category: 'progress', name: 'Элита', desc: 'Достигни 25 уровня', icon: '🎖️', reward: 180, check: () => level >= 25 },
-    { id: 'blocks_1000', category: 'progress', name: 'Первый километр', desc: 'Построй суммарно 1000 м башен', icon: '📏', reward: 200, check: () => (stats.totalBlocks || 0) >= 1000 },
-    { id: 'blocks_5000', category: 'progress', name: 'До стратосферы', desc: 'Построй суммарно 5000 м башен', icon: '🛰️', reward: 500, check: () => (stats.totalBlocks || 0) >= 5000 },
-    { id: 'daily_1', category: 'progress', name: 'Испытатель', desc: 'Пройди 1 испытание дня', icon: '📅', reward: 30, check: () => stats.dailyCompleted >= 1 },
-    { id: 'daily_10', category: 'progress', name: 'Мастер испытаний', desc: 'Пройди 10 испытаний дня', icon: '🏹', reward: 120, check: () => stats.dailyCompleted >= 10 },
-    { id: 'prestige_1', category: 'progress', name: 'Перерождение', desc: 'Выполни 1 престиж', icon: '⭐', reward: 250, check: () => getPrestigeCount() >= 1 },
-    { id: 'missions_10', category: 'progress', name: 'Миссионер', desc: 'Выполни 10 миссий дня', icon: '📋', reward: 150, check: () => stats.missionsCompleted >= 10 },
-    { id: 'event_1', category: 'progress', name: 'Участник', desc: 'Забери награду из события', icon: '🎉', reward: 100, check: () => stats.eventsRewards >= 1 },
-    { id: 'wheel_5', category: 'progress', name: 'Везунчик', desc: 'Крутани Колесо удачи 5 раз', icon: '🎡', reward: 100, check: () => (stats.wheelSpins || 0) >= 5 },
-    { id: 'minigames_5', category: 'progress', name: 'Аркадник', desc: 'Выиграй 5 мини-игр', icon: '🕹️', reward: 100, check: () => (stats.minigamesWon || 0) >= 5 },
-    { id: 'upgrades_5', category: 'progress', name: 'Инженер', desc: 'Купи 5 постоянных апгрейдов', icon: '🔧', reward: 120, check: () => (stats.upgradesBought || 0) >= 5 },
-    { id: 'upgrades_20', category: 'progress', name: 'Главный конструктор', desc: 'Купи 20 уровней апгрейдов', icon: '⚙️', reward: 350, check: () => (stats.upgradesBought || 0) >= 20 },
-    { id: 'contracts_3', category: 'progress', name: 'Наёмник', desc: 'Выполни 3 контракта', icon: '📜', reward: 150, check: () => (stats.contractsWon || 0) >= 3 },
-    { id: 'contracts_15', category: 'progress', name: 'Охотник за кушем', desc: 'Выполни 15 контрактов', icon: '💼', reward: 400, check: () => (stats.contractsWon || 0) >= 15 },
-    { id: 'gamble_5', category: 'progress', name: 'Фартовый', desc: 'Выиграй 5 раз в «Рискнуть кушем»', icon: '🎲', reward: 180, check: () => (stats.gambleWins || 0) >= 5 },
-    { id: 'duels_3', category: 'progress', name: 'Дуэлянт', desc: 'Победи в 3 дуэлях по ссылке', icon: '⚔️', reward: 180, check: () => (stats.duelsWon || 0) >= 3 },
-    { id: 'duels_10', category: 'progress', name: 'Непобедимый', desc: 'Победи в 10 дуэлях по ссылке', icon: '🛡️', reward: 420, check: () => (stats.duelsWon || 0) >= 10 },
+    { id: 'rich_500', category: 'progress', name: 'Богач', desc: 'Накопи 500 монет', icon: 'coin', reward: 50, check: () => coins >= 500 },
+    { id: 'rich_3000', category: 'progress', name: 'Магнат', desc: 'Накопи 3000 монет', icon: 'coin', reward: 200, check: () => coins >= 3000 },
+    { id: 'rich_15000', category: 'progress', name: 'Миллионер', desc: 'Накопи 15 000 монет', icon: 'gem', reward: 500, check: () => coins >= 15000 },
+    { id: 'level_10', category: 'progress', name: 'Ветеран', desc: 'Достигни 10 уровня', icon: 'star', reward: 80, check: () => level >= 10 },
+    { id: 'level_25', category: 'progress', name: 'Элита', desc: 'Достигни 25 уровня', icon: 'award', reward: 180, check: () => level >= 25 },
+    { id: 'blocks_1000', category: 'progress', name: 'Первый километр', desc: 'Построй суммарно 1000 м башен', icon: 'ruler', reward: 200, check: () => (stats.totalBlocks || 0) >= 1000 },
+    { id: 'blocks_5000', category: 'progress', name: 'До стратосферы', desc: 'Построй суммарно 5000 м башен', icon: 'orbit', reward: 500, check: () => (stats.totalBlocks || 0) >= 5000 },
+    { id: 'daily_1', category: 'progress', name: 'Испытатель', desc: 'Пройди 1 испытание дня', icon: 'calendar', reward: 30, check: () => stats.dailyCompleted >= 1 },
+    { id: 'daily_10', category: 'progress', name: 'Мастер испытаний', desc: 'Пройди 10 испытаний дня', icon: 'target', reward: 120, check: () => stats.dailyCompleted >= 10 },
+    { id: 'prestige_1', category: 'progress', name: 'Перерождение', desc: 'Выполни 1 престиж', icon: 'star', reward: 250, check: () => getPrestigeCount() >= 1 },
+    { id: 'missions_10', category: 'progress', name: 'Миссионер', desc: 'Выполни 10 миссий дня', icon: 'tasks', reward: 150, check: () => stats.missionsCompleted >= 10 },
+    { id: 'event_1', category: 'progress', name: 'Участник', desc: 'Забери награду из события', icon: 'gift', reward: 100, check: () => stats.eventsRewards >= 1 },
+    { id: 'wheel_5', category: 'progress', name: 'Везунчик', desc: 'Крутани Колесо удачи 5 раз', icon: 'wheel', reward: 100, check: () => (stats.wheelSpins || 0) >= 5 },
+    { id: 'minigames_5', category: 'progress', name: 'Аркадник', desc: 'Выиграй 5 мини-игр', icon: 'gamepad', reward: 100, check: () => (stats.minigamesWon || 0) >= 5 },
+    { id: 'upgrades_5', category: 'progress', name: 'Инженер', desc: 'Купи 5 постоянных апгрейдов', icon: 'wrench', reward: 120, check: () => (stats.upgradesBought || 0) >= 5 },
+    { id: 'upgrades_20', category: 'progress', name: 'Главный конструктор', desc: 'Купи 20 уровней апгрейдов', icon: 'settings', reward: 350, check: () => (stats.upgradesBought || 0) >= 20 },
+    { id: 'contracts_3', category: 'progress', name: 'Наёмник', desc: 'Выполни 3 контракта', icon: 'scroll', reward: 150, check: () => (stats.contractsWon || 0) >= 3 },
+    { id: 'contracts_15', category: 'progress', name: 'Охотник за кушем', desc: 'Выполни 15 контрактов', icon: 'scroll', reward: 400, check: () => (stats.contractsWon || 0) >= 15 },
+    { id: 'gamble_5', category: 'progress', name: 'Фартовый', desc: 'Выиграй 5 раз в «Рискнуть кушем»', icon: 'dice', reward: 180, check: () => (stats.gambleWins || 0) >= 5 },
+    { id: 'duels_3', category: 'progress', name: 'Дуэлянт', desc: 'Победи в 3 дуэлях по ссылке', icon: 'swords', reward: 180, check: () => (stats.duelsWon || 0) >= 3 },
+    { id: 'duels_10', category: 'progress', name: 'Непобедимый', desc: 'Победи в 10 дуэлях по ссылке', icon: 'shield', reward: 420, check: () => (stats.duelsWon || 0) >= 10 },
 ];
 
 // ============ STATE ============
@@ -486,11 +488,11 @@ if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
 function initSeason() {
     const season = getCurrentSeason();
     const parts = [];
-    if (season.coinMult > 1) parts.push(`+${Math.round((season.coinMult - 1) * 100)}% 🪙`);
-    if (season.xpMult > 1) parts.push(`+${Math.round((season.xpMult - 1) * 100)}% опыта`);
+    if (season.coinMult > 1) parts.push(`+${Math.round((season.coinMult - 1) * 100)}% монет`);
+    if (season.xpMult > 1) parts.push(`+${Math.round((season.xpMult - 1) * 100)}% XP`);
     if (parts.length > 0 && seasonPillEl) {
-        seasonPillEl.innerText = `${season.icon} ${season.name} ${parts.join(' ')}`;
-        seasonPillEl.style.display = 'block';
+        seasonPillEl.innerHTML = `${renderIcon(season.icon, 'ic-xs ic-cyan')} ${season.name} · ${parts.join(' · ')}`;
+        seasonPillEl.style.display = 'inline-flex';
     }
 }
 
@@ -507,10 +509,12 @@ function markDailyChallengePlayed() {
 function renderDailyChallenge() {
     if (!dailyBannerEl) return;
     const ch = getDailyChallenge();
-    dailyNameEl.innerText = ch.name; dailyDescEl.innerText = ch.desc; dailyIconEl.innerText = ch.icon;
+    dailyNameEl.innerText = ch.name;
+    dailyDescEl.innerText = ch.desc;
+    dailyIconEl.innerHTML = renderIcon(ch.icon, 'ic-md');
     const played = getDailyChallengeStatus();
     dailyBannerEl.classList.toggle('played', played);
-    dailyPlayBtn.innerText = played ? '✓' : 'ИГРАТЬ';
+    dailyPlayBtn.innerHTML = played ? icon('check', 'ic-sm') : 'ИГРАТЬ';
     dailyPlayBtn.disabled = played;
 }
 function startDailyChallenge() {
@@ -578,7 +582,7 @@ function showCoinPopup(amount) {
     }
     const popup = COIN_POPUP_POOL[coinPopupPoolIdx];
     coinPopupPoolIdx = (coinPopupPoolIdx + 1) % COIN_POPUP_POOL.length;
-    popup.textContent = `+${amount} 🪙`;
+    popup.innerHTML = `+${amount} ${icon('coin', 'ic-xs ic-gold')}`;
     popup.style.left = coinPopupAnchor.x + 'px';
     popup.style.top = coinPopupAnchor.y + 'px';
     popup.style.animation = 'none'; popup.style.display = 'block';
@@ -606,7 +610,7 @@ function addXP(amount) {
         xpTotal -= xpForNextLevel(level);
         level++;
         addCoins(CFG.COINS_LEVEL_UP);
-        showPopup(levelupPopup, `🏅 УРОВЕНЬ ${level}! +${CFG.COINS_LEVEL_UP} 🪙`, 2000);
+        showPopup(levelupPopup, `УРОВЕНЬ ${level}! +${CFG.COINS_LEVEL_UP}`, 2000, 'award');
         playSound('milestone'); triggerHaptic('success'); checkAchievements();
     }
     if (level > oldLevel) handleLevelMilestones(oldLevel, level);
@@ -639,15 +643,19 @@ function checkDailyStreak() {
 
 function updateStreakUI() {
     if (!menuStreakEl) return;
-    if (streak > 0) { updateDOMText(menuStreakEl, `🔥 ${streak}`); menuStreakEl.classList.remove('hidden'); }
-    else menuStreakEl.classList.add('hidden');
+    if (streak > 0) {
+        menuStreakEl.innerHTML = `${icon('flame', 'ic-xs ic-orange')} ${streak}`;
+        menuStreakEl.classList.remove('hidden');
+    } else {
+        menuStreakEl.classList.add('hidden');
+    }
 }
 
 function showDailyReward() {
     if (!dailyRewardPending) return;
-    dailyStreakText.innerText = `🔥 День ${streak} подряд!`;
-    dailyCoinsReward.innerText = `+${dailyRewardAmount} 🪙`;
-    dailySubText.innerText = streak === 1 ? 'Заходи каждый день — награда растёт!' : streak < 7 ? `Следующий день: +${Math.min(100, 10 + streak * 5)} 🪙` : '🔥 Максимальная награда!';
+    dailyStreakText.innerText = `День ${streak} подряд`;
+    dailyCoinsReward.innerHTML = `+${dailyRewardAmount} ${icon('coin', 'ic-lg ic-gold')}`;
+    dailySubText.innerText = streak === 1 ? 'Заходи каждый день — награда растёт' : streak < 7 ? `Следующий день: +${Math.min(100, 10 + streak * 5)} монет` : 'Максимальная ежедневная награда';
     showModal(dailyScreen);
 }
 
@@ -660,15 +668,15 @@ function checkAchievements() {
             if (a.check()) {
                 unlockedAchievements.push(a.id); changed = true;
                 addCoins(a.reward || 20);
-                showPopup(achievementPopup, `${a.icon} ${a.name}!`, 2000);
+                showPopup(achievementPopup, a.name, 2000, a.icon);
                 playSound('quest'); triggerHaptic('success');
                 if (a.special === 'legend' && !unlockedSkins.includes('legend')) {
                     unlockedSkins.push('legend'); safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
-                    setTimeout(() => showPopup(bonusText, '👑 ОБЛИК «ЛЕГЕНДА»!', 2500), 2200);
+                    setTimeout(() => showPopup(bonusText, 'ОБЛИК «ЛЕГЕНДА»!', 2500, 'crown'), 2200);
                 }
                 if (a.feature) {
                     unlockedFeatures[a.feature] = true; safeSetItem(STORAGE_KEYS.FEATURES, unlockedFeatures);
-                    setTimeout(() => showPopup(bonusText, `✨ ${FEATURE_NAMES[a.feature]}!`, 2500), 2200);
+                    setTimeout(() => showPopup(bonusText, `${FEATURE_NAMES[a.feature]}`, 2500, 'sparkles'), 2200);
                 }
             }
         } catch (e) {}
@@ -685,8 +693,8 @@ function renderAchievements() {
         const unlocked = unlockedAchievements.includes(a.id);
         const div = document.createElement('div');
         div.className = 'ach-item' + (unlocked ? ' unlocked' : '');
-        const rewardTag = !unlocked && a.reward ? `<span class="ach-reward-tag">+${a.reward} 🪙</span>` : '';
-        div.innerHTML = `<span class="ach-icon">${a.icon}</span><div class="ach-info"><span class="ach-name">${a.name}${unlocked ? ' ✓' : ''}</span><span class="ach-desc">${a.desc}</span></div>${rewardTag}`;
+        const rewardTag = !unlocked && a.reward ? `<span class="ach-reward-tag">+${a.reward} ${icon('coin', 'ic-xs ic-gold')}</span>` : '';
+        div.innerHTML = `<span class="ach-icon">${renderIcon(a.icon, 'ic-sm')}</span><div class="ach-info"><span class="ach-name">${a.name}${unlocked ? ' ' + icon('check', 'ic-xs ic-success') : ''}</span><span class="ach-desc">${a.desc}</span></div>${rewardTag}`;
         achListEl.appendChild(div);
     });
     if (achProgressEl) {
@@ -750,7 +758,7 @@ function updateSettingsUI() {
     if (tM) { tM.dataset.on = settings.musicEnabled; tM.innerText = settings.musicEnabled ? 'ВКЛ' : 'ВЫКЛ'; }
     if (tS) { tS.dataset.on = settings.sfxEnabled; tS.innerText = settings.sfxEnabled ? 'ВКЛ' : 'ВЫКЛ'; }
     if (tH) { tH.dataset.on = settings.hapticsEnabled; tH.innerText = settings.hapticsEnabled ? 'ВКЛ' : 'ВЫКЛ'; }
-    if (muteBtn) muteBtn.innerText = (settings.musicEnabled || settings.sfxEnabled) ? '🔊' : '🔇';
+    if (muteBtn) muteBtn.innerHTML = icon((settings.musicEnabled || settings.sfxEnabled) ? 'volume' : 'volumeOff', 'ic-sm');
     updateCloudStatusUI();
 }
 
@@ -774,12 +782,12 @@ function updateQuest(type, value, isMax = false) {
         else { q.current = Math.min(q.target, q.current + value); changed = true; }
         if (q.current >= q.target && !q.done) {
             q.done = true; addCoins(q.reward); playSound('quest');
-            showPopup(bonusText, `🎁 ЗАДАНИЕ +${q.reward} 🪙`, 1500); triggerHaptic('success');
+            showPopup(bonusText, `ЗАДАНИЕ +${q.reward}`, 1500, 'gift'); triggerHaptic('success');
         }
     });
     if (changed) { saveQuests(); renderQuests(); }
     if (quests.every(q => q.done) && !newQuestsTimeout) {
-        newQuestsTimeout = setTimeout(() => { newQuestsTimeout = null; generateNewQuests(); showPopup(bonusText, '🌟 НОВЫЕ ЗАДАНИЯ!', 1500); playSound('quest'); }, 1500);
+        newQuestsTimeout = setTimeout(() => { newQuestsTimeout = null; generateNewQuests(); showPopup(bonusText, 'НОВЫЕ ЗАДАНИЯ!', 1500, 'sparkles'); playSound('quest'); }, 1500);
     }
 }
 function renderQuests() {
@@ -788,13 +796,13 @@ function renderQuests() {
     quests.forEach(q => {
         const chip = document.createElement('div');
         chip.className = 'quest-chip' + (q.done ? ' done' : '');
-        chip.textContent = q.done ? '✅ ' + q.text : `${q.text} ${q.current}/${q.target}`;
+        chip.innerHTML = q.done ? `${icon('check', 'ic-xs ic-success')} ${q.text}` : `${q.text} ${q.current}/${q.target}`;
         questsEl.appendChild(chip);
     });
 }
 function updateCoinUI() {
-    updateDOMText(menuCoinsEl, `🪙 ${coins}`);
-    updateDOMText(gameCoinsEl, `🪙 ${gameState === GAME_STATES.PLAYING ? sessionCoins : coins}`);
+    if (menuCoinsEl) menuCoinsEl.innerHTML = `${icon('coin', 'ic-xs ic-gold')} ${coins}`;
+    if (gameCoinsEl) gameCoinsEl.innerHTML = `${icon('coin', 'ic-xs ic-gold')} ${gameState === GAME_STATES.PLAYING ? sessionCoins : coins}`;
     updateRerollMissionsBtn();
 }
 
@@ -813,19 +821,22 @@ function switchMenuTab(tabName) {
     updateTelegramBackButton();
 }
 
-function getEffectIcon(e) { return ({ holographic: '🌈', fire: '🔥', ice: '❄️', neon: '💡', stars: '✨' })[e] || ''; }
+function getEffectIcon(e) {
+    const map = { holographic: 'sparkles', fire: 'flame', ice: 'snowflake', neon: 'zap', stars: 'star' };
+    return map[e] ? icon(map[e], 'ic-xs') : '';
+}
 
 function formatSkinModifiers(m) {
     if (!m) return '';
     const chips = [];
-    if (m.coinMult && m.coinMult !== 1) chips.push(`<span class="skin-mod-chip">🪙 +${Math.round((m.coinMult - 1) * 100)}% монет</span>`);
-    if (m.scoreMult && m.scoreMult !== 1) chips.push(`<span class="skin-mod-chip">🏆 +${Math.round((m.scoreMult - 1) * 100)}% очков</span>`);
-    if (m.xpMult && m.xpMult !== 1) chips.push(`<span class="skin-mod-chip">✨ +${Math.round((m.xpMult - 1) * 100)}% опыта</span>`);
+    if (m.coinMult && m.coinMult !== 1) chips.push(`<span class="skin-mod-chip">${icon('coin', 'ic-xs')} +${Math.round((m.coinMult - 1) * 100)}%</span>`);
+    if (m.scoreMult && m.scoreMult !== 1) chips.push(`<span class="skin-mod-chip">${icon('trophy', 'ic-xs')} +${Math.round((m.scoreMult - 1) * 100)}%</span>`);
+    if (m.xpMult && m.xpMult !== 1) chips.push(`<span class="skin-mod-chip">${icon('sparkles', 'ic-xs')} +${Math.round((m.xpMult - 1) * 100)}% XP</span>`);
     if (m.speedMult && m.speedMult !== 1) {
         const pct = Math.round((m.speedMult - 1) * 100);
-        chips.push(`<span class="skin-mod-chip${pct > 0 ? ' warn' : ''}">${pct > 0 ? '⚡' : '🐢'} ${pct > 0 ? '+' : ''}${pct}% скорость</span>`);
+        chips.push(`<span class="skin-mod-chip${pct > 0 ? ' warn' : ''}">${icon('zap', 'ic-xs')} ${pct > 0 ? '+' : ''}${pct}% скор.</span>`);
     }
-    if (m.fireChance) chips.push(`<span class="skin-mod-chip warn">🔥 ${Math.round(m.fireChance * 100)}% поджог</span>`);
+    if (m.fireChance) chips.push(`<span class="skin-mod-chip warn">${icon('flame', 'ic-xs')} ${Math.round(m.fireChance * 100)}%</span>`);
     return chips.length ? `<div class="skin-mods">${chips.join('')}</div>` : '';
 }
 
@@ -839,10 +850,14 @@ function renderUpgrades() {
     UPGRADES.forEach(u => {
         const lvl = getUpgradeLevel(u.id), isMax = lvl >= MAX_UPGRADE_LEVEL, price = getUpgradePrice(u);
         const pips = Array.from({ length: MAX_UPGRADE_LEVEL }, (_, i) => `<span class="upgrade-pip${i < lvl ? ' filled' : ''}"></span>`).join('');
-        const btnHtml = isMax ? `<button class="upgrade-buy-btn maxed" disabled>MAX</button>` : coins >= price ? `<button class="upgrade-buy-btn" data-upgrade-id="${u.id}">${price} 🪙</button>` : `<button class="upgrade-buy-btn locked" disabled>${price} 🪙</button>`;
+        const btnHtml = isMax
+            ? `<button class="upgrade-buy-btn maxed" disabled>MAX</button>`
+            : coins >= price
+                ? `<button class="upgrade-buy-btn" data-upgrade-id="${u.id}">${price} ${icon('coin', 'ic-xs')}</button>`
+                : `<button class="upgrade-buy-btn locked" disabled>${price} ${icon('coin', 'ic-xs')}</button>`;
         const div = document.createElement('div');
         div.className = 'upgrade-item' + (isMax ? ' maxed' : '');
-        div.innerHTML = `<div class="upgrade-icon">${u.icon}</div><div class="upgrade-info"><div class="upgrade-head"><span class="upgrade-name">${u.name}</span>${lvl > 0 ? `<span class="upgrade-bonus">${u.formatBonus(lvl)}</span>` : ''}</div><span class="upgrade-desc">${u.desc}</span><div class="upgrade-pips">${pips}</div></div>${btnHtml}`;
+        div.innerHTML = `<div class="upgrade-icon">${renderIcon(u.icon, 'ic-md')}</div><div class="upgrade-info"><div class="upgrade-head"><span class="upgrade-name">${u.name}</span>${lvl > 0 ? `<span class="upgrade-bonus">${u.formatBonus(lvl)}</span>` : ''}</div><span class="upgrade-desc">${u.desc}</span><div class="upgrade-pips">${pips}</div></div>${btnHtml}`;
         upgradesListEl.appendChild(div);
     });
     upgradesListEl.querySelectorAll('button.upgrade-buy-btn[data-upgrade-id]').forEach(btn => {
@@ -852,7 +867,7 @@ function renderUpgrades() {
                 coins -= res.price; safeSetItem(STORAGE_KEYS.COINS, coins);
                 stats.upgradesBought = (stats.upgradesBought || 0) + 1; saveStats(); scheduleCloudSave();
                 updateCoinUI(); renderUpgrades(); switchShopTab('upgrades'); playSound('buy'); triggerHaptic('success');
-                showPopup(bonusText, `${res.upgrade.icon} ${res.upgrade.name} ур. ${res.newLevel}!`, 1200);
+                showPopup(bonusText, `${res.upgrade.name} ур. ${res.newLevel}`, 1200, res.upgrade.icon);
                 checkAchievements();
             } else triggerHaptic('error');
         });
@@ -861,12 +876,12 @@ function renderUpgrades() {
 
 function updateWheelUI() {
     const ready = canSpinWheel();
-    if (wheelBannerDescEl) wheelBannerDescEl.textContent = ready ? 'Бесплатный спин доступен!' : `Следующий спин через ${getTimeUntilNextSpin()}`;
+    if (wheelBannerDescEl) wheelBannerDescEl.textContent = ready ? 'Бесплатный спин доступен' : `Следующий спин через ${getTimeUntilNextSpin()}`;
     if (wheelBannerDotEl) wheelBannerDotEl.classList.toggle('hidden', !ready);
-    if (wheelStatusEl) wheelStatusEl.textContent = ready ? '✨ Крути бесплатно и забирай приз!' : `⏳ Следующий спин через: ${getTimeUntilNextSpin()}`;
+    if (wheelStatusEl) wheelStatusEl.textContent = ready ? 'Крути бесплатно и забирай приз' : `Следующий спин через: ${getTimeUntilNextSpin()}`;
     if (wheelSpinBtn && (!wheelController || !wheelController.isSpinning())) {
         wheelSpinBtn.disabled = !ready;
-        wheelSpinBtn.textContent = ready ? '🎰 КРУТИТЬ БЕСПЛАТНО' : 'УЖЕ ИСПОЛЬЗОВАНО СЕГОДНЯ';
+        wheelSpinBtn.textContent = ready ? 'КРУТИТЬ БЕСПЛАТНО' : 'УЖЕ ИСПОЛЬЗОВАНО СЕГОДНЯ';
     }
     updateMissionsBadge();
 }
@@ -880,17 +895,17 @@ function openWheelModal() {
             onFinish: (seg) => {
                 if (seg.type === 'coins') {
                     addCoins(seg.value);
-                    if (wheelResultEl) wheelResultEl.textContent = seg.jackpot ? `💎 ДЖЕКПОТ! +${seg.value} 🪙` : `Выигрыш: +${seg.value} 🪙!`;
+                    if (wheelResultEl) wheelResultEl.textContent = seg.jackpot ? `ДЖЕКПОТ! +${seg.value} монет` : `Выигрыш: +${seg.value} монет`;
                 } else if (seg.type === 'xp') {
                     addXP(seg.value);
-                    if (wheelResultEl) wheelResultEl.textContent = `Выигрыш: +${seg.value} опыта!`;
+                    if (wheelResultEl) wheelResultEl.textContent = `Выигрыш: +${seg.value} опыта`;
                 } else if (seg.type === 'powerup') {
                     const keys = Object.keys(POWERUP_DEFS), pk = keys[Math.floor(Math.random() * keys.length)];
                     ownedPowerups[pk] = (ownedPowerups[pk] || 0) + seg.value; savePowerups();
-                    if (wheelResultEl) wheelResultEl.textContent = `Выигрыш: ${POWERUP_DEFS[pk].icon} ${POWERUP_DEFS[pk].name}!`;
+                    if (wheelResultEl) wheelResultEl.textContent = `Выигрыш: ${POWERUP_DEFS[pk].name}`;
                 } else if (seg.type === 'chest') {
                     addChest('wheel', { rare: Boolean(seg.rare) });
-                    if (wheelResultEl) wheelResultEl.textContent = seg.rare ? '✨ Выигрыш: РЕДКИЙ СУНДУК!' : '📦 Выигрыш: СУНДУК!';
+                    if (wheelResultEl) wheelResultEl.textContent = seg.rare ? 'Выигрыш: РЕДКИЙ СУНДУК' : 'Выигрыш: СУНДУК';
                 } else if (seg.type === 'legendary_skin') {
                     const lockedLegs = Object.keys(SKINS).filter(k => SKINS[k].wheelOnly && !unlockedSkins.includes(k));
                     if (lockedLegs.length > 0) {
@@ -898,11 +913,11 @@ function openWheelModal() {
                         unlockedSkins.push(winKey);
                         safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
                         scheduleCloudSave();
-                        if (wheelResultEl) wheelResultEl.textContent = `👑 ЛЕГЕНДА! Облик «${SKINS[winKey].name}»!`;
+                        if (wheelResultEl) wheelResultEl.textContent = `ЛЕГЕНДА! Облик «${SKINS[winKey].name}»`;
                     } else {
                         addCoins(2500, { raw: true });
                         addChest('wheel', { rare: true });
-                        if (wheelResultEl) wheelResultEl.textContent = '👑 ВСЕ ЛЕГЕНДЫ СОБРАНЫ! +2500 🪙 и Редкий сундук!';
+                        if (wheelResultEl) wheelResultEl.textContent = 'ВСЕ ЛЕГЕНДЫ СОБРАНЫ! +2500 монет и Редкий сундук';
                     }
                 }
                 stats.wheelSpins = (stats.wheelSpins || 0) + 1; saveStats();
@@ -943,7 +958,9 @@ function renderShop() {
             lastRarity = rarityKey;
             const sep = document.createElement('div');
             sep.className = `shop-rarity-header rarity-${rarityKey}`;
-            sep.textContent = rarityKey === 'legendary' ? `👑 ${rarity.label} · Колесо 2%` : rarity.label;
+            sep.innerHTML = rarityKey === 'legendary'
+                ? `${icon('crown', 'ic-xs')} ${rarity.label} · Колесо 2%`
+                : rarity.label;
             skinListEl.appendChild(sep);
         }
 
@@ -954,16 +971,16 @@ function renderShop() {
         let btnHtml = '';
         if (isEquipped) btnHtml = `<button class="equipped">ВЫБРАНО</button>`;
         else if (isUnlocked) btnHtml = `<button class="equip" data-skin="${key}">ВЫБРАТЬ</button>`;
-        else if (skin.wheelOnly) btnHtml = `<button class="buy wheel-only" disabled>🎡 2%</button>`;
-        else if (skin.notBuyable) btnHtml = `<button class="buy locked" disabled>🏆</button>`;
-        else if (canBuy) btnHtml = `<button class="buy" data-skin="${key}" data-price="${skin.price}">${skin.price} 🪙</button>`;
-        else btnHtml = `<button class="buy locked" disabled>${skin.price} 🪙</button>`;
+        else if (skin.wheelOnly) btnHtml = `<button class="buy wheel-only" disabled>${icon('wheel', 'ic-xs')} 2%</button>`;
+        else if (skin.notBuyable) btnHtml = `<button class="buy locked" disabled>${icon('trophy', 'ic-xs')}</button>`;
+        else if (canBuy) btnHtml = `<button class="buy" data-skin="${key}" data-price="${skin.price}">${skin.price} ${icon('coin', 'ic-xs')}</button>`;
+        else btnHtml = `<button class="buy locked" disabled>${skin.price} ${icon('coin', 'ic-xs')}</button>`;
 
         const colorDots = skin.colors.slice(0, 5).map(c => `<span style="background:${c}"></span>`).join('');
         const effectBadge = skin.effect ? `<span class="skin-effect-badge">${getEffectIcon(skin.effect)}</span>` : '';
         const div = document.createElement('div');
         div.className = `skin-item rarity-card-${rarityKey}`;
-        div.innerHTML = `<div class="skin-info"><span class="skin-preview ${skin.effect || ''}" style="background:linear-gradient(135deg,${skin.colors[0]},${skin.colors[1] || skin.colors[0]});border-radius:8px;padding:4px;position:relative;">${effectBadge}</span><div class="skin-details"><div class="skin-name-row"><span class="skin-name">${skin.name}</span><span class="rarity-pill rarity-${rarityKey}">${rarity.label}</span></div>${formatSkinModifiers(skin.modifiers)}<div class="skin-colors">${colorDots}</div></div></div>${btnHtml}`;
+        div.innerHTML = `<div class="skin-info"><span class="skin-preview ${skin.effect || ''}" style="background:linear-gradient(135deg,${skin.colors[0]},${skin.colors[1] || skin.colors[0]});">${effectBadge}</span><div class="skin-details"><div class="skin-name-row"><span class="skin-name">${skin.name}</span><span class="rarity-pill rarity-${rarityKey}">${rarity.label}</span></div>${formatSkinModifiers(skin.modifiers)}<div class="skin-colors">${colorDots}</div></div></div>${btnHtml}`;
         skinListEl.appendChild(div);
     }
 
@@ -1014,8 +1031,8 @@ function applyBackground() {
     targetBgColor.set(baseBg);
     if (scene) scene.background.set(baseBg);
     if (scene?.fog) scene.fog.color.set(baseBg);
-    document.body.style.background = baseBg;
-    syncTelegramTheme(baseBg);
+    document.body.style.background = DARK_THEME_HEX;
+    syncTelegramTheme(gameState === GAME_STATES.MENU ? DARK_THEME_HEX : baseBg);
     if (bgStarsGroup) {
         scene.remove(bgStarsGroup);
         if (bgStarsGroup.geometry) bgStarsGroup.geometry.dispose();
@@ -1060,8 +1077,12 @@ function renderPowerupList() {
         const owned = ownedPowerups[key] || 0, canBuy = coins >= def.price, isActive = activePowerups[key];
         const item = document.createElement('div');
         item.className = 'powerup-item' + (isActive ? ' active' : '') + (blockedByContract || (!isActive && owned === 0 && !canBuy) ? ' disabled' : '');
-        const actionHtml = isActive ? '<span class="pw-active">✓ АКТИВНО</span>' : owned > 0 ? `<span class="pw-count">x${owned}</span>` : `<span class="pw-price">${def.price} 🪙</span>`;
-        item.innerHTML = `<span class="pw-icon">${def.icon}</span><div class="pw-info"><span class="pw-name">${def.name}</span><span class="pw-desc">${def.desc}</span></div>${actionHtml}`;
+        const actionHtml = isActive
+            ? `<span class="pw-active">${icon('check', 'ic-xs')} АКТИВНО</span>`
+            : owned > 0
+                ? `<span class="pw-count">x${owned}</span>`
+                : `<span class="pw-price">${def.price} ${icon('coin', 'ic-xs')}</span>`;
+        item.innerHTML = `<span class="pw-icon">${renderIcon(def.icon, 'ic-sm')}</span><div class="pw-info"><span class="pw-name">${def.name}</span><span class="pw-desc">${def.desc}</span></div>${actionHtml}`;
         safeClick(item, () => {
             if (blockedByContract) {
                 selectedContractId = null;
@@ -1095,14 +1116,14 @@ function renderContractList(mode) {
         const item = document.createElement('div');
         item.className = 'contract-item' + (isSelected ? ' active' : '') + (cantAfford ? ' disabled' : '');
         item.innerHTML = `
-            <span class="contract-icon">${c.icon}</span>
+            <span class="contract-icon">${renderIcon(c.icon, 'ic-sm')}</span>
             <div class="contract-info">
-                <span class="contract-name">${c.name}${isSelected ? ' ✓' : ''}</span>
+                <span class="contract-name">${c.name}${isSelected ? ' ' + icon('check', 'ic-xs ic-success') : ''}</span>
                 <span class="contract-desc">${c.desc}</span>
             </div>
             <div class="contract-nums">
-                <span class="contract-stake">-${c.stake} 🪙</span>
-                <span class="contract-reward">→ +${finalReward} 🪙</span>
+                <span class="contract-stake">-${c.stake}</span>
+                <span class="contract-reward">+${finalReward}</span>
             </div>
         `;
         safeClick(item, () => {
@@ -1128,9 +1149,9 @@ function updateContractHUD() {
         contractHudEl.style.display = 'none';
         return;
     }
-    contractHudEl.style.display = 'block';
+    contractHudEl.style.display = 'inline-flex';
     contractHudEl.classList.toggle('done', activeContract.completed);
-    contractHudEl.textContent = formatContractHUD(activeContract);
+    contractHudEl.innerHTML = `${renderIcon(activeContract.contract.icon, 'ic-xs')} ${formatContractHUD(activeContract)}`;
 }
 
 function startGameWithPowerups() {
@@ -1166,9 +1187,9 @@ function startGameWithPowerups() {
 function getPowerupReplayInfo() {
     const keys = Object.keys(lastUsedPowerups).filter(k => lastUsedPowerups[k] && POWERUP_DEFS[k]);
     if (keys.length === 0) return null;
-    let totalCost = 0, icons = [];
-    keys.forEach(k => { icons.push(POWERUP_DEFS[k].icon); if ((ownedPowerups[k] || 0) <= 0) totalCost += POWERUP_DEFS[k].price; });
-    return { keys, icons: icons.join(''), totalCost, canAfford: coins >= totalCost };
+    let totalCost = 0;
+    keys.forEach(k => { if ((ownedPowerups[k] || 0) <= 0) totalCost += POWERUP_DEFS[k].price; });
+    return { keys, totalCost, canAfford: coins >= totalCost };
 }
 
 function updatePowerupReplayButton() {
@@ -1176,9 +1197,12 @@ function updatePowerupReplayButton() {
     const supports = !activeDuel;
     const info = supports ? getPowerupReplayInfo() : null;
     if (!info) { restartPowerupsBtn.style.display = 'none'; return; }
-    restartPowerupsBtn.style.display = 'block';
+    restartPowerupsBtn.style.display = 'inline-flex';
     restartPowerupsBtn.disabled = !info.canAfford;
-    restartPowerupsBtn.textContent = info.totalCost > 0 ? `⚡ ЗАНОВО ${info.icons} (${info.totalCost} 🪙)` : `⚡ ЗАНОВО С ${info.icons} (ИЗ ЗАПАСА)`;
+    const iconsHtml = info.keys.map(k => renderIcon(POWERUP_DEFS[k].icon, 'ic-xs')).join('');
+    restartPowerupsBtn.innerHTML = info.totalCost > 0
+        ? `${icon('zap', 'ic-sm')} ЗАНОВО ${iconsHtml} (${info.totalCost})`
+        : `${icon('zap', 'ic-sm')} ЗАНОВО С ${iconsHtml}`;
 }
 
 function restartWithSamePowerups() {
@@ -1204,7 +1228,8 @@ function updateActivePowerupsUI() {
     for (const [key, isActive] of Object.entries(activePowerups)) {
         if (isActive && POWERUP_DEFS[key]) {
             const b = document.createElement('div');
-            b.className = 'pu-active-badge'; b.innerText = POWERUP_DEFS[key].icon;
+            b.className = 'pu-active-badge';
+            b.innerHTML = renderIcon(POWERUP_DEFS[key].icon, 'ic-sm');
             activePowerupsEl.appendChild(b);
         }
     }
@@ -1214,7 +1239,7 @@ function addChest(type, meta = {}) {
     const isRare = Boolean(meta.rare) || Math.random() < 0.1;
     chests.push({ type, isRare, ...meta, id: Date.now() + Math.random() });
     saveChests(); updateChestUI();
-    showPopup(bonusText, isRare ? '✨ РЕДКИЙ СУНДУК!' : '📦 НОВЫЙ СУНДУК!', isRare ? 2200 : 1500);
+    showPopup(bonusText, isRare ? 'РЕДКИЙ СУНДУК!' : 'НОВЫЙ СУНДУК!', isRare ? 2200 : 1500, isRare ? 'sparkles' : 'chest');
     if (isRare) triggerHaptic('success');
     playSound('quest');
 }
@@ -1235,14 +1260,14 @@ function rollChestReward(isRare = false) {
     const lockedSkins = Object.keys(SKINS).filter(s => !unlockedSkins.includes(s) && !SKINS[s].notBuyable && !SKINS[s].wheelOnly && !SKINS[s].exclusiveOnly);
     if (lockedSkins.length === 0 || r < 0.55) {
         const amount = [50, 80, 100, 150, 200][Math.floor(Math.random() * 5)] * mult;
-        return { type: 'coins', amount, text: `+${amount} 🪙${isRare ? ' ✨' : ''}` };
+        return { type: 'coins', amount, text: `+${amount} монет${isRare ? ' (x3)' : ''}` };
     } else if (r < 0.85) {
         const puKeys = Object.keys(POWERUP_DEFS), pu = puKeys[Math.floor(Math.random() * puKeys.length)];
         const count = (Math.random() < 0.5 ? 1 : 2) * mult;
-        return { type: 'powerup', powerup: pu, count, text: `${POWERUP_DEFS[pu].icon} ${POWERUP_DEFS[pu].name} x${count}` };
+        return { type: 'powerup', powerup: pu, count, text: `${POWERUP_DEFS[pu].name} x${count}` };
     } else {
         const skin = lockedSkins[Math.floor(Math.random() * lockedSkins.length)];
-        return { type: 'skin', skin, text: `🎨 ${SKINS[skin].name}${isRare ? ' ✨' : ''}` };
+        return { type: 'skin', skin, text: `Облик «${SKINS[skin].name}»` };
     }
 }
 
@@ -1250,16 +1275,16 @@ function showChestOpening() {
     if (chests.length === 0) return;
     startScreen.style.display = 'none';
     showModal(chestScreen);
-    $('chest-icon').innerText = '📦';
+    $('chest-icon').innerHTML = icon('chest', 'ic-2xl');
     $('chest-icon').className = 'chest-icon shaking';
     $('chest-rays').className = 'chest-rays';
     $('chest-reward').innerText = '';
     $('chest-reward').className = 'chest-reward';
-    $('open-chest-btn').style.display = 'block';
+    $('open-chest-btn').style.display = 'inline-flex';
     $('open-chest-btn').innerText = 'ОТКРЫТЬ';
     $('close-chest').style.display = 'none';
-    $('chest-title').innerText = '🎁 Сундук!';
-    $('chest-sub').innerText = chests[0].isRare ? '✨ РЕДКИЙ СУНДУК! x3 награда!' : `Осталось сундуков: ${chests.length}`;
+    $('chest-title').innerText = 'Сундук с наградой';
+    $('chest-sub').innerText = chests[0].isRare ? 'РЕДКИЙ СУНДУК! Награда x3' : `Осталось сундуков: ${chests.length}`;
 }
 
 function openChest() {
@@ -1274,18 +1299,18 @@ function openChest() {
         if (reward.type === 'coins') addCoins(reward.amount);
         else if (reward.type === 'powerup') { ownedPowerups[reward.powerup] = (ownedPowerups[reward.powerup] || 0) + reward.count; savePowerups(); }
         else if (reward.type === 'skin') { unlockedSkins.push(reward.skin); safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins); scheduleCloudSave(); checkAchievements(); }
-        $('chest-icon').innerText = chest.isRare ? '✨' : '🎁';
+        $('chest-icon').innerHTML = icon(chest.isRare ? 'sparkles' : 'gift', 'ic-2xl');
         $('chest-icon').className = 'chest-icon';
         $('chest-reward').innerText = reward.text;
         $('chest-reward').className = 'chest-reward show';
         playSound('chest'); triggerHaptic('success');
         if (chests.length > 0) {
-            $('chest-sub').innerText = chests[0].isRare ? '✨ Ещё редкий сундук!' : `Осталось: ${chests.length}`;
+            $('chest-sub').innerText = chests[0].isRare ? 'Ещё редкий сундук!' : `Осталось: ${chests.length}`;
             $('open-chest-btn').innerText = 'ОТКРЫТЬ ЕЩЁ';
-            $('open-chest-btn').style.display = 'block';
+            $('open-chest-btn').style.display = 'inline-flex';
         } else {
-            $('chest-sub').innerText = 'Все сундуки открыты!';
-            $('close-chest').style.display = 'block';
+            $('chest-sub').innerText = 'Все сундуки открыты';
+            $('close-chest').style.display = 'inline-flex';
         }
     }, 1000);
 }
@@ -1301,7 +1326,7 @@ function initMissions() {
 function updateRerollMissionsBtn() {
     if (!rerollMissionsBtn) return;
     const cost = getMissionRerollCost();
-    rerollMissionsBtn.textContent = `🔄 Обновить миссии (${cost} 🪙)`;
+    rerollMissionsBtn.innerHTML = `${icon('refresh', 'ic-xs')} ${cost} ${icon('coin', 'ic-xs ic-gold')}`;
     rerollMissionsBtn.disabled = coins < cost;
 }
 
@@ -1319,7 +1344,7 @@ function handleRerollMissions() {
     missions = rerollDailyMissions(missions);
     renderMissions(); updateMissionsBadge(); updateCoinUI();
     playSound('buy'); triggerHaptic('success');
-    showPopup(bonusText, '🔄 НОВЫЕ МИССИИ ДНЯ!', 1200);
+    showPopup(bonusText, 'НОВЫЕ МИССИИ ДНЯ', 1200, 'refresh');
     checkAchievements();
 }
 
@@ -1331,8 +1356,12 @@ function renderMissions() {
         const item = document.createElement('div');
         item.className = 'mission-item' + (mission.completed && !mission.claimed ? ' completed' : '') + (mission.claimed ? ' claimed' : '');
         if (index < 3) { item.classList.add('new'); item.style.animationDelay = `${index * 0.08}s`; }
-        const actionHtml = mission.claimed ? '<span class="mission-claimed-badge">✓ Получено</span>' : mission.completed ? `<button class="mission-claim-btn" data-mission-id="${mission.id}">ЗАБРАТЬ</button>` : '';
-        item.innerHTML = `<div class="mission-icon">${mission.icon}</div><div class="mission-info"><span class="mission-text">${mission.text}</span><div class="mission-progress-bar"><div class="mission-progress-fill" style="width:${progress}%"></div></div><span class="mission-progress-text">${mission.current} / ${mission.target}</span></div><div class="mission-reward"><span class="mission-reward-text">${formatMissionReward(mission.reward)}</span>${actionHtml}</div>`;
+        const actionHtml = mission.claimed
+            ? `<span class="mission-claimed-badge">${icon('check', 'ic-xs')} Получено</span>`
+            : mission.completed
+                ? `<button class="mission-claim-btn" data-mission-id="${mission.id}">ЗАБРАТЬ</button>`
+                : '';
+        item.innerHTML = `<div class="mission-icon">${renderIcon(mission.icon, 'ic-sm')}</div><div class="mission-info"><span class="mission-text">${mission.text}</span><div class="mission-progress-bar"><div class="mission-progress-fill" style="width:${progress}%"></div></div><span class="mission-progress-text">${mission.current} / ${mission.target}</span></div><div class="mission-reward"><span class="mission-reward-text">${formatMissionReward(mission.reward)}</span>${actionHtml}</div>`;
         missionsListEl.appendChild(item);
     });
     missionsListEl.querySelectorAll('.mission-claim-btn').forEach(btn => {
@@ -1344,7 +1373,7 @@ function renderMissions() {
                 stats.missionsCompleted = (stats.missionsCompleted || 0) + 1; saveStats();
                 setTimeout(() => { renderMissions(); updateMissionsBadge(); updateCoinUI(); }, 600);
                 playSound('mission_complete'); triggerHaptic('success');
-                showPopup(bonusText, '🎁 МИССИЯ ВЫПОЛНЕНА!', 1500);
+                showPopup(bonusText, 'МИССИЯ ВЫПОЛНЕНА!', 1500, 'gift');
                 checkAchievements();
             }
         });
@@ -1381,7 +1410,7 @@ function startMissionsTimer() {
 // ============ ПРЕСТИЖ, ТИТУЛЫ И СТАТИСТИКА ПРОФИЛЯ ============
 function updatePrestigeUI() {
     const count = getPrestigeCount(), bonus = getPrestigeBonus(), progress = getPrestigeProgress(level), available = canPrestige(level);
-    if (prestigeSectionEl) prestigeSectionEl.style.display = level >= 50 || count > 0 ? 'block' : 'none';
+    if (prestigeSectionEl) prestigeSectionEl.style.display = level >= 50 || count > 0 ? 'flex' : 'none';
     if (prestigeProfileBadgeEl && prestigeCountBadgeEl) {
         prestigeProfileBadgeEl.style.display = count > 0 ? 'inline-flex' : 'none';
         prestigeCountBadgeEl.textContent = count;
@@ -1390,12 +1419,14 @@ function updatePrestigeUI() {
     if (prestigeBonusTextEl) { const txt = formatPrestigeBonus(bonus); prestigeBonusTextEl.textContent = txt ? `Бонусы: ${txt}` : 'Бонусы: —'; }
     if (prestigeProgressFillEl) prestigeProgressFillEl.style.width = `${progress}%`;
     if (prestigeProgressTextEl) {
-        prestigeProgressTextEl.textContent = available ? '⭐ ГОТОВ К ПРЕСТИЖУ!' : `${level} / ${PRESTIGE_CONFIG.REQUIRED_LEVEL} уровня`;
-        prestigeProgressTextEl.style.color = available ? 'var(--orange)' : '';
+        prestigeProgressTextEl.textContent = available ? 'ГОТОВ К ПРЕСТИЖУ!' : `${level} / ${PRESTIGE_CONFIG.REQUIRED_LEVEL} уровня`;
+        prestigeProgressTextEl.style.color = available ? 'var(--gold)' : '';
     }
     if (prestigeActivateBtnEl) {
         prestigeActivateBtnEl.disabled = !available;
-        prestigeActivateBtnEl.textContent = available ? '⭐ АКТИВИРОВАТЬ ПРЕСТИЖ' : `🔒 ДОСТУПНО С ${PRESTIGE_CONFIG.REQUIRED_LEVEL} УРОВНЯ`;
+        prestigeActivateBtnEl.innerHTML = available
+            ? `${icon('star', 'ic-sm')} АКТИВИРОВАТЬ ПРЕСТИЖ`
+            : `${icon('lock', 'ic-sm')} ДОСТУПНО С ${PRESTIGE_CONFIG.REQUIRED_LEVEL} УРОВНЯ`;
     }
 }
 
@@ -1416,7 +1447,7 @@ function renderProfileStats() {
     if (profileTitleBtn) {
         profileTitleBtn.className = `profile-title-badge rarity-${equipped.rarity || 'common'}`;
     }
-    if (profileTitleIconEl) profileTitleIconEl.textContent = equipped.icon;
+    if (profileTitleIconEl) profileTitleIconEl.innerHTML = renderIcon(equipped.icon, 'ic-xs');
     if (profileTitleNameEl) profileTitleNameEl.textContent = equipped.name;
 
     const totalMeters = stats.totalBlocks || 0;
@@ -1449,10 +1480,10 @@ function renderTitlesModal() {
             ? '<button class="title-select-btn active" disabled>ВЫБРАН</button>'
             : isUnlocked
                 ? `<button class="title-select-btn" data-title-id="${t.id}">НАДЕТЬ</button>`
-                : '<button class="title-select-btn" disabled>🔒</button>';
+                : `<button class="title-select-btn" disabled>${icon('lock', 'ic-xs')}</button>`;
 
         item.innerHTML = `
-            <span class="title-item-icon">${t.icon}</span>
+            <span class="title-item-icon">${renderIcon(t.icon, 'ic-sm')}</span>
             <div class="title-item-info">
                 <span class="title-item-name">${t.name}</span>
                 <span class="title-item-desc">${t.desc}</span>
@@ -1478,7 +1509,7 @@ function showPrestigeConfirm() {
     const newCount = getPrestigeCount() + 1;
     if (prestigeCoinsPreviewEl) prestigeCoinsPreviewEl.textContent = `+${PRESTIGE_CONFIG.BASE_COINS_REWARD * newCount} монет`;
     if (prestigeChestsPreviewEl) prestigeChestsPreviewEl.textContent = `+${PRESTIGE_CONFIG.BASE_CHESTS_REWARD + Math.floor(newCount / 2)} престиж-сундуков`;
-    if (prestigeBonusPreviewEl) prestigeBonusPreviewEl.textContent = `+${Math.round(PRESTIGE_CONFIG.BONUS_PER_PRESTIGE.coinMult * 100)}% 🪙, +${Math.round(PRESTIGE_CONFIG.BONUS_PER_PRESTIGE.xpMult * 100)}% ⭐, +${Math.round(PRESTIGE_CONFIG.BONUS_PER_PRESTIGE.scoreMult * 100)}% 🏗️`;
+    if (prestigeBonusPreviewEl) prestigeBonusPreviewEl.textContent = `+${Math.round(PRESTIGE_CONFIG.BONUS_PER_PRESTIGE.coinMult * 100)}% монет · +${Math.round(PRESTIGE_CONFIG.BONUS_PER_PRESTIGE.xpMult * 100)}% XP · +${Math.round(PRESTIGE_CONFIG.BONUS_PER_PRESTIGE.scoreMult * 100)}% очк.`;
     showModal(prestigeConfirmScreen);
 }
 
@@ -1504,12 +1535,12 @@ function showPrestigeChestOpening() {
     if (pendingPrestigeRewards.length === 0) { hideModal(prestigeChestScreen); startScreen.style.display = 'flex'; updateCoinUI(); return; }
     startScreen.style.display = 'none';
     showModal(prestigeChestScreen);
-    if (prestigeChestIconEl) { prestigeChestIconEl.textContent = '🎁'; prestigeChestIconEl.style.animation = 'prestigeChestFloat 3s ease-in-out infinite'; }
+    if (prestigeChestIconEl) { prestigeChestIconEl.innerHTML = icon('chest', 'ic-2xl'); prestigeChestIconEl.style.animation = 'prestigeChestFloat 3s ease-in-out infinite'; }
     if (prestigeRewardTextEl) { prestigeRewardTextEl.textContent = ''; prestigeRewardTextEl.className = 'prestige-reward-text'; }
-    if (openPrestigeChestBtn) openPrestigeChestBtn.style.display = 'block';
+    if (openPrestigeChestBtn) openPrestigeChestBtn.style.display = 'inline-flex';
     if (closePrestigeChestBtn) closePrestigeChestBtn.style.display = 'none';
     const subEl = $('prestige-chest-sub');
-    if (subEl) subEl.textContent = pendingPrestigeRewards.length === 1 ? 'Последний сундук!' : `Осталось сундуков: ${pendingPrestigeRewards.length}`;
+    if (subEl) subEl.textContent = pendingPrestigeRewards.length === 1 ? 'Последний сундук' : `Осталось сундуков: ${pendingPrestigeRewards.length}`;
 }
 
 function openPrestigeChest() {
@@ -1531,11 +1562,11 @@ function openPrestigeChest() {
                 setPrestigeBonus(bonus); scheduleCloudSave();
             },
         });
-        if (prestigeChestIconEl) { prestigeChestIconEl.textContent = reward.legendary ? '✨' : '🎁'; prestigeChestIconEl.style.animation = ''; }
+        if (prestigeChestIconEl) { prestigeChestIconEl.innerHTML = icon(reward.legendary ? 'sparkles' : 'gift', 'ic-2xl'); prestigeChestIconEl.style.animation = ''; }
         if (prestigeRewardTextEl) { prestigeRewardTextEl.textContent = reward.text; prestigeRewardTextEl.className = 'prestige-reward-text' + (reward.legendary ? ' legendary' : ''); }
         playSound(reward.legendary ? 'victory' : 'chest'); triggerHaptic('success');
-        if (pendingPrestigeRewards.length > 0 && openPrestigeChestBtn) { openPrestigeChestBtn.textContent = 'ОТКРЫТЬ ЕЩЁ'; openPrestigeChestBtn.style.display = 'block'; }
-        else if (closePrestigeChestBtn) closePrestigeChestBtn.style.display = 'block';
+        if (pendingPrestigeRewards.length > 0 && openPrestigeChestBtn) { openPrestigeChestBtn.textContent = 'ОТКРЫТЬ ЕЩЁ'; openPrestigeChestBtn.style.display = 'inline-flex'; }
+        else if (closePrestigeChestBtn) closePrestigeChestBtn.style.display = 'inline-flex';
         updateCoinUI(); updatePrestigeUI();
     }, 1000);
 }
@@ -1545,7 +1576,7 @@ function handleLevelMilestones(oldLevel, newLevel) {
         setTimeout(() => {
             const n = document.createElement('div');
             n.className = 'milestone-notification';
-            n.innerHTML = `<div class="milestone-notification-icon">📦</div><div class="milestone-notification-title">УРОВЕНЬ ${mLvl}!</div><div class="milestone-notification-desc">Ты получил редкий сундук!</div>`;
+            n.innerHTML = `<div class="milestone-notification-icon">${icon('chest', 'ic-lg ic-gold')}</div><div class="milestone-notification-title">УРОВЕНЬ ${mLvl}!</div><div class="milestone-notification-desc">Получен редкий сундук</div>`;
             document.body.appendChild(n);
             requestAnimationFrame(() => n.classList.add('show'));
             setTimeout(() => { n.classList.remove('show'); setTimeout(() => n.remove(), 500); }, 2500);
@@ -1563,9 +1594,8 @@ function initEvents() {
     if (eventNotificationInterval) clearInterval(eventNotificationInterval);
     eventNotificationInterval = setInterval(() => {
         const nextEv = getCurrentEvent();
-        if (nextEv?.id !== currentEvent?.id) {
-            currentEvent = nextEv; renderEventBanner();
-        } else renderEventBanner();
+        if (nextEv?.id !== currentEvent?.id) currentEvent = nextEv;
+        renderEventBanner();
     }, 5 * 60 * 1000);
 }
 
@@ -1584,7 +1614,7 @@ function renderEventBanner() {
     eventBannerEl.style.setProperty('--event-color', currentEvent.color);
     eventBannerEl.style.setProperty('--event-color-dark', shadeEventColor(currentEvent.color, -30));
     eventBannerEl.classList.toggle('holiday', Boolean(currentEvent.isHoliday));
-    if (eventIconEl) eventIconEl.textContent = currentEvent.icon;
+    if (eventIconEl) eventIconEl.innerHTML = renderIcon(currentEvent.icon, 'ic-md');
     if (eventLabelEl) eventLabelEl.textContent = currentEvent.isHoliday ? 'ПРАЗДНИК' : 'СЕЗОН';
     if (eventNameEl) eventNameEl.textContent = currentEvent.name;
     if (eventDescEl) eventDescEl.textContent = currentEvent.description;
@@ -1596,7 +1626,7 @@ function renderEventBanner() {
 
 function showEventDetails() {
     if (!currentEvent) return;
-    if (eventModalIconEl) eventModalIconEl.textContent = currentEvent.icon;
+    if (eventModalIconEl) eventModalIconEl.innerHTML = renderIcon(currentEvent.icon, 'ic-xl');
     if (eventTitleEl) eventTitleEl.textContent = currentEvent.name;
     if (eventModalDescEl) eventModalDescEl.textContent = currentEvent.description;
     if (eventModalDatesEl) eventModalDatesEl.textContent = formatEventDate(currentEvent);
@@ -1610,9 +1640,13 @@ function renderEventRewardsTimeline() {
     getAvailableRewards(currentEvent).forEach(reward => {
         const item = document.createElement('div');
         item.className = 'event-reward-item ' + (reward.isClaimed ? 'claimed' : reward.isAvailable ? 'available' : 'locked');
-        const actionHtml = reward.isClaimed ? '<span class="event-claimed-badge">✓ Получено</span>' : reward.canClaim ? `<button class="event-claim-btn" data-reward-index="${reward.index}">ЗАБРАТЬ</button>` : `<span class="event-locked-badge">День ${reward.day}</span>`;
-        const icon = { coins: '🪙', powerup: '⚡', skin: '🎨', chest: '📦' }[reward.type] || '🎁';
-        item.innerHTML = `<div class="event-reward-day">${reward.day}</div><div class="event-reward-content"><span class="event-reward-text">${icon} ${reward.text}</span><span class="event-reward-sub">${reward.isAvailable ? 'Доступно' : `Откроется на день ${reward.day}`}</span></div><div class="event-reward-action">${actionHtml}</div>`;
+        const actionHtml = reward.isClaimed
+            ? `<span class="event-claimed-badge">${icon('check', 'ic-xs')} Получено</span>`
+            : reward.canClaim
+                ? `<button class="event-claim-btn" data-reward-index="${reward.index}">ЗАБРАТЬ</button>`
+                : `<span class="event-locked-badge">День ${reward.day}</span>`;
+        const iconName = { coins: 'coin', powerup: 'zap', skin: 'palette', chest: 'chest' }[reward.type] || 'gift';
+        item.innerHTML = `<div class="event-reward-day">${reward.day}</div><div class="event-reward-content"><span class="event-reward-text">${icon(iconName, 'ic-xs ic-gold')} ${reward.text}</span><span class="event-reward-sub">${reward.isAvailable ? 'Доступно' : `Откроется на день ${reward.day}`}</span></div><div class="event-reward-action">${actionHtml}</div>`;
         eventRewardsTimelineEl.appendChild(item);
     });
     eventRewardsTimelineEl.querySelectorAll('.event-claim-btn').forEach(btn => {
@@ -1626,7 +1660,7 @@ function renderEventRewardsTimeline() {
             if (res.success) {
                 stats.eventsRewards = (stats.eventsRewards || 0) + 1; saveStats();
                 playSound('event_reward'); triggerHaptic('success');
-                showPopup(bonusText, `🎁 ${res.reward.text}`, 1500);
+                showPopup(bonusText, res.reward.text, 1500, 'gift');
                 renderEventRewardsTimeline(); renderEventBanner(); updateCoinUI(); checkAchievements();
             }
         });
@@ -1644,12 +1678,12 @@ function renderMinigamesList() {
     minigameResultEl.style.display = 'none'; minigamesListEl.style.display = 'flex';
     const status = canPlayMinigame(), playsLeft = getRemainingDailyPlays();
     minigamesStatusEl.classList.toggle('cooldown', !status.canPlay);
-    minigamesStatusEl.textContent = status.canPlay ? `🎮 Доступно сегодня: ${playsLeft} / 10` : status.reason === 'cooldown' ? `⏳ Перезарядка: ${formatCooldown(getCooldownRemaining())} · Осталось: ${playsLeft}` : '🌙 Дневной лимит мини-игр исчерпан. Возвращайся завтра!';
+    minigamesStatusEl.textContent = status.canPlay ? `Доступно сегодня: ${playsLeft} / 10` : status.reason === 'cooldown' ? `Перезарядка: ${formatCooldown(getCooldownRemaining())} · Осталось: ${playsLeft}` : 'Дневной лимит мини-игр исчерпан. Возвращайся завтра';
     minigamesListEl.innerHTML = '';
     MINIGAMES.forEach(mg => {
         const card = document.createElement('div');
         card.className = 'minigame-card' + (status.canPlay ? '' : ' disabled');
-        card.innerHTML = `<div class="minigame-card-icon" style="background:${mg.color}">${mg.icon}</div><div class="minigame-card-info"><span class="minigame-card-name">${mg.name}</span><span class="minigame-card-desc">${mg.desc}</span><span class="minigame-card-reward">до +${Math.round(mg.reward.coins * 1.5)} 🪙 · +${Math.round(mg.reward.xp * 1.5)} ⭐</span></div><button class="minigame-play-btn" data-mg-id="${mg.id}" ${status.canPlay ? '' : 'disabled'}>ИГРАТЬ</button>`;
+        card.innerHTML = `<div class="minigame-card-icon" style="background:${mg.color}">${renderIcon(mg.icon, 'ic-md')}</div><div class="minigame-card-info"><span class="minigame-card-name">${mg.name}</span><span class="minigame-card-desc">${mg.desc}</span><span class="minigame-card-reward">до +${Math.round(mg.reward.coins * 1.5)} монет · +${Math.round(mg.reward.xp * 1.5)} XP</span></div><button class="minigame-play-btn" data-mg-id="${mg.id}" ${status.canPlay ? '' : 'disabled'}>ИГРАТЬ</button>`;
         minigamesListEl.appendChild(card);
     });
     minigamesListEl.querySelectorAll('.minigame-play-btn').forEach(btn => { if (!btn.disabled) safeClick(btn, () => startMinigame(btn.dataset.mgId)); });
@@ -1660,7 +1694,7 @@ function startMinigame(gameId) {
     if (!gameDef || !canPlayMinigame().canPlay) return;
     stopMinigamesCooldownTimer();
     minigamesListEl.style.display = 'none'; minigameResultEl.style.display = 'none'; minigameStageEl.style.display = 'block';
-    minigamesStatusEl.textContent = `${gameDef.icon} ${gameDef.name}`;
+    minigamesStatusEl.textContent = gameDef.name;
     activeMinigame = createMinigame(gameId, minigameStageEl, (result) => {
         activeMinigame = null; recordMinigamePlay();
         updateMissionProgress(missions, 'minigame_play', 1);
@@ -1670,7 +1704,7 @@ function startMinigame(gameId) {
         if (result.success) { stats.minigamesWon = (stats.minigamesWon || 0) + 1; saveStats(); checkAchievements(); }
         playSound(result.success ? 'quest' : 'drop'); triggerHaptic(result.success ? 'success' : 'light');
         minigameStageEl.style.display = 'none'; minigameResultEl.style.display = 'flex';
-        minigameResultEl.innerHTML = `<div class="minigame-result-title">${result.success ? '🎉 Отлично!' : '👍 Неплохо!'}</div><div class="minigame-result-msg">${result.message}</div><div class="minigame-result-reward">+${reward.coins} 🪙 &nbsp;·&nbsp; +${reward.xp} ⭐</div><button id="minigame-back-btn" class="btn-primary">К СПИСКУ ИГР</button>`;
+        minigameResultEl.innerHTML = `<div class="minigame-result-title">${result.success ? 'Отлично!' : 'Неплохо!'}</div><div class="minigame-result-msg">${result.message}</div><div class="minigame-result-reward">+${reward.coins} монет · +${reward.xp} XP</div><button id="minigame-back-btn" class="btn-primary">К СПИСКУ ИГР</button>`;
         safeClick($('minigame-back-btn'), () => { renderMinigamesList(); startMinigamesCooldownTimer(); });
     });
 }
@@ -1680,7 +1714,7 @@ function startMinigamesCooldownTimer() {
     minigamesCooldownInterval = setInterval(() => {
         if (!minigamesScreen?.classList.contains('open') || activeMinigame) { stopMinigamesCooldownTimer(); return; }
         const st = canPlayMinigame();
-        if (st.reason === 'cooldown') minigamesStatusEl.textContent = `⏳ Перезарядка: ${formatCooldown(getCooldownRemaining())} · Осталось: ${getRemainingDailyPlays()}`;
+        if (st.reason === 'cooldown') minigamesStatusEl.textContent = `Перезарядка: ${formatCooldown(getCooldownRemaining())} · Осталось: ${getRemainingDailyPlays()}`;
         else if (st.canPlay && minigamesListEl.style.display !== 'none') { renderMinigamesList(); stopMinigamesCooldownTimer(); }
     }, 1000);
 }
@@ -1813,8 +1847,8 @@ function updateNextBlockPreview(type, color) {
     const preview = $('next-block-preview');
     if (!preview) return;
     preview.style.background = color;
-    preview.style.display = 'flex'; preview.style.alignItems = 'center'; preview.style.justifyContent = 'center'; preview.style.fontSize = '18px';
-    preview.textContent = ({ bomb: '💣', golden: '👑', rainbow: '🌈', dragon: '🐉', diamond: '💎' })[type] || '';
+    const map = { bomb: 'bomb', golden: 'crown', rainbow: 'sparkles', dragon: 'flame', diamond: 'gem' };
+    preview.innerHTML = map[type] ? icon(map[type], 'ic-sm') : '';
 }
 
 function disposeRecordLine() {
@@ -1841,11 +1875,11 @@ function createRecordLine() {
 
     const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'rgba(255, 215, 0, 0.95)'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.95)'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
     if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(6, 8, 244, 48, 24); ctx.fill(); ctx.stroke(); }
     else { ctx.fillRect(6, 8, 244, 48); ctx.strokeRect(6, 8, 244, 48); }
-    ctx.fillStyle = '#4A3200'; ctx.font = '900 24px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`👑 РЕКОРД: ${highScore}`, 128, 33);
+    ctx.fillStyle = '#1C1917'; ctx.font = '900 22px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`РЕКОРД: ${highScore}`, 128, 33);
 
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
     sprite.position.set(half + 1.8, 0.45, -half * 0.4); sprite.scale.set(4.4, 1.1, 1);
@@ -1879,13 +1913,13 @@ function createDuelLine() {
         new THREE.Vector3(-half, 0, -half), new THREE.Vector3(half, 0, -half),
         new THREE.Vector3(half, 0, half), new THREE.Vector3(-half, 0, half),
     ];
-    const lineMat = new THREE.LineBasicMaterial({ color: 0xFF4081, transparent: true, opacity: 0.95 });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xF43F5E, transparent: true, opacity: 0.95 });
     group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
 
     const canvas = document.createElement('canvas');
     canvas.width = 300; canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'rgba(255, 64, 129, 0.95)';
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.95)';
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 4;
     if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(6, 8, 288, 48, 24); ctx.fill(); ctx.stroke(); }
@@ -1894,7 +1928,7 @@ function createDuelLine() {
     ctx.font = '900 22px Rubik, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`⚔️ ${activeDuel.challenger}: ${activeDuel.targetScore}`, 150, 33);
+    ctx.fillText(`VS ${activeDuel.challenger}: ${activeDuel.targetScore}`, 150, 33);
 
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
     sprite.position.set(-half - 1.9, 0.45, half * 0.4);
@@ -1912,15 +1946,18 @@ function updateDuelHUD() {
         duelHudEl.style.display = 'none';
         return;
     }
-    duelHudEl.style.display = 'block';
+    duelHudEl.style.display = 'inline-flex';
     duelHudEl.classList.toggle('won', score > activeDuel.targetScore);
-    duelHudEl.textContent = formatDuelHUD(activeDuel, score);
+    const label = score > activeDuel.targetScore
+        ? `${activeDuel.challenger} повержен (${score} > ${activeDuel.targetScore})`
+        : `vs ${activeDuel.challenger}: ${score} / ${activeDuel.targetScore}`;
+    duelHudEl.innerHTML = `${icon('swords', 'ic-xs ic-danger')} ${label}`;
 }
 
 function showDuelInviteModal(duel) {
     if (!duel || !duelInviteScreen) return;
     pendingDuelInvite = duel;
-    if (duelInviteTitleEl) duelInviteTitleEl.textContent = `${duel.challenger} бросил вызов!`;
+    if (duelInviteTitleEl) duelInviteTitleEl.textContent = `${duel.challenger} бросил вызов`;
     if (duelInviteDescEl) duelInviteDescEl.textContent = `Побей результат ${duel.targetScore} очк. на том же раскладе блоков.`;
     if (duelInviteModeEl) duelInviteModeEl.textContent = duel.modeLabel;
     if (duelInviteTargetEl) duelInviteTargetEl.textContent = `${duel.targetScore} очк.`;
@@ -1960,11 +1997,11 @@ function buildMenuShowcase() {
     clearScene();
     resetDynamicLighting(sceneLights);
 
-    const bgColors = getBgColors();
-    targetBgColor.set(bgColors[0]);
-    scene.background.set(bgColors[0]);
+    const showcaseBg = '#11162B';
+    targetBgColor.set(showcaseBg);
+    scene.background.set(showcaseBg);
     if (scene.fog) {
-        scene.fog.color.set(bgColors[0]);
+        scene.fog.color.set(showcaseBg);
         scene.fog.near = 24;
         scene.fog.far = 64;
     }
@@ -2029,9 +2066,10 @@ function stopWindSystem() {
 }
 
 const popupTimers = new WeakMap();
-function showPopup(el, text, duration = 900) {
+function showPopup(el, text, duration = 900, iconName = null) {
     if (!el) return;
-    el.innerText = text;
+    if (iconName) el.innerHTML = `${renderIcon(iconName, 'ic-sm')} ${text}`;
+    else el.innerText = text;
     el.classList.remove('show-popup');
     const prev = popupTimers.get(el);
     if (prev) clearTimeout(prev);
@@ -2160,22 +2198,19 @@ function startGame(mode = gameMode) {
     if (scoreEl) scoreEl.innerText = '0';
     if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
     if (modeLabel) {
-        modeLabel.innerText = activeDuel
-            ? `⚔️ ДУЭЛЬ · ${activeDuel.modeLabel.toUpperCase()}`
-            : dailyChallengeActive
-                ? `📅 ${getDailyChallenge().name.toUpperCase()}`
-                : gameMode === MODE_ANTIGRAVITY
-                    ? '🪐 АНТИГРАВИТАЦИЯ'
-                    : (GAME_MODE_NAMES[gameMode] || 'КЛАССИКА');
+        if (activeDuel) modeLabel.innerHTML = `${icon('swords', 'ic-xs ic-danger')} ДУЭЛЬ · ${activeDuel.modeLabel.toUpperCase()}`;
+        else if (dailyChallengeActive) modeLabel.innerHTML = `${icon('calendar', 'ic-xs ic-gold')} ${getDailyChallenge().name.toUpperCase()}`;
+        else if (gameMode === MODE_ANTIGRAVITY) modeLabel.innerHTML = `${icon('orbit', 'ic-xs ic-accent')} АНТИГРАВИТАЦИЯ`;
+        else modeLabel.innerText = (GAME_MODE_NAMES[gameMode] || 'КЛАССИКА');
     }
     updateCoinUI(); updateComboIndicator(); updateActivePowerupsUI(); updateContractHUD(); updateDuelHUD(); cacheCoinPopupAnchor();
 
     const timeLimit = dailyModifiers.timeLimit || (gameMode === GAME_MODES.TIME ? CFG.DEFAULT_TIME_LIMIT + upg.extraTime : 0);
     if (timeLimit > 0 && timerEl) {
-        timeLeft = timeLimit; timerEl.style.display = 'block'; timerEl.innerText = `⏱ ${timeLeft}`;
+        timeLeft = timeLimit; timerEl.style.display = 'inline-flex'; timerEl.innerHTML = `${icon('clock', 'ic-xs')} ${timeLeft}`;
         timeAttackTimer = setInterval(() => {
             if (gameState !== GAME_STATES.PLAYING) return;
-            timeLeft--; timerEl.innerText = `⏱ ${timeLeft}`;
+            timeLeft--; timerEl.innerHTML = `${icon('clock', 'ic-xs')} ${timeLeft}`;
             if (timeLeft <= 0) { clearInterval(timeAttackTimer); timeAttackTimer = null; triggerGameOver(); }
         }, 1000);
     } else if (timerEl) timerEl.style.display = 'none';
@@ -2301,7 +2336,7 @@ function activateFury() {
     isFury = true; furyBlocksLeft = CFG.FURY_BLOCKS + (upg.furyExtraBlocks || 0);
     runFury++;
     document.body.classList.add('fury-active');
-    showPopup(comboText, '🔥 РЕЖИМ ЯРОСТИ! x2 ОЧКИ', 1400);
+    showPopup(comboText, 'РЕЖИМ ЯРОСТИ! x2 ОЧКИ', 1400, 'flame');
     playSound('fury'); triggerHaptic('heavy'); triggerHitStop(45);
     stats.totalFury = (stats.totalFury || 0) + 1; saveStats();
     updateQuest('fury', 1); updateMissionProgress(missions, 'fury', 1); checkAchievements();
@@ -2314,7 +2349,7 @@ function triggerMilestone(points) {
         document.body.style.background = bgColors[newBiome]; syncTelegramTheme(bgColors[newBiome]);
         if (newBiome >= 4 && !bgStarsGroup) createStars();
     }
-    showPopup(milestoneText, `🎉 ${points} ЭТАЖЕЙ!`, 1200);
+    showPopup(milestoneText, `${points} ЭТАЖЕЙ!`, 1200, 'sparkles');
     playSound('milestone'); spawnConfetti(22); triggerHaptic('success');
 }
 
@@ -2329,7 +2364,7 @@ function offerSecondChance() {
     secondChanceActive = true; gameState = GAME_STATES.PAUSED; document.body.classList.remove('in-game');
     if (timeAttackTimer) { clearInterval(timeAttackTimer); timeAttackTimer = null; }
     if (secondChanceSubEl) secondChanceSubEl.textContent = `Промах! Отличная башня (${score} очк.) — продолжить?`;
-    if (secondChanceBuyBtn) secondChanceBuyBtn.textContent = `💖 ПРОДОЛЖИТЬ (${getSecondChanceCost()} 🪙)`;
+    if (secondChanceBuyBtn) secondChanceBuyBtn.innerHTML = `${icon('heart', 'ic-sm')} ПРОДОЛЖИТЬ (${getSecondChanceCost()} ${icon('coin', 'ic-xs')})`;
     showModal(secondChanceOverlay);
     secondChanceEndTime = performance.now() + CFG.SECOND_CHANCE_DURATION;
     function tick(now) {
@@ -2356,11 +2391,11 @@ function acceptSecondChance() {
     if (gameMode === GAME_MODES.TIME && timeLeft > 0) {
         timeAttackTimer = setInterval(() => {
             if (gameState !== GAME_STATES.PLAYING) return;
-            timeLeft--; if (timerEl) timerEl.innerText = `⏱ ${timeLeft}`;
+            timeLeft--; if (timerEl) timerEl.innerHTML = `${icon('clock', 'ic-xs')} ${timeLeft}`;
             if (timeLeft <= 0) { clearInterval(timeAttackTimer); timeAttackTimer = null; triggerGameOver(); }
         }, 1000);
     }
-    playSound('quest'); triggerHaptic('success'); showPopup(bonusText, '💖 ВТОРОЙ ШАНС!', 1200); updateTelegramBackButton();
+    playSound('quest'); triggerHaptic('success'); showPopup(bonusText, 'ВТОРОЙ ШАНС!', 1200, 'heart'); updateTelegramBackButton();
 }
 
 function declineSecondChance() {
@@ -2373,7 +2408,7 @@ function declineSecondChance() {
 
 function showTowerHeightBanner(meters) {
     if (!towerHeightBanner) return;
-    if (towerHeightMetersEl) towerHeightMetersEl.textContent = `🏗️ Высота: ${meters} м`;
+    if (towerHeightMetersEl) towerHeightMetersEl.textContent = `Высота: ${meters} м`;
     if (towerHeightCompareEl) towerHeightCompareEl.textContent = getHeightComparison(meters);
     towerHeightBanner.classList.add('show');
 }
@@ -2425,7 +2460,7 @@ function openGameOverModal() {
     if (!pendingGameOverStats) return;
     const { scoreVal, coinsVal, xpVal, contractNote } = pendingGameOverStats;
     animateOdometer(finalScoreVal, scoreVal, { duration: 540, tickSound: true });
-    animateOdometer(gameCoinsEarnedEl, coinsVal, { prefix: '+', suffix: ` 🪙 за игру${contractNote}`, duration: 580 });
+    animateOdometer(gameCoinsEarnedEl, coinsVal, { prefix: '+', suffix: ` монет${contractNote}`, duration: 580 });
     animateOdometer(gameXPEarnedEl, xpVal, { prefix: '+', suffix: ' опыта', duration: 600 });
 }
 
@@ -2440,7 +2475,7 @@ function setupGambleUI(pot, contractNote) {
         gambleBoxEl.style.display = 'flex';
         gambleBtn.disabled = false;
         gambleBtn.classList.remove('rolling');
-        gambleBtn.textContent = `🎲 РИСКНУТЬ КУШЕМ (${pot} 🪙 → x2 или ÷2)`;
+        gambleBtn.innerHTML = `${icon('dice', 'ic-sm')} РИСКНУТЬ КУШЕМ (${pot} → x2 или ÷2)`;
         gambleResultEl.textContent = '';
         gambleResultEl.className = 'gamble-result';
     } else {
@@ -2453,7 +2488,7 @@ function handleGamble() {
     gambleUsed = true;
     gambleBtn.disabled = true;
     gambleBtn.classList.add('rolling');
-    gambleBtn.textContent = '🎲 БРОСАЕМ КОСТИ...';
+    gambleBtn.innerHTML = `${icon('dice', 'ic-sm')} БРОСАЕМ КОСТИ...`;
     if (gambleResultEl) {
         gambleResultEl.textContent = '';
         gambleResultEl.className = 'gamble-result';
@@ -2476,10 +2511,10 @@ function handleGamble() {
             scheduleCloudSave();
             updateCoinUI();
             updatePowerupReplayButton();
-            if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} 🪙 за игру${gambleContractNote}`;
-            gambleBtn.textContent = `🎉 УДВОЕНО! (+${bonus} 🪙)`;
+            if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} монет${gambleContractNote}`;
+            gambleBtn.innerHTML = `${icon('sparkles', 'ic-sm')} УДВОЕНО (+${bonus})`;
             if (gambleResultEl) {
-                gambleResultEl.textContent = `Куш удвоен! Всего за забег: +${sessionCoins} 🪙`;
+                gambleResultEl.textContent = `Куш удвоен! Всего за забег: +${sessionCoins} монет`;
                 gambleResultEl.className = 'gamble-result win';
             }
             playSound('victory');
@@ -2493,10 +2528,10 @@ function handleGamble() {
             scheduleCloudSave();
             updateCoinUI();
             updatePowerupReplayButton();
-            if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} 🪙 за игру${gambleContractNote}`;
-            gambleBtn.textContent = `😅 ПОЛОВИНА (-${lost} 🪙)`;
+            if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+${sessionCoins} монет${gambleContractNote}`;
+            gambleBtn.textContent = `ПОЛОВИНА (-${lost})`;
             if (gambleResultEl) {
-                gambleResultEl.textContent = `Не повезло! Осталось за забег: +${sessionCoins} 🪙`;
+                gambleResultEl.textContent = `Не повезло. Осталось за забег: +${sessionCoins} монет`;
                 gambleResultEl.className = 'gamble-result lose';
             }
             playSound('gameover');
@@ -2536,8 +2571,8 @@ function triggerGameOver() {
     let contractNote = '';
     if (activeContract) {
         contractNote = activeContract.completed
-            ? ` · 📜 Контракт +${activeContract.finalReward} 🪙`
-            : ` · 📜 Контракт не выполнен`;
+            ? ` · Контракт +${activeContract.finalReward}`
+            : ` · Контракт провален`;
         activeContract = null;
         updateContractHUD();
     }
@@ -2550,18 +2585,18 @@ function triggerGameOver() {
                 stats.duelsWon = (stats.duelsWon || 0) + 1;
                 addCoins(75, { raw: true });
                 duelResultBoxEl.className = 'duel-result-box win';
-                if (duelResultTitleEl) duelResultTitleEl.textContent = `🏆 ПОБЕДА В ДУЭЛИ! +75 🪙`;
+                if (duelResultTitleEl) duelResultTitleEl.textContent = 'ПОБЕДА В ДУЭЛИ! +75 монет';
                 if (duelResultSubEl) duelResultSubEl.textContent = `Ты обошёл ${activeDuel.challenger} (${score} vs ${activeDuel.targetScore})`;
             } else if (score === activeDuel.targetScore) {
                 addCoins(25, { raw: true });
                 duelResultBoxEl.className = 'duel-result-box draw';
-                if (duelResultTitleEl) duelResultTitleEl.textContent = `🤝 НИЧЬЯ! +25 🪙`;
+                if (duelResultTitleEl) duelResultTitleEl.textContent = 'НИЧЬЯ! +25 монет';
                 if (duelResultSubEl) duelResultSubEl.textContent = `Ровно ${score} очк., как у ${activeDuel.challenger}`;
             } else {
                 const diff = activeDuel.targetScore - score;
                 duelResultBoxEl.className = 'duel-result-box lose';
-                if (duelResultTitleEl) duelResultTitleEl.textContent = `⚔️ ${activeDuel.challenger} удержал победу`;
-                if (duelResultSubEl) duelResultSubEl.textContent = `Не хватило ${diff} очк. — жми «Заново» для реванша!`;
+                if (duelResultTitleEl) duelResultTitleEl.textContent = `${activeDuel.challenger} удержал победу`;
+                if (duelResultSubEl) duelResultSubEl.textContent = `Не хватило ${diff} очк. — жми «Заново» для реванша`;
             }
             saveStats();
             checkAchievements();
@@ -2579,10 +2614,10 @@ function triggerGameOver() {
         contractNote,
     };
     if (finalScoreVal) finalScoreVal.innerText = '0';
-    if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+0 🪙 за игру${contractNote}`;
+    if (gameCoinsEarnedEl) gameCoinsEarnedEl.innerText = `+0 монет${contractNote}`;
     if (gameXPEarnedEl) gameXPEarnedEl.innerText = '+0 опыта';
-    if (gameOverHeightEl) gameOverHeightEl.innerText = builtMeters > 0 ? `🏗️ Высота: ${builtMeters} м · ${getHeightComparison(builtMeters)}` : '';
-    const nrEl = $('new-record'); if (nrEl) nrEl.style.display = isNewRecord ? 'block' : 'none';
+    if (gameOverHeightEl) gameOverHeightEl.innerText = builtMeters > 0 ? `Высота: ${builtMeters} м · ${getHeightComparison(builtMeters)}` : '';
+    const nrEl = $('new-record'); if (nrEl) nrEl.style.display = isNewRecord ? 'inline-flex' : 'none';
     setupGambleUI(sessionCoins, contractNote);
 
     dailyChallengeActive = false; dailyModifiers = {};
@@ -2658,7 +2693,7 @@ function dropBlock() {
             const oldCombo = combo; combo++;
             if (combo > (stats.maxCombo || 0)) stats.maxCombo = combo;
             const upgrade = checkTierUpgrade(oldCombo, combo);
-            if (upgrade) { playSound(upgrade.sound); showPopup(comboText, `${upgrade.name}! x${upgrade.multiplier}`, 1100); }
+            if (upgrade) { playSound(upgrade.sound); showPopup(comboText, `${upgrade.name}! x${upgrade.multiplier}`, 1100, 'zap'); }
             if (combo >= 5) cameraZoomPulse = Math.min(0.055, 0.025 + (combo - 5) * 0.004);
         }
         if (combo > 0 && combo % 5 === 0 && (sizeX < currentBaseSize - 0.05 || sizeZ < currentBaseSize - 0.05)) {
@@ -2666,7 +2701,7 @@ function dropBlock() {
             disposeMesh(currentBlock, scene);
             const grown = makeBlock(nw, BLOCK_HEIGHT, nd, prevColor, bType);
             grown.position.copy(pos); Object.assign(grown.userData, { w: nw, d: nd, color: prevColor, blockType: bType, squash: 0 });
-            scene.add(grown); currentBlock = grown; showPopup(bonusText, '✨ ШИРИНА +', 900);
+            scene.add(grown); currentBlock = grown; showPopup(bonusText, 'ШИРИНА +', 900, 'sparkles');
             updateQuest('width_grow', 1);
             updateMissionProgress(missions, 'width_grow', 1);
         }
@@ -2679,7 +2714,7 @@ function dropBlock() {
         else if (bType === BLOCK_TYPES.DIAMOND) { basePoints = 5; addCoins(8); playSound('secret'); stats.totalSecret = (stats.totalSecret || 0) + 1; updateQuest('secret', 1); updateMissionProgress(missions, 'secret', 1); }
         else addCoins(2);
 
-        if (gameMode === GAME_MODES.TIME && timerEl) { timeLeft += 2; timerEl.innerText = `⏱ ${timeLeft}`; }
+        if (gameMode === GAME_MODES.TIME && timerEl) { timeLeft += 2; timerEl.innerHTML = `${icon('clock', 'ic-xs')} ${timeLeft}`; }
         if (gameMode === GAME_MODES.STORM) { windStrength = Math.max(0.01, windStrength * 0.72); updateWindUI(); }
 
         blocks.push(currentBlock);
@@ -2714,11 +2749,11 @@ function dropBlock() {
             if ((upg.bombDefuseChance || 0) > 0 && Math.random() < upg.bombDefuseChance) {
                 stats.bombsDefused = (stats.bombsDefused || 0) + 1;
                 playSound('quest'); triggerHaptic('medium');
-                showPopup(bonusText, '💣 ОБЕЗВРЕЖЕНО! +2 🪙', 1000);
+                showPopup(bonusText, 'ОБЕЗВРЕЖЕНО! +2', 1000, 'shield');
                 addCoins(2);
             } else {
                 basePoints = -1; playSound('bomb'); spawnBombParticles(); triggerHaptic('error'); triggerHitStop(50);
-                showPopup(bonusText, '💥 ВЗРЫВ! -1', 900);
+                showPopup(bonusText, 'ВЗРЫВ! -1', 900, 'bomb');
             }
         } else {
             playSound('drop'); triggerHaptic('light'); shakeIntensity = Math.max(shakeIntensity, 0.14); addCoins(1);
@@ -2756,7 +2791,6 @@ function dropBlock() {
     score = Math.max(0, prevScore + (Number.isFinite(pointsGain) ? pointsGain : 0));
     if (scoreEl) { scoreEl.innerText = score; scoreEl.classList.remove('score-pop'); requestAnimationFrame(() => scoreEl.classList.add('score-pop')); }
 
-    // Прогресс квестов и миссий по очкам и режимам
     updateQuest('score_run', score, true);
     if (!Object.values(activePowerups).some(Boolean)) {
         updateQuest('clean_score', score, true);
@@ -2767,19 +2801,17 @@ function dropBlock() {
     else if (gameMode === GAME_MODES.MIRROR) { updateQuest('mirror_score', score, true); updateMissionProgress(missions, 'mirror_score', score, true); }
     else if (gameMode === MODE_ANTIGRAVITY) { updateMissionProgress(missions, 'antigrav_score', score, true); }
 
-    // Режим «Антигравитация»: плавный разворот камеры на 90° каждые 15 этажей
     const floors = blocks.length - 1;
     if (gameMode === MODE_ANTIGRAVITY && floors > 0 && floors % 15 === 0) {
         targetCameraAngle += Math.PI / 2;
         runRotations++;
-        showPopup(bonusText, '🪐 ПОВОРОТ КАМЕРЫ 90°!', 1200);
+        showPopup(bonusText, 'ПОВОРОТ КАМЕРЫ 90°', 1200, 'orbit');
         playSound('gust');
         triggerHaptic('medium');
         updateQuest('antigrav_rot', 1);
         updateMissionProgress(missions, 'antigrav_rot', 1);
     }
 
-    // Проверка активного контракта
     if (activeContract) {
         const cRes = updateContractTracker(activeContract, {
             score,
@@ -2795,7 +2827,7 @@ function dropBlock() {
             stats.contractsWon = (stats.contractsWon || 0) + 1;
             saveStats();
             playSound('victory'); triggerHaptic('success');
-            showPopup(milestoneText, `📜 КОНТРАКТ! +${cRes.reward} 🪙`, 1700);
+            showPopup(milestoneText, `КОНТРАКТ +${cRes.reward}`, 1700, 'scroll');
             updateQuest('contract_win', 1);
             updateMissionProgress(missions, 'contract_win', 1);
             checkAchievements();
@@ -2805,8 +2837,8 @@ function dropBlock() {
 
     if (!recordLinePassed && recordLineGroup && (score > highScore || floors > bestHeight)) {
         recordLinePassed = true;
-        if (recordLineGroup.userData?.ringMat) { recordLineGroup.userData.ringMat.color.setHex(0x00E676); recordLineGroup.userData.ringMat.opacity = 0.45; }
-        playSound('record_break'); spawnConfetti(28, recordLineGroup.position); showPopup(milestoneText, '👑 РЕКОРД ПОБИТ!', 1500); triggerHaptic('success'); triggerHitStop(45);
+        if (recordLineGroup.userData?.ringMat) { recordLineGroup.userData.ringMat.color.setHex(0x10B981); recordLineGroup.userData.ringMat.opacity = 0.45; }
+        playSound('record_break'); spawnConfetti(28, recordLineGroup.position); showPopup(milestoneText, 'РЕКОРД ПОБИТ!', 1500, 'crown'); triggerHaptic('success'); triggerHitStop(45);
     }
 
     if (activeDuel) {
@@ -2814,12 +2846,12 @@ function dropBlock() {
         if (!duelLinePassed && score > activeDuel.targetScore) {
             duelLinePassed = true;
             if (duelLineGroup?.userData?.ringMat) {
-                duelLineGroup.userData.ringMat.color.setHex(0x00E676);
+                duelLineGroup.userData.ringMat.color.setHex(0x10B981);
                 duelLineGroup.userData.ringMat.opacity = 0.5;
             }
             playSound('record_break');
             spawnConfetti(28, duelLineGroup ? duelLineGroup.position : null);
-            showPopup(milestoneText, `⚔️ ${activeDuel.challenger} ПОВЕРЖЕН!`, 1600);
+            showPopup(milestoneText, `${activeDuel.challenger} ПОВЕРЖЕН!`, 1600, 'swords');
             triggerHaptic('success');
             triggerHitStop(45);
         }
@@ -2865,8 +2897,8 @@ function goToMenu() {
         if (bgStarsGroup.material) bgStarsGroup.material.dispose();
         bgStarsGroup = null;
     }
-    const menuBg = getBgColors()[0];
-    document.body.style.background = menuBg; syncTelegramTheme(menuBg);
+    document.body.style.background = DARK_THEME_HEX;
+    syncTelegramTheme(DARK_THEME_HEX);
     startScreen.style.display = 'flex';
     buildMenuShowcase();
     updateCoinUI(); updateLevelUI(); updateChestUI(); updateWheelUI(); updateMissionsBadge(); renderDailyChallenge(); renderProfileStats();
@@ -3084,8 +3116,8 @@ function shareChallenge() {
         : TELEGRAM_APP_URL;
 
     const text = score > 0
-        ? `⚔️ Бросаю вызов в «Башне хайпа»! Я набрал ${score} очк. (${builtMeters} м). Пройди ровно тот же расклад и побей мой счёт!`
-        : `Построй самую высокую 3D-башню в «Башне хайпа»! 🏗️`;
+        ? `Бросаю вызов в «Башне хайпа»! Мой результат: ${score} очк. (${builtMeters} м). Пройди ровно тот же расклад блоков и побей мой счёт!`
+        : `Построй самую высокую 3D-башню в «Башне хайпа»!`;
 
     const shareLink = `https://t.me/share/url?url=${encodeURIComponent(duelUrl)}&text=${encodeURIComponent(text)}`;
     try {
@@ -3100,7 +3132,7 @@ let lastGeneratedGiftUrl = '';
 
 function setupAdminVisibility() {
     if (!adminPanelBtn) return;
-    adminPanelBtn.style.display = isAdmin(tg) ? 'block' : 'none';
+    adminPanelBtn.style.display = isAdmin(tg) ? 'inline-flex' : 'none';
 }
 
 function openAdminPanel() {
@@ -3140,18 +3172,18 @@ function processIncomingGift() {
     if (!gift) return;
 
     if (gift.error) {
-        showPopup(bonusText, '❌ Недействительная подарочная ссылка', 2400);
+        showPopup(bonusText, 'Недействительная подарочная ссылка', 2400);
         return;
     }
 
     const myId = getTelegramUserId(tg);
     if (!myId || gift.tgId !== myId) {
-        showPopup(bonusText, '🔒 Этот подарок предназначен другому игроку', 2600);
+        showPopup(bonusText, 'Этот подарок предназначен другому игроку', 2600, 'lock');
         return;
     }
 
     if (isGiftAlreadyClaimed(gift.nonce)) {
-        showPopup(bonusText, 'ℹ️ Этот подарок уже был получен', 2200);
+        showPopup(bonusText, 'Этот подарок уже был получен', 2200, 'check');
         return;
     }
 
@@ -3160,7 +3192,7 @@ function processIncomingGift() {
     if (gift.coins > 0) {
         coins += gift.coins;
         safeSetItem(STORAGE_KEYS.COINS, coins);
-        rewardParts.push(`+${gift.coins} 🪙`);
+        rewardParts.push(`+${gift.coins} монет`);
     }
 
     if (gift.levelMode === 'set' && gift.levelVal > 0) {
@@ -3181,7 +3213,7 @@ function processIncomingGift() {
     checkAchievements();
     flushCloudSave();
 
-    showPopup(milestoneText, `🎁 ПОДАРОК! ${rewardParts.join(' · ')}`, 3600);
+    showPopup(milestoneText, `ПОДАРОК! ${rewardParts.join(' · ')}`, 3600, 'gift');
     playSound('victory');
     triggerHaptic('success');
 }
@@ -3268,16 +3300,16 @@ function bindEvents() {
         if (!lastGeneratedGiftUrl) return;
         try {
             await navigator.clipboard.writeText(lastGeneratedGiftUrl);
-            showPopup(bonusText, '📋 Ссылка скопирована!', 1400);
+            showPopup(bonusText, 'Ссылка скопирована', 1400, 'copy');
             triggerHaptic('success');
         } catch (e) {
             if (adminLinkOutput) { adminLinkOutput.select(); document.execCommand('copy'); }
-            showPopup(bonusText, '📋 Ссылка выделена', 1400);
+            showPopup(bonusText, 'Ссылка выделена', 1400, 'copy');
         }
     });
     safeClick($('admin-share-btn'), () => {
         if (!lastGeneratedGiftUrl) return;
-        const text = '🎁 Тебе персональный подарок в «Башне хайпа»! Открой ссылку, чтобы забрать награду:';
+        const text = 'Тебе персональный подарок в «Башне хайпа»! Открой ссылку, чтобы забрать награду:';
         const shareLink = `https://t.me/share/url?url=${encodeURIComponent(lastGeneratedGiftUrl)}&text=${encodeURIComponent(text)}`;
         if (tg?.openTelegramLink) tg.openTelegramLink(shareLink);
         else window.open(shareLink, '_blank');
@@ -3285,20 +3317,21 @@ function bindEvents() {
 }
 
 function init() {
+    hydrateIcons();
     initThree(); loadUpgrades(); bindEvents(); initSeason(); loadQuests(); initMissions(); initEvents();
     checkDailyStreak(); renderDailyChallenge();
     updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); setupAdminVisibility(); renderProfileStats();
-    normalizeFontSizes(); syncTelegramTheme(getBgColors()[0]);
+    normalizeFontSizes(); syncTelegramTheme(DARK_THEME_HEX);
     buildMenuShowcase();
     if (splashScreen) { requestAnimationFrame(() => { splashScreen.classList.add('splash-hidden'); setTimeout(() => splashScreen.remove(), 450); }); }
     if (dailyRewardPending) setTimeout(showDailyReward, 450);
 
     if (wipeResult.wiped) {
         const msg = wipeResult.gotSkin
-            ? '🔥 ОБНОВЛЕНИЕ! +500 🪙 и 👑 «Первый вайп»!'
-            : '🔥 ОБНОВЛЕНИЕ! Компенсация +500 🪙!';
+            ? 'ОБНОВЛЕНИЕ! +500 монет и облик «Первый вайп»'
+            : 'ОБНОВЛЕНИЕ! Компенсация +500 монет';
         setTimeout(() => {
-            showPopup(milestoneText, msg, 3500);
+            showPopup(milestoneText, msg, 3500, 'crown');
             playSound('victory');
             triggerHaptic('success');
         }, 700);
