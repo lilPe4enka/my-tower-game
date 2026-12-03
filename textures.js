@@ -20,7 +20,9 @@ const ANIMATED_MATERIALS = [];
 // Узоры, у которых есть живая анимация текстуры или пульсация свечения
 const ANIMATED_PATTERNS = new Set([
     'gem', 'magma', 'circuit', 'stars', 'holo',
-    'royal', 'phoenix', 'chrono', 'astral', 'first_wipe'
+    'synth', 'bio', 'sakura', 'runes', 'plasma',
+    'royal', 'phoenix', 'chrono', 'astral', 'first_wipe',
+    'celestial', 'eclipse'
 ]);
 
 export function getParticleMaterial(color) {
@@ -290,6 +292,98 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
                 ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
             });
         }
+                // === НОВЫЕ РЕДКИЕ ===
+        else if (pattern === 'bamboo') {
+            ctx.strokeStyle = 'rgba(20, 60, 35, 0.38)'; ctx.lineWidth = 5;
+            [32, 64, 96].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke(); });
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(0, 44); ctx.lineTo(128, 44); ctx.moveTo(0, 92); ctx.lineTo(128, 92); ctx.stroke();
+        } else if (pattern === 'hex') {
+            ctx.strokeStyle = 'rgba(255, 245, 200, 0.55)'; ctx.lineWidth = 3;
+            const drawHex = (cx, cy, r) => {
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = (Math.PI / 3) * i;
+                    const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.closePath(); ctx.stroke();
+            };
+            [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]].forEach(([x, y]) => drawHex(x, y, 22));
+        } else if (pattern === 'blueprint') {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 1.5;
+            for (let i = 16; i < 128; i += 16) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(18, 18, 92, 92);
+            ctx.beginPath(); ctx.moveTo(18, 18); ctx.lineTo(110, 110); ctx.stroke();
+        }
+        // === НОВЫЕ ЭПИЧЕСКИЕ ===
+        else if (pattern === 'synth') {
+            const sg = ctx.createLinearGradient(0, 0, 0, 128);
+            sg.addColorStop(0, 'rgba(255, 0, 127, 0.45)'); sg.addColorStop(0.5, 'rgba(58, 12, 163, 0.5)'); sg.addColorStop(1, 'rgba(0, 240, 255, 0.45)');
+            ctx.fillStyle = sg; ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = '#00F0FF'; ctx.lineWidth = 2.5;
+            for (let y = 24; y < 128; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke(); }
+            ctx.fillStyle = '#FFD166';
+            ctx.beginPath(); ctx.arc(64, 54, 24, Math.PI, 0); ctx.fill();
+        } else if (pattern === 'bio') {
+            ctx.fillStyle = 'rgba(10, 20, 15, 0.62)'; ctx.fillRect(8, 8, 112, 112);
+            ctx.strokeStyle = '#39FF14'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(64, 64, 30, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(64, 18); ctx.lineTo(64, 110); ctx.moveTo(18, 64); ctx.lineTo(110, 64); ctx.stroke();
+            ctx.fillStyle = '#39FF14'; ctx.beginPath(); ctx.arc(64, 64, 10, 0, Math.PI * 2); ctx.fill();
+        } else if (pattern === 'sakura') {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+            [[28, 30], [92, 42], [52, 84], [102, 98], [26, 104]].forEach(([x, y]) => {
+                ctx.beginPath(); ctx.ellipse(x, y, 10, 5, Math.PI / 4, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.strokeStyle = '#FFD700'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, 110); ctx.quadraticCurveTo(64, 70, 128, 18); ctx.stroke();
+        } else if (pattern === 'runes') {
+            ctx.fillStyle = 'rgba(12, 8, 28, 0.58)'; ctx.fillRect(6, 6, 116, 116);
+            ctx.strokeStyle = '#C996CC'; ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(64, 20); ctx.lineTo(64, 108);
+            ctx.moveTo(42, 42); ctx.lineTo(64, 20); ctx.lineTo(86, 42);
+            ctx.moveTo(42, 86); ctx.lineTo(64, 64); ctx.lineTo(86, 86);
+            ctx.stroke();
+        } else if (pattern === 'plasma') {
+            const pg = ctx.createRadialGradient(64, 64, 6, 64, 64, 64);
+            pg.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+            pg.addColorStop(0.45, 'rgba(0, 245, 212, 0.55)');
+            pg.addColorStop(1, 'rgba(155, 93, 229, 0.25)');
+            ctx.fillStyle = pg; ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(12, 64); ctx.bezierCurveTo(42, 16, 86, 112, 116, 64); ctx.stroke();
+        }
+        // === НОВЫЕ ЛЕГЕНДАРНЫЕ ===
+        else if (pattern === 'celestial') {
+            const cg = ctx.createLinearGradient(0, 0, 128, 128);
+            cg.addColorStop(0, 'rgba(255, 248, 220, 0.55)');
+            cg.addColorStop(0.5, 'rgba(255, 215, 0, 0.35)');
+            cg.addColorStop(1, 'rgba(0, 229, 255, 0.45)');
+            ctx.fillStyle = cg; ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = '#FFD700'; ctx.lineWidth = 4; ctx.strokeRect(10, 10, 108, 108);
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const a = (Math.PI / 4) * i;
+                ctx.moveTo(64, 64); ctx.lineTo(64 + Math.cos(a) * 38, 64 + Math.sin(a) * 38);
+            }
+            ctx.stroke();
+            ctx.fillStyle = '#00E5FF'; ctx.beginPath(); ctx.arc(64, 64, 14, 0, Math.PI * 2); ctx.fill();
+        } else if (pattern === 'eclipse') {
+            ctx.fillStyle = 'rgba(10, 6, 18, 0.78)'; ctx.fillRect(0, 0, 128, 128);
+            const eg = ctx.createRadialGradient(64, 64, 20, 64, 64, 58);
+            eg.addColorStop(0, 'rgba(255, 140, 0, 0.95)');
+            eg.addColorStop(0.4, 'rgba(157, 78, 221, 0.55)');
+            eg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = eg; ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = '#0B090A'; ctx.beginPath(); ctx.arc(64, 64, 24, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#FF9E00'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(64, 64, 26, 0, Math.PI * 2); ctx.stroke();
+        }
 
         if (pattern !== 'none') {
             ctx.strokeStyle = 'rgba(255,255,255,0.24)';
@@ -309,17 +403,17 @@ export function createBlockTexture(colorHex, type = BLOCK_TYPES.NORMAL, skin = '
 }
 
 function getMaterialFinish(type, pattern) {
-    if (type === BLOCK_TYPES.GOLDEN || pattern === 'royal' || pattern === 'first_wipe') {
-        return { roughness: 0.24, metalness: 0.55 };
+    if (type === BLOCK_TYPES.GOLDEN || pattern === 'royal' || pattern === 'first_wipe' || pattern === 'celestial') {
+        return { roughness: 0.22, metalness: 0.58 };
     }
-    if (type === BLOCK_TYPES.DIAMOND || pattern === 'gem' || pattern === 'frost' || pattern === 'chrono') {
-        return { roughness: 0.16, metalness: 0.25 };
+    if (type === BLOCK_TYPES.DIAMOND || pattern === 'gem' || pattern === 'frost' || pattern === 'chrono' || pattern === 'sakura') {
+        return { roughness: 0.16, metalness: 0.28 };
     }
-    if (type === BLOCK_TYPES.BOMB) {
-        return { roughness: 0.48, metalness: 0.35 };
+    if (type === BLOCK_TYPES.BOMB || pattern === 'eclipse' || pattern === 'runes') {
+        return { roughness: 0.36, metalness: 0.45 };
     }
-    if (pattern === 'holo' || pattern === 'circuit' || pattern === 'astral') {
-        return { roughness: 0.22, metalness: 0.42 };
+    if (pattern === 'holo' || pattern === 'circuit' || pattern === 'astral' || pattern === 'synth' || pattern === 'plasma' || pattern === 'bio') {
+        return { roughness: 0.22, metalness: 0.45 };
     }
     if (pattern === 'none') {
         return { roughness: 0.62, metalness: 0.06 };
@@ -328,11 +422,11 @@ function getMaterialFinish(type, pattern) {
 }
 
 function getAnimationMode(type, pattern) {
-    if (type === BLOCK_TYPES.RAINBOW || pattern === 'holo') return 'scroll_diag';
-    if (pattern === 'stars' || pattern === 'astral' || pattern === 'circuit') return 'scroll_slow';
-    if (pattern === 'first_wipe') return 'first_wipe';
-    if (pattern === 'magma' || pattern === 'phoenix' || type === BLOCK_TYPES.DRAGON) return 'pulse_strong';
-    if (pattern === 'royal' || pattern === 'chrono' || pattern === 'gem' || type === BLOCK_TYPES.GOLDEN || type === BLOCK_TYPES.DIAMOND) return 'pulse_soft';
+    if (type === BLOCK_TYPES.RAINBOW || pattern === 'holo' || pattern === 'plasma' || pattern === 'synth') return 'scroll_diag';
+    if (pattern === 'stars' || pattern === 'astral' || pattern === 'circuit' || pattern === 'sakura') return 'scroll_slow';
+    if (pattern === 'first_wipe' || pattern === 'celestial') return 'first_wipe';
+    if (pattern === 'magma' || pattern === 'phoenix' || pattern === 'eclipse' || pattern === 'bio' || type === BLOCK_TYPES.DRAGON) return 'pulse_strong';
+    if (pattern === 'royal' || pattern === 'chrono' || pattern === 'gem' || pattern === 'runes' || type === BLOCK_TYPES.GOLDEN || type === BLOCK_TYPES.DIAMOND) return 'pulse_soft';
     return null;
 }
 
