@@ -40,6 +40,7 @@ const SYNCED_KEYS = [
     'towerPrestigeBonus',
     'towerLastWheelSpinDate',
     'towerEquippedTitle',
+    'towerClaimedGifts',
 ];
 
 let saveTimer = null;
