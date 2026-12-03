@@ -2639,3 +2639,29 @@ body.in-game #hud {
     box-shadow: 0 0 24px rgba(244, 63, 94, 0.75);
     transform: scale(1.04);
 }
+/* 3D-примерочная в магазине */
+.shop-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background: rgba(124, 58, 237, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.5);
+    font-size: 12px;
+    font-weight: 800;
+    color: #EDE9FE;
+}
+.shop-preview-reset {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+}
+.skin-item.previewing {
+    border-color: #38BDF8;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+}
