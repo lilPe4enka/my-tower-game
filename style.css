@@ -2106,3 +2106,17 @@ canvas.wheel-canvas {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
 }
+.mini-modes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+}
+
+.mini-mode-btn {
+    width: 100%;
+}
+
+.mini-mode-btn[data-mode="antigravity"] {
+    grid-column: 1 / -1;
+}
