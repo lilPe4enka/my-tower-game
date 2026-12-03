@@ -58,7 +58,7 @@ export const SKINS = {
         modifiers: { coinMult: 1.03 },
     },
 
-    // ================= РЕДКИЕ (от 1500 🪙) =================
+    // ================= РЕДКИЕ (от 1500) =================
     dots: {
         name: 'Горошек',
         rarity: 'rare',
@@ -133,7 +133,7 @@ export const SKINS = {
         modifiers: { xpMult: 1.08, speedMult: 0.95 },
     },
 
-    // ================= ЭПИЧЕСКИЕ (от 8000 🪙) =================
+    // ================= ЭПИЧЕСКИЕ (от 8000) =================
     emerald: {
         name: 'Изумруд',
         rarity: 'epic',
@@ -310,47 +310,47 @@ export const SKINS = {
 };
 
 export const SEASONS = [
-    { name: 'Зима',  icon: '❄️', months: [12, 1, 2],  coinMult: 1.1, xpMult: 1.15 },
-    { name: 'Весна', icon: '🌸', months: [3, 4, 5],   coinMult: 1.15, xpMult: 1.1 },
-    { name: 'Лето',  icon: '☀️', months: [6, 7, 8],   coinMult: 1.2, xpMult: 1.1 },
-    { name: 'Осень', icon: '🍂', months: [9, 10, 11], coinMult: 1.1, xpMult: 1.2 },
+    { name: 'Зима',  icon: 'snowflake', months: [12, 1, 2],  coinMult: 1.1, xpMult: 1.15 },
+    { name: 'Весна', icon: 'flower',    months: [3, 4, 5],   coinMult: 1.15, xpMult: 1.1 },
+    { name: 'Лето',  icon: 'sun',       months: [6, 7, 8],   coinMult: 1.2, xpMult: 1.1 },
+    { name: 'Осень', icon: 'leaf',      months: [9, 10, 11], coinMult: 1.1, xpMult: 1.2 },
 ];
 
 export const DAILY_CHALLENGES = [
     {
         name: 'Золотая лихорадка',
         desc: 'x2 монет за забег, но скорость выше на 20%',
-        icon: '🪙',
+        icon: 'coin',
         modifiers: { coinMult: 2, speedMult: 1.2 },
     },
     {
         name: 'Турбо-стройка',
         desc: 'Ускорение x1.5, зато x2 опыта и +50% очков',
-        icon: '⚡',
+        icon: 'zap',
         modifiers: { accelMult: 1.5, xpMult: 2, scoreMult: 1.5 },
     },
     {
         name: 'Узкая башня',
         desc: 'Стартовый блок уже, но x2 монет и x1.5 очков',
-        icon: '🗼',
+        icon: 'tower',
         modifiers: { baseSize: 3.1, coinMult: 2, scoreMult: 1.5 },
     },
     {
         name: 'Спринт 45 секунд',
         desc: 'Успей набрать максимум за 45 сек (x2 опыта)',
-        icon: '⏱',
+        icon: 'clock',
         modifiers: { timeLimit: 45, xpMult: 2, coinMult: 1.5 },
     },
     {
         name: 'Сапёрский день',
         desc: 'Без бомб и x1.5 монет, но нет режима Ярости',
-        icon: '🛡️',
+        icon: 'shield',
         modifiers: { noBombs: true, noFury: true, coinMult: 1.5 },
     },
     {
         name: 'Ювелирный расчёт',
         desc: 'Строгая зона идеала, но x2.5 очков и x2 монет',
-        icon: '💎',
+        icon: 'gem',
         modifiers: { tightThreshold: 0.11, scoreMult: 2.5, coinMult: 2 },
     },
 ];
@@ -359,25 +359,25 @@ export const POWERUP_DEFS = {
     foundation: {
         name: 'Фундамент',
         desc: '+35% к стартовой ширине башни',
-        icon: '🏛️',
+        icon: 'building',
         price: 60,
     },
     focus: {
         name: 'Фокус',
         desc: 'Расширяет зону идеального попадания',
-        icon: '🎯',
+        icon: 'target',
         price: 80,
     },
     multiplier: {
         name: 'x2 Монеты',
         desc: 'Удваивает все монеты за забег',
-        icon: '💰',
+        icon: 'coin',
         price: 100,
     },
     luck: {
         name: 'Удача',
         desc: 'x2 редких и золотых блоков, без бомб',
-        icon: '🍀',
+        icon: 'clover',
         price: 90,
     },
 };
@@ -407,12 +407,12 @@ export const QUESTS_POOL = [
 ];
 
 export function getHeightComparison(meters) {
-    if (meters < 10) return 'Как коттедж 🏡';
-    if (meters < 20) return 'Как 5-этажка 🏢';
-    if (meters < 35) return 'Как Статуя Свободы 🗽';
-    if (meters < 55) return 'Как Пизанская башня 🗼';
-    if (meters < 80) return 'Как Биг-Бен 🕰️';
-    if (meters < 110) return 'Как небоскрёб 🌆';
-    if (meters < 160) return 'Как Эйфелева башня 🇫🇷';
-    return 'Выше облаков и космоса! 🚀';
+    if (meters < 10) return 'Как коттедж';
+    if (meters < 20) return 'Как 5-этажка';
+    if (meters < 35) return 'Как Статуя Свободы';
+    if (meters < 55) return 'Как Пизанская башня';
+    if (meters < 80) return 'Как Биг-Бен';
+    if (meters < 110) return 'Как небоскрёб';
+    if (meters < 160) return 'Как Эйфелева башня';
+    return 'Выше облаков и космоса';
 }
