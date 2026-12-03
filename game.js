@@ -12,10 +12,11 @@ import { saveLastFocus, restoreLastFocus, trapFocus, releaseFocusTrap, setupEsca
 import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventReward, getEventStats, formatEventDate, isEventsSystemActive } from './seasonal-events.js?v=18';
 import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=18';
 import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=18';
-import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=33';
 import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=18';
 import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=24';
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
+import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=34';
+import { getTelegramUserId, isAdmin, buildGiftLink, getIncomingGift, isGiftAlreadyClaimed, markGiftClaimed } from './gifts.js?v=34';
 
 // Вынесенные модули
 import { BASE_COLORS, SKINS, SKIN_RARITIES, PALETTES, BACKGROUNDS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=26';
@@ -459,6 +460,9 @@ const prestigeSectionEl = $('prestige-section'), prestigeCountBadgeEl = $('prest
 const prestigeCoinsPreviewEl = $('prestige-coins-preview'), prestigeChestsPreviewEl = $('prestige-chests-preview'), prestigeBonusPreviewEl = $('prestige-bonus-preview'), prestigeConfirmBtn = $('prestige-confirm-btn'), prestigeCancelBtn = $('prestige-cancel-btn'), prestigeChestIconEl = $('prestige-chest-icon'), prestigeRewardTextEl = $('prestige-reward-text'), openPrestigeChestBtn = $('open-prestige-chest-btn'), closePrestigeChestBtn = $('close-prestige-chest');
 const eventBannerEl = $('event-banner'), eventIconEl = $('event-icon'), eventLabelEl = $('event-label'), eventNameEl = $('event-name'), eventDescEl = $('event-desc'), eventBadgeEl = $('event-badge'), eventProgressFillEl = $('event-progress-fill'), eventProgressTextEl = $('event-progress-text');
 const eventModalIconEl = $('event-modal-icon'), eventTitleEl = $('event-title'), eventModalDescEl = $('event-modal-desc'), eventModalDatesEl = $('event-modal-dates'), eventRewardsTimelineEl = $('event-rewards-timeline');
+const adminPanelBtn = $('admin-panel-btn'), adminScreen = $('admin-screen'), adminMyIdEl = $('admin-my-id');
+const adminTgIdInput = $('admin-tg-id'), adminCoinsInput = $('admin-coins'), adminLevelModeSelect = $('admin-level-mode'), adminLevelValInput = $('admin-level-val');
+const adminErrorEl = $('admin-error'), adminResultBox = $('admin-result-box'), adminLinkOutput = $('admin-link-output');
 
 if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
 
@@ -3097,6 +3101,98 @@ function shareChallenge() {
     } catch (e) {}
 }
 
+// ============ ПОДАРОЧНЫЕ ССЫЛКИ И АДМИН-ПАНЕЛЬ ============
+let lastGeneratedGiftUrl = '';
+
+function setupAdminVisibility() {
+    if (!adminPanelBtn) return;
+    adminPanelBtn.style.display = isAdmin(tg) ? 'block' : 'none';
+}
+
+function openAdminPanel() {
+    if (!isAdmin(tg) || !adminScreen) return;
+    const myId = getTelegramUserId(tg);
+    if (adminMyIdEl) adminMyIdEl.textContent = `Твой Telegram ID: ${myId}`;
+    if (adminErrorEl) adminErrorEl.textContent = '';
+    if (adminResultBox) adminResultBox.style.display = 'none';
+    hideModal(settingsScreen, { restoreMenu: false });
+    showModal(adminScreen);
+}
+
+function handleAdminGenerateLink() {
+    if (!isAdmin(tg)) return;
+    if (adminErrorEl) adminErrorEl.textContent = '';
+    try {
+        const url = buildGiftLink(TELEGRAM_APP_URL, {
+            tgId: adminTgIdInput?.value,
+            coins: adminCoinsInput?.value,
+            levelMode: adminLevelModeSelect?.value || 'none',
+            levelVal: adminLevelValInput?.value,
+        });
+        lastGeneratedGiftUrl = url;
+        if (adminLinkOutput) adminLinkOutput.value = url;
+        if (adminResultBox) adminResultBox.style.display = 'flex';
+        playSound('quest');
+        triggerHaptic('success');
+    } catch (err) {
+        if (adminErrorEl) adminErrorEl.textContent = err.message || 'Ошибка генерации';
+        if (adminResultBox) adminResultBox.style.display = 'none';
+        triggerHaptic('error');
+    }
+}
+
+function processIncomingGift() {
+    const gift = getIncomingGift(tg);
+    if (!gift) return;
+
+    if (gift.error) {
+        showPopup(bonusText, '❌ Недействительная подарочная ссылка', 2400);
+        return;
+    }
+
+    const myId = getTelegramUserId(tg);
+    if (!myId || gift.tgId !== myId) {
+        showPopup(bonusText, '🔒 Этот подарок предназначен другому игроку', 2600);
+        return;
+    }
+
+    if (isGiftAlreadyClaimed(gift.nonce)) {
+        showPopup(bonusText, 'ℹ️ Этот подарок уже был получен', 2200);
+        return;
+    }
+
+    const rewardParts = [];
+
+    if (gift.coins > 0) {
+        coins += gift.coins;
+        safeSetItem(STORAGE_KEYS.COINS, coins);
+        rewardParts.push(`+${gift.coins} 🪙`);
+    }
+
+    if (gift.levelMode === 'set' && gift.levelVal > 0) {
+        level = Math.min(LIMITS.MAX_LEVEL, gift.levelVal);
+        xpTotal = 0;
+        saveLevelProgress();
+        rewardParts.push(`Уровень ${level}`);
+    } else if (gift.levelMode === 'add' && gift.levelVal > 0) {
+        level = Math.min(LIMITS.MAX_LEVEL, level + gift.levelVal);
+        saveLevelProgress();
+        rewardParts.push(`+${gift.levelVal} ур.`);
+    }
+
+    markGiftClaimed(gift.nonce);
+    updateCoinUI();
+    updateLevelUI();
+    renderProfileStats();
+    checkAchievements();
+    flushCloudSave();
+
+    showPopup(milestoneText, `🎁 ПОДАРОК! ${rewardParts.join(' · ')}`, 3600);
+    playSound('victory');
+    triggerHaptic('success');
+}
+
+
 function bindEvents() {
     document.querySelectorAll('.nav-tab-btn').forEach(b => safeClick(b, () => switchMenuTab(b.dataset.menuTab)));
     document.querySelectorAll('.shop-tab').forEach(t => safeClick(t, () => switchShopTab(t.dataset.tab)));
@@ -3171,6 +3267,31 @@ function bindEvents() {
     });
     safeClick($('minigames-btn'), () => { renderMinigamesList(); showModal(minigamesScreen); startMinigamesCooldownTimer(); });
     safeClick($('close-minigames'), () => { stopActiveMinigame(); stopMinigamesCooldownTimer(); hideModal(minigamesScreen); });
+        safeClick(adminPanelBtn, openAdminPanel);
+    safeClick($('close-admin'), () => hideModal(adminScreen));
+    safeClick($('admin-fill-self'), () => {
+        const myId = getTelegramUserId(tg);
+        if (myId && adminTgIdInput) adminTgIdInput.value = String(myId);
+    });
+    safeClick($('admin-generate-btn'), handleAdminGenerateLink);
+    safeClick($('admin-copy-btn'), async () => {
+        if (!lastGeneratedGiftUrl) return;
+        try {
+            await navigator.clipboard.writeText(lastGeneratedGiftUrl);
+            showPopup(bonusText, '📋 Ссылка скопирована!', 1400);
+            triggerHaptic('success');
+        } catch (e) {
+            if (adminLinkOutput) { adminLinkOutput.select(); document.execCommand('copy'); }
+            showPopup(bonusText, '📋 Ссылка выделена', 1400);
+        }
+    });
+    safeClick($('admin-share-btn'), () => {
+        if (!lastGeneratedGiftUrl) return;
+        const text = '🎁 Тебе персональный подарок в «Башне хайпа»! Открой ссылку, чтобы забрать награду:';
+        const shareLink = `https://t.me/share/url?url=${encodeURIComponent(lastGeneratedGiftUrl)}&text=${encodeURIComponent(text)}`;
+        if (tg?.openTelegramLink) tg.openTelegramLink(shareLink);
+        else window.open(shareLink, '_blank');
+    });
 }
 
 function init() {
@@ -3178,7 +3299,7 @@ function init() {
     checkDailyStreak(); renderDailyChallenge();
     updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); renderProfileStats();
     normalizeFontSizes(); syncTelegramTheme(getBgColors()[0]);
-    buildMenuShowcase();
+    buildMenuShowcase(); setupAdminVisibility();
     if (splashScreen) { requestAnimationFrame(() => { splashScreen.classList.add('splash-hidden'); setTimeout(() => splashScreen.remove(), 450); }); }
     if (dailyRewardPending) setTimeout(showDailyReward, 450);
 
@@ -3198,67 +3319,15 @@ function init() {
         setTimeout(() => showDuelInviteModal(incomingDuel), 650);
     }
 
-    initCloudSync(() => { reloadFromLocalAfterCloudMerge(); updateCloudStatusUI(); }).then(updateCloudStatusUI);
+        initCloudSync(() => {
+        reloadFromLocalAfterCloudMerge();
+        updateCloudStatusUI();
+    }).then(() => {
+        updateCloudStatusUI();
+        processIncomingGift();
+    });
 }
 const CLAIMED_GRANTS_KEY = 'towerClaimedGrants';
 
-// Список персональных выдач: ключ — уникальный id выдачи (никогда не повторяй его)
-const PERSONAL_GRANTS = [
-    {
-        id: '1_reward',
-        tgId: 756722940,       // Telegram ID пользователя (узнать можно через @userinfobot)
-        coins: 1500,           // сколько монет добавить (0 — если не нужно)
-        setLevel: 100,          // установить конкретный уровень (или убери поле и используй addLevels)
-        addLevels: 0,          // либо добавить N уровней к текущему
-        message: '🎁 Подарок от разработчика!',
-    },
-];
-
-function applyPersonalGrants() {
-    const userId = tg?.initDataUnsafe?.user?.id;
-    if (!userId) return;
-
-    const claimed = validateArray(safeGetItem(CLAIMED_GRANTS_KEY, []), []);
-    let changed = false;
-
-    for (const grant of PERSONAL_GRANTS) {
-        if (grant.tgId !== userId || claimed.includes(grant.id)) continue;
-
-        if (grant.coins > 0) {
-            coins += grant.coins;
-            safeSetItem(STORAGE_KEYS.COINS, coins);
-        }
-
-        if (grant.setLevel && grant.setLevel > level) {
-            level = Math.min(LIMITS.MAX_LEVEL, grant.setLevel);
-            xpTotal = 0;
-            saveLevelProgress();
-        } else if (grant.addLevels > 0) {
-            level = Math.min(LIMITS.MAX_LEVEL, level + grant.addLevels);
-            saveLevelProgress();
-        }
-
-        claimed.push(grant.id);
-        changed = true;
-
-        const parts = [];
-        if (grant.coins > 0) parts.push(`+${grant.coins} 🪙`);
-        if (grant.setLevel) parts.push(`Уровень ${level}`);
-        else if (grant.addLevels > 0) parts.push(`+${grant.addLevels} ур.`);
-
-        showPopup(milestoneText, `${grant.message || '🎁 НАГРАДА!'} ${parts.join(' · ')}`, 3200);
-        playSound('victory');
-        triggerHaptic('success');
-    }
-
-    if (changed) {
-        safeSetItem(CLAIMED_GRANTS_KEY, claimed);
-        updateCoinUI();
-        updateLevelUI();
-        renderProfileStats();
-        checkAchievements();
-        flushCloudSave();
-    }
-}
 
     init()
