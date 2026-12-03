@@ -90,3 +90,24 @@ export function hydrateIcons(root = document) {
         el.removeAttribute('data-icon');
     });
 }
+const EMOJI_TO_ICON = {
+    '🏗️': 'tower', '🗼': 'tower', '🏛️': 'building', '🏰': 'building', '🏠': 'home', '🌆': 'building', '🌇': 'building', '🧱': 'layers',
+    '🌱': 'leaf', '👑': 'crown', '🔥': 'flame', '💥': 'zap', '⚡': 'zap', '🤖': 'cpu', '🎶': 'music',
+    '🎯': 'target', '🎪': 'sparkles', '💎': 'gem', '🎮': 'gamepad', '🎲': 'dice', '😡': 'flame', '👹': 'flame', '🌋': 'flame',
+    '🪙': 'coin', '💰': 'coin', '🏦': 'building', '💣': 'bomb', '🧯': 'shield', '🌟': 'star', '⭐': 'star', '🔮': 'sparkles',
+    '⏱': 'clock', '⏳': 'clock', '🕰️': 'clock', '🏁': 'award', '🌪': 'wind', '🌪️': 'wind', '🌩️': 'zap', '🌀': 'wind', '⛈️': 'wind', '🌬️': 'wind',
+    '🪞': 'mirror', '✨': 'sparkles', '🎭': 'mirror', '🪐': 'orbit', '👨‍🚀': 'rocket', '🌌': 'orbit', '🚀': 'rocket', '🛸': 'orbit',
+    '🎨': 'palette', '🧥': 'palette', '🏆': 'trophy', '🎖️': 'award', '📏': 'ruler', '🛰️': 'orbit',
+    '📅': 'calendar', '🏹': 'target', '📋': 'tasks', '🎉': 'gift', '🎡': 'wheel', '🕹️': 'gamepad', '🔧': 'wrench', '⚙️': 'settings',
+    '📜': 'scroll', '💼': 'scroll', '⚔️': 'swords', '🛡️': 'shield', '📦': 'chest', '🎁': 'gift', '💖': 'heart', '🍀': 'clover',
+    '❄️': 'snowflake', '🌸': 'flower', '☀️': 'sun', '🍂': 'leaf',
+};
+
+/**
+ * Превращает ключ иконки ИЛИ эмодзи в векторный SVG
+ */
+export function renderIcon(keyOrEmoji, className = 'ic-sm') {
+    if (!keyOrEmoji) return icon('sparkles', className);
+    const mapped = EMOJI_TO_ICON[keyOrEmoji] || keyOrEmoji;
+    return icon(mapped, className);
+}
