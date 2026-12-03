@@ -65,7 +65,7 @@ html, body {
     touch-action: manipulation;
 }
 
-canvas {
+body > canvas {
     display: block;
     position: fixed;
     inset: 0;
@@ -2354,4 +2354,144 @@ body.in-game #hud {
 @keyframes gambleRoll {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(0.97); }
+}
+/* ============ ОБНОВЛЁННОЕ КОЛЕСО УДАЧИ (NEO-GLASS) ============ */
+.wheel-wrap {
+    position: relative;
+    width: 276px;
+    height: 276px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 6px auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124, 58, 237, 0.22) 0%, rgba(16, 19, 34, 0.4) 68%, transparent 72%);
+}
+.wheel-wrap canvas {
+    position: static !important;
+    width: 268px;
+    height: 268px;
+    border-radius: 50%;
+    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.55));
+}
+.wheel-pointer {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--gold);
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+}
+
+/* ============ МИНИ-ИГРЫ (NEO-GLASS) ============ */
+.minigame-stage {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+.mg-hud {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 800;
+}
+.mg-hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-main);
+}
+.mg-hud-pill.timer {
+    color: #67E8F9;
+}
+.mg-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+.mg-canvas {
+    position: static !important;
+    display: block;
+    margin: 0 auto;
+    border-radius: var(--radius-lg);
+    background: rgba(10, 12, 24, 0.78);
+    border: 1px solid var(--border-strong);
+    box-shadow: inset 0 0 24px rgba(124, 58, 237, 0.16), 0 8px 22px rgba(0, 0, 0, 0.4);
+    touch-action: none;
+    cursor: pointer;
+}
+.mg-canvas.circle {
+    border-radius: 50%;
+}
+
+/* Пары блоков */
+.mg-memory-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.mg-card {
+    aspect-ratio: 1 / 1;
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(124, 58, 237, 0.22), rgba(16, 19, 34, 0.85));
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 18px;
+    font-weight: 900;
+    transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.mg-card:active {
+    transform: scale(0.93);
+}
+.mg-card.flipped {
+    background: rgba(30, 41, 68, 0.92);
+    border-color: #38BDF8;
+    color: #FFFFFF;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
+    transform: scale(1.03);
+}
+.mg-card.matched {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.65);
+    color: #6EE7B7;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+    cursor: default;
+}
+.mg-card.wrong {
+    border-color: var(--danger);
+    background: rgba(244, 63, 94, 0.22);
+}
+
+.minigame-result-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #FFFFFF;
+}
+.minigame-result-msg {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+.minigame-result-reward {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--gold);
+    padding: 8px 14px;
+    border-radius: 99px;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
 }
