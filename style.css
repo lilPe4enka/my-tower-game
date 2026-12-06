@@ -2578,30 +2578,42 @@ body.in-game #hud {
 }
 .ach-tabs, .lb-mode-tabs {
     display: flex;
+    align-items: center;
     gap: 6px;
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 4px 2px 6px;
     overflow-x: auto;
-    padding-bottom: 4px;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
 }
 .ach-tabs::-webkit-scrollbar, .lb-mode-tabs::-webkit-scrollbar {
     display: none;
 }
 .ach-tab, .lb-mode-tab {
-    padding: 6px 11px;
+    flex-shrink: 0;
+    padding: 7px 12px;
     border-radius: 999px;
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #CBD5E1;
     font-family: inherit;
     font-size: 11px;
     font-weight: 800;
+    line-height: 1.1;
     white-space: nowrap;
     cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+.ach-tab:active, .lb-mode-tab:active {
+    transform: scale(0.95);
 }
 .ach-tab.active, .lb-mode-tab.active {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: rgba(196, 181, 253, 0.65);
     color: #FFFFFF;
+    box-shadow: 0 4px 14px var(--accent-glow);
 }
 .ach-item {
     display: flex;
