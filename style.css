@@ -479,13 +479,18 @@ body.in-game #hud {
 
 #quests {
     position: fixed;
-    bottom: calc(var(--safe-bottom) + 14px);
-    left: 50%;
-    transform: translateX(-50%);
+    top: calc(var(--safe-top) + var(--tg-content-top) + 114px);
+    left: 14px;
+    bottom: auto;
+    transform: none;
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 6px;
-    max-width: calc(100% - 24px);
-    overflow-x: auto;
+    max-width: 176px;
+    max-height: 36vh;
+    overflow-y: auto;
+    overflow-x: hidden;
     scrollbar-width: none;
     z-index: 22;
 }
@@ -501,6 +506,9 @@ body.in-game #hud {
     font-weight: 700;
     color: var(--text-muted);
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     display: inline-flex;
     align-items: center;
     gap: 4px;
