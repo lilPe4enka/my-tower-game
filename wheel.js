@@ -1,23 +1,51 @@
-// wheel.js — Колесо удачи в стиле Neo-Glass Arcade (Retina Canvas, 2% Легендарный облик)
+// wheel.js — Колесо удачи (ежедневный бесплатный спин + бонусные спины из БП)
 
 import { safeGetItem, safeSetItem } from './utils.js?v=18';
 
-const WHEEL_LAST_SPIN_KEY = 'towerWheelLastSpinDate';
+const WHEEL_STORAGE_KEY = 'towerWheelLastSpin';
+const WHEEL_BONUS_SPINS_KEY = 'towerWheelBonusSpins';
 
-const SEGMENTS = [
-    { label: '+40',      sub: 'МОНЕТ',   type: 'coins',          value: 40,  weight: 24, bg: '#1E293B', accent: '#94A3B8', text: '#F8FAFC' },
-    { label: '+100',     sub: 'ОПЫТА',   type: 'xp',             value: 100, weight: 18, bg: '#0E3A4D', accent: '#22D3EE', text: '#CFFAFE' },
-    { label: '+80',      sub: 'МОНЕТ',   type: 'coins',          value: 80,  weight: 18, bg: '#1E1B4B', accent: '#818CF8', text: '#E0E7FF' },
-    { label: 'БУСТ',     sub: 'x1',      type: 'powerup',        value: 1,   weight: 12, bg: '#3B185F', accent: '#C084FC', text: '#F3E8FF' },
-    { label: '+150',     sub: 'МОНЕТ',   type: 'coins',          value: 150, weight: 12, bg: '#064E3B', accent: '#34D399', text: '#D1FAE5' },
-    { label: 'СУНДУК',   sub: 'НАГРАДА', type: 'chest',          value: 1,   weight: 9,  bg: '#1D4ED8', accent: '#60A5FA', text: '#DBEAFE', rare: false },
-    { label: 'РЕДКИЙ',   sub: 'СУНДУК',  type: 'chest',          value: 1,   weight: 5,  bg: '#701A75', accent: '#F472B6', text: '#FCE7F3', rare: true },
-    { label: 'ЛЕГЕНДА',  sub: '2%',      type: 'legendary_skin', value: 1,   weight: 2,  bg: '#B45309', accent: '#FDE047', text: '#FEF9C3', jackpot: true },
+export const WHEEL_SEGMENTS = [
+    { label: '+40',     sub: 'монет',   type: 'coins',          value: 40,  weight: 24, color: '#3B82F6' },
+    { label: '+90',     sub: 'монет',   type: 'coins',          value: 90,  weight: 20, color: '#8B5CF6' },
+    { label: '+60 XP',  sub: 'опыта',   type: 'xp',             value: 60,  weight: 18, color: '#06B6D4' },
+    { label: 'Буст',    sub: 'набор',   type: 'powerup',        value: 1,   weight: 16, color: '#10B981' },
+    { label: 'Сундук',  sub: 'награда', type: 'chest',          value: 1,   weight: 10, color: '#F59E0B' },
+    { label: '+250',    sub: 'монет',   type: 'coins',          value: 250, weight: 6,  color: '#EC4899' },
+    { label: 'Редкий',  sub: 'сундук',  type: 'chest',          value: 1,   weight: 4,  color: '#EF4444', rare: true, jackpot: true },
+    { label: 'ЛЕГЕНДА', sub: 'облик',   type: 'legendary_skin', value: 1,   weight: 2,  color: '#D97706', rare: true, jackpot: true },
 ];
 
+export function getBonusWheelSpins() {
+    const val = Number(safeGetItem(WHEEL_BONUS_SPINS_KEY, 0));
+    return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+}
+
+export function addBonusWheelSpins(count = 1) {
+    const add = Math.max(0, Math.floor(Number(count) || 0));
+    if (add <= 0) return getBonusWheelSpins();
+    const next = getBonusWheelSpins() + add;
+    safeSetItem(WHEEL_BONUS_SPINS_KEY, next);
+    return next;
+}
+
+export function isDailyWheelSpinAvailable() {
+    return safeGetItem(WHEEL_STORAGE_KEY, null) !== new Date().toDateString();
+}
+
 export function canSpinWheel() {
-    const last = safeGetItem(WHEEL_LAST_SPIN_KEY, '');
-    return last !== new Date().toDateString();
+    return isDailyWheelSpinAvailable() || getBonusWheelSpins() > 0;
+}
+
+export function markWheelSpun() {
+    if (isDailyWheelSpinAvailable()) {
+        safeSetItem(WHEEL_STORAGE_KEY, new Date().toDateString());
+        return;
+    }
+    const bonus = getBonusWheelSpins();
+    if (bonus > 0) {
+        safeSetItem(WHEEL_BONUS_SPINS_KEY, bonus - 1);
+    }
 }
 
 export function getTimeUntilNextSpin() {
@@ -33,178 +61,148 @@ export function getTimeUntilNextSpin() {
 }
 
 function pickWeightedIndex() {
-    const total = SEGMENTS.reduce((sum, s) => sum + s.weight, 0);
-    let r = Math.random() * total;
-    for (let i = 0; i < SEGMENTS.length; i++) {
-        r -= SEGMENTS[i].weight;
+    const totalWeight = WHEEL_SEGMENTS.reduce((acc, seg) => acc + seg.weight, 0);
+    let r = Math.random() * totalWeight;
+    for (let i = 0; i < WHEEL_SEGMENTS.length; i++) {
+        r -= WHEEL_SEGMENTS[i].weight;
         if (r <= 0) return i;
     }
     return 0;
 }
 
-export function createWheelController(canvas, { onTick, onFinish } = {}) {
-    const ctx = canvas.getContext('2d');
+export function drawWheel(canvas, rotation = 0) {
+    if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const CSS_SIZE = 268;
-    canvas.width = CSS_SIZE * dpr;
-    canvas.height = CSS_SIZE * dpr;
-    ctx.scale(dpr, dpr);
-
-    const cx = CSS_SIZE / 2;
-    const cy = CSS_SIZE / 2;
-    const outerR = CSS_SIZE / 2 - 6;
-    const wheelR = outerR - 10;
-    const arc = (Math.PI * 2) / SEGMENTS.length;
-
-    let currentAngle = -Math.PI / 2;
-    let spinning = false;
-    let lastTickSector = -1;
-
-    function draw() {
-        ctx.clearRect(0, 0, CSS_SIZE, CSS_SIZE);
-
-        // Внешний тёмный металлический обод
-        const rimGrad = ctx.createLinearGradient(0, 0, CSS_SIZE, CSS_SIZE);
-        rimGrad.addColorStop(0, '#334155');
-        rimGrad.addColorStop(0.5, '#0F172A');
-        rimGrad.addColorStop(1, '#475569');
-        ctx.beginPath();
-        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-        ctx.fillStyle = rimGrad;
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.stroke();
-
-        // Сектора
-        for (let i = 0; i < SEGMENTS.length; i++) {
-            const seg = SEGMENTS[i];
-            const start = currentAngle + i * arc;
-            const end = start + arc;
-
-            const segGrad = ctx.createRadialGradient(cx, cy, 18, cx, cy, wheelR);
-            segGrad.addColorStop(0, '#0F172A');
-            segGrad.addColorStop(0.35, seg.bg);
-            segGrad.addColorStop(1, seg.jackpot ? '#D97706' : seg.bg);
-
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.arc(cx, cy, wheelR, start, end);
-            ctx.closePath();
-            ctx.fillStyle = segGrad;
-            ctx.fill();
-
-            // Тонкая неоновая дуга по краю сектора
-            ctx.beginPath();
-            ctx.arc(cx, cy, wheelR - 2, start + 0.02, end - 0.02);
-            ctx.strokeStyle = seg.accent;
-            ctx.lineWidth = 3;
-            ctx.stroke();
-
-            // Разделитель секторов
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.lineTo(cx + Math.cos(start) * wheelR, cy + Math.sin(start) * wheelR);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-
-            // Текст сектора
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(start + arc / 2);
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-
-            ctx.fillStyle = seg.text;
-            ctx.font = '900 13px Rubik, sans-serif';
-            ctx.fillText(seg.label, wheelR - 14, -5);
-
-            ctx.fillStyle = seg.accent;
-            ctx.font = '800 9px Rubik, sans-serif';
-            ctx.fillText(seg.sub, wheelR - 14, 8);
-            ctx.restore();
-        }
-
-        // Светящиеся точки-диоды по ободу
-        const pegCount = SEGMENTS.length * 2;
-        for (let i = 0; i < pegCount; i++) {
-            const a = currentAngle + (i * Math.PI * 2) / pegCount;
-            const px = cx + Math.cos(a) * (outerR - 5);
-            const py = cy + Math.sin(a) * (outerR - 5);
-            ctx.beginPath();
-            ctx.arc(px, py, i % 2 === 0 ? 2.4 : 1.5, 0, Math.PI * 2);
-            ctx.fillStyle = i % 2 === 0 ? '#FDE047' : 'rgba(255, 255, 255, 0.45)';
-            ctx.fill();
-        }
-
-        // Центральная стеклянная ступица
-        ctx.beginPath();
-        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-        const hubGrad = ctx.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, 24);
-        hubGrad.addColorStop(0, '#312E81');
-        hubGrad.addColorStop(1, '#0B0D17');
-        ctx.fillStyle = hubGrad;
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = 'rgba(167, 139, 250, 0.85)';
-        ctx.stroke();
-
-        // Внутренняя звезда/точка ступицы
-        ctx.beginPath();
-        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-        ctx.fillStyle = '#FBBF24';
-        ctx.fill();
+    const cssSize = canvas.clientWidth || 260;
+    const targetPx = Math.round(cssSize * dpr);
+    if (canvas.width !== targetPx || canvas.height !== targetPx) {
+        canvas.width = targetPx;
+        canvas.height = targetPx;
     }
 
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size / 2 - 8 * dpr;
+    const count = WHEEL_SEGMENTS.length;
+    const arc = (Math.PI * 2) / count;
+
+    ctx.clearRect(0, 0, size, size);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 4 * dpr, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 4 * dpr;
+    ctx.stroke();
+    ctx.restore();
+
+    for (let i = 0; i < count; i++) {
+        const seg = WHEEL_SEGMENTS[i];
+        const start = rotation + i * arc;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = seg.color;
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = 2 * dpr;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `900 ${Math.round(13 * dpr)}px Rubik, sans-serif`;
+        ctx.fillText(seg.label, radius - 14 * dpr, -2 * dpr);
+        ctx.font = `600 ${Math.round(9 * dpr)}px Rubik, sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.fillText(seg.sub, radius - 14 * dpr, 11 * dpr);
+        ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = '#0F172A';
+    ctx.fill();
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 3 * dpr;
+    ctx.stroke();
+}
+
+export function createWheelController(canvas, { onTick, onFinish } = {}) {
+    let rotation = 0;
+    let spinning = false;
+    let rafId = null;
+
+    drawWheel(canvas, rotation);
+
     function spin() {
-        if (spinning || !canSpinWheel()) return;
+        if (spinning || !canSpinWheel()) return false;
         spinning = true;
-        safeSetItem(WHEEL_LAST_SPIN_KEY, new Date().toDateString());
+        markWheelSpun();
 
-        const winIndex = pickWeightedIndex();
-        const jitter = (Math.random() - 0.5) * arc * 0.62;
-        const targetMod = (-Math.PI / 2 - (winIndex + 0.5) * arc + jitter);
-        const twoPi = Math.PI * 2;
-        const normCurrent = ((currentAngle % twoPi) + twoPi) % twoPi;
-        const normTarget = ((targetMod % twoPi) + twoPi) % twoPi;
-        let delta = normTarget - normCurrent;
-        if (delta <= 0) delta += twoPi;
+        const targetIndex = pickWeightedIndex();
+        const count = WHEEL_SEGMENTS.length;
+        const arc = (Math.PI * 2) / count;
+        const pointerAngle = -Math.PI / 2;
+        const segmentCenterOffset = targetIndex * arc + arc / 2;
+        const jitter = (Math.random() - 0.5) * arc * 0.45;
+        const desiredMod = ((pointerAngle - segmentCenterOffset + jitter) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
 
-        const startAngle = currentAngle;
-        const totalDelta = delta + 6 * twoPi;
-        const duration = 4200;
+        const currentMod = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const deltaToTarget = ((desiredMod - currentMod) + Math.PI * 2) % (Math.PI * 2);
+        const extraSpins = (5 + Math.floor(Math.random() * 2)) * Math.PI * 2;
+        const startRotation = rotation;
+        const totalDelta = extraSpins + deltaToTarget;
+
+        const duration = 3800;
         const startTime = performance.now();
+        let lastSector = Math.floor(((rotation % (Math.PI * 2)) + Math.PI * 2) / arc);
 
-        function frame(now) {
-            const t = Math.min(1, (now - startTime) / duration);
-            const eased = 1 - Math.pow(1 - t, 4);
-            currentAngle = startAngle + totalDelta * eased;
+        function step(now) {
+            const elapsed = now - startTime;
+            const t = Math.min(1, elapsed / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            rotation = startRotation + totalDelta * eased;
 
-            const pointerAngle = (((-Math.PI / 2 - currentAngle) % twoPi) + twoPi) % twoPi;
-            const sector = Math.floor(pointerAngle / arc) % SEGMENTS.length;
-            if (sector !== lastTickSector) {
-                lastTickSector = sector;
+            const curSector = Math.floor(((rotation % (Math.PI * 2)) + Math.PI * 2) / arc);
+            if (curSector !== lastSector) {
+                lastSector = curSector;
                 if (typeof onTick === 'function') onTick();
             }
 
-            draw();
+            drawWheel(canvas, rotation);
 
             if (t < 1) {
-                requestAnimationFrame(frame);
+                rafId = requestAnimationFrame(step);
             } else {
                 spinning = false;
-                if (typeof onFinish === 'function') onFinish(SEGMENTS[winIndex]);
+                rafId = null;
+                if (typeof onFinish === 'function') onFinish(WHEEL_SEGMENTS[targetIndex]);
             }
         }
 
-        requestAnimationFrame(frame);
+        rafId = requestAnimationFrame(step);
+        return true;
     }
 
-    draw();
+    function destroy() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        spinning = false;
+    }
+
     return {
-        draw,
         spin,
         isSpinning: () => spinning,
+        draw: () => drawWheel(canvas, rotation),
+        destroy,
     };
 }
