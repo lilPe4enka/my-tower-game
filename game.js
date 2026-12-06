@@ -14,11 +14,17 @@ import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesFor
 import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=38';
 import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=35';
 import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=36';
-import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=37';
+import { canSpinWheel, isDailyWheelSpinAvailable, getBonusWheelSpins, addBonusWheelSpins, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=41';
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
+import {
+    BP_MAX_LEVEL, BP_PREMIUM_PRICE, BP_STARS_PER_PERFECT,
+    getActiveBPSeason, buildSeasonRewards, formatBPRewardLabel,
+    loadBPState, getBPLevelInfo, addBPStars, updateBPSeasonTasks,
+    claimBPSeasonTask, getBPClaimableCount, claimBPLevelReward, claimAllAvailableBPRewards
+} from './battle-pass.js?v=41';
 
 // Вынесенные модули
-import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=40';
+import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=41';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=39';
 import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=35';
 import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=36';
@@ -283,7 +289,7 @@ const ACHIEVEMENTS = [
     { id: 'skins_10', category: 'progress', name: 'Модник', desc: 'Открой 10 обликов', icon: 'palette', reward: 120, check: () => unlockedSkins.length >= 10 },
     { id: 'skins_20', category: 'progress', name: 'Кутюрье', desc: 'Открой 20 обликов', icon: 'crown', reward: 350, check: () => unlockedSkins.length >= 20 },
     { id: 'skins_all', category: 'progress', name: 'Все облики', desc: 'Собери все основные облики', icon: 'trophy', reward: 500, special: 'legend', check: () => {
-        const buyable = Object.keys(SKINS).filter(k => k !== 'legend' && !SKINS[k].notBuyable && !SKINS[k].wheelOnly && !SKINS[k].exclusiveOnly && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly);
+        const buyable = Object.keys(SKINS).filter(k => k !== 'legend' && !SKINS[k].notBuyable && !SKINS[k].wheelOnly && !SKINS[k].exclusiveOnly && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly && !SKINS[k].bpOnly);
         return buyable.every(k => unlockedSkins.includes(k));
     }},
     { id: 'rich_500', category: 'progress', name: 'Богач', desc: 'Накопи 500 монет', icon: 'coin', reward: 50, check: () => coins >= 500 },
@@ -375,6 +381,10 @@ let secondChanceUsed = false, secondChanceActive = false, secondChanceEndTime = 
 let overviewActive = false, overviewTargetZoom = 1, overviewTargetY = 0, overviewSkipped = false, overviewSkipReadyAt = 0;
 let wheelController = null, wheelTimerInterval = null;
 
+let activeBPSeason = getActiveBPSeason();
+let bpState = loadBPState(activeBPSeason.id);
+let currentBPTab = 'rewards';
+
 const DEFAULT_SETTINGS = { ...DEFAULTS.SETTINGS, lowPerf: false };
 const DEFAULT_STATS = { ...DEFAULTS.STATS, missionsCompleted: 0, eventsRewards: 0, contractsWon: 0, duelsWon: 0, duelsPlayed: 0, totalBlocks: 0, gambleWins: 0, gamblePlayed: 0, bombsDefused: 0 };
 
@@ -465,6 +475,8 @@ const scoreEl = $('score'), highScoreEl = $('high-score'), gameCoinsEl = $('game
 const gameOverEl = $('game-over'), pauseScreen = $('pause-screen'), rulesScreen = $('rules-screen'), startScreen = $('start-screen');
 const achScreen = $('achievements-screen'), lbScreen = $('leaderboard-screen'), settingsScreen = $('settings-screen'), dailyScreen = $('daily-screen');
 const powerupsScreen = $('powerups-screen'), chestScreen = $('chest-screen');
+const battlepassScreen = $('battlepass-screen'), bpOpenBtn = $('bp-open-btn'), bpBannerSeasonEl = $('bp-banner-season'), bpBannerLvlEl = $('bp-banner-lvl'), bpBannerFillEl = $('bp-banner-fill'), bpBannerSubEl = $('bp-banner-sub'), bpBannerBadgeEl = $('bp-banner-badge');
+const bpSeasonTitleEl = $('bp-season-title'), bpSeasonDatesEl = $('bp-season-dates'), bpLevelPillEl = $('bp-level-pill'), bpStarsTextEl = $('bp-stars-text'), bpStarsFillEl = $('bp-stars-fill'), bpBuyPremiumBtn = $('bp-buy-premium-btn'), bpClaimAllWrap = $('bp-claim-all-wrap'), bpClaimAllBtn = $('bp-claim-all-btn'), bpRewardsListEl = $('bp-rewards-list'), bpTasksListEl = $('bp-tasks-list');
 const prestigeConfirmScreen = $('prestige-confirm-screen'), prestigeChestScreen = $('prestige-chest-screen'), eventScreen = $('event-screen');
 const minigamesScreen = $('minigames-screen'), minigamesStatusEl = $('minigames-status'), minigamesListEl = $('minigames-list'), minigameStageEl = $('minigame-stage'), minigameResultEl = $('minigame-result');
 const upgradesListEl = $('upgrades-list'), contractListEl = $('contract-list'), contractHudEl = $('contract-hud');
@@ -501,6 +513,210 @@ const eventBannerEl = $('event-banner'), eventIconEl = $('event-icon'), eventLab
 const eventModalIconEl = $('event-modal-icon'), eventTitleEl = $('event-title'), eventModalDescEl = $('event-modal-desc'), eventModalDatesEl = $('event-modal-dates'), eventRewardsTimelineEl = $('event-rewards-timeline');
 
 if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
+
+// ============ БОЕВОЙ ПРОПУСК ============
+function syncBPSeason() {
+    const cur = getActiveBPSeason();
+    if (!bpState || bpState.seasonId !== cur.id) {
+        activeBPSeason = cur;
+        bpState = loadBPState(cur.id);
+    } else {
+        activeBPSeason = cur;
+    }
+}
+
+function getBPRewardCallbacks() {
+    return {
+        addCoins: (amt, opts) => addCoins(amt, opts),
+        addPowerup: (pu, cnt) => {
+            ownedPowerups[pu] = (ownedPowerups[pu] || 0) + cnt;
+            savePowerups();
+        },
+        addChest: (type, meta) => addChest(type, meta),
+        addWheelSpins: (cnt) => {
+            addBonusWheelSpins(cnt);
+            updateWheelUI();
+        },
+        addSkin: (skinId) => {
+            if (SKINS[skinId] && !unlockedSkins.includes(skinId)) {
+                unlockedSkins.push(skinId);
+                safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
+                scheduleCloudSave();
+                checkAchievements();
+            }
+        },
+    };
+}
+
+function updateBPBannerUI() {
+    syncBPSeason();
+    const info = getBPLevelInfo(bpState.stars);
+    const claimable = getBPClaimableCount(bpState);
+
+    if (bpBannerSeasonEl) bpBannerSeasonEl.textContent = `БП · ${activeBPSeason.name}`;
+    if (bpBannerLvlEl) bpBannerLvlEl.textContent = `Ур. ${info.level}/${BP_MAX_LEVEL}`;
+    if (bpBannerFillEl) bpBannerFillEl.style.width = `${info.progressPct}%`;
+    if (bpBannerSubEl) {
+        bpBannerSubEl.textContent = info.level >= BP_MAX_LEVEL
+            ? `Максимальный уровень достигнут · Осталось ${activeBPSeason.daysLeft} дн.`
+            : `${info.intoLevel} / ${info.neededForNext} ★ · Осталось ${activeBPSeason.daysLeft} дн.`;
+    }
+    if (bpBannerBadgeEl) {
+        bpBannerBadgeEl.style.display = claimable > 0 ? 'inline-flex' : 'none';
+        bpBannerBadgeEl.textContent = String(claimable);
+    }
+    updateMissionsBadge();
+}
+
+function switchBPTab(tab) {
+    currentBPTab = tab === 'tasks' ? 'tasks' : 'rewards';
+    document.querySelectorAll('.bp-subtab').forEach(b => b.classList.toggle('active', b.dataset.bpTab === currentBPTab));
+    if (bpRewardsListEl) bpRewardsListEl.style.display = currentBPTab === 'rewards' ? 'flex' : 'none';
+    if (bpTasksListEl) bpTasksListEl.style.display = currentBPTab === 'tasks' ? 'flex' : 'none';
+}
+
+function renderBattlePassModal() {
+    syncBPSeason();
+    const info = getBPLevelInfo(bpState.stars);
+    const claimable = getBPClaimableCount(bpState);
+
+    if (bpSeasonTitleEl) bpSeasonTitleEl.textContent = `Сезон ${activeBPSeason.id} · ${activeBPSeason.name}`;
+    if (bpSeasonDatesEl) bpSeasonDatesEl.textContent = `${activeBPSeason.start} – ${activeBPSeason.end} (осталось ${activeBPSeason.daysLeft} дн.)`;
+    if (bpLevelPillEl) bpLevelPillEl.textContent = `Ур. ${info.level}/${BP_MAX_LEVEL}`;
+    if (bpStarsTextEl) bpStarsTextEl.textContent = `${info.stars} / ${info.maxStars} ★`;
+    if (bpStarsFillEl) bpStarsFillEl.style.width = `${info.progressPct}%`;
+
+    if (bpBuyPremiumBtn) {
+        if (bpState.premiumUnlocked) {
+            bpBuyPremiumBtn.className = 'bp-buy-btn unlocked';
+            bpBuyPremiumBtn.disabled = true;
+            bpBuyPremiumBtn.innerHTML = `${icon('check', 'ic-xs')} ПРЕМИУМ АКТИВЕН`;
+        } else {
+            bpBuyPremiumBtn.className = 'bp-buy-btn';
+            bpBuyPremiumBtn.disabled = coins < BP_PREMIUM_PRICE;
+            bpBuyPremiumBtn.innerHTML = `${BP_PREMIUM_PRICE.toLocaleString('ru-RU')} ${icon('coin', 'ic-xs')}`;
+        }
+    }
+
+    if (bpClaimAllWrap && bpClaimAllBtn) {
+        const levelClaimable = (() => {
+            let c = 0;
+            for (let lvl = 1; lvl <= info.level; lvl++) {
+                if (!bpState.claimedBase.includes(lvl)) c++;
+                if (bpState.premiumUnlocked && !bpState.claimedPremium.includes(lvl)) c++;
+            }
+            return c;
+        })();
+        bpClaimAllWrap.style.display = levelClaimable > 0 ? 'block' : 'none';
+        bpClaimAllBtn.textContent = `ЗАБРАТЬ ВСЕ ДОСТУПНЫЕ (${levelClaimable})`;
+    }
+
+    if (bpRewardsListEl) {
+        bpRewardsListEl.innerHTML = '';
+        const rewardsList = buildSeasonRewards(activeBPSeason);
+        rewardsList.forEach(entry => {
+            const reached = info.level >= entry.level;
+            const baseClaimed = bpState.claimedBase.includes(entry.level);
+            const premClaimed = bpState.claimedPremium.includes(entry.level);
+
+            const baseBtn = baseClaimed
+                ? `<button class="bp-slot-btn done" disabled>${icon('check', 'ic-xs')}</button>`
+                : reached
+                    ? `<button class="bp-slot-btn claim" data-bp-lvl="${entry.level}" data-bp-track="base">ЗАБРАТЬ</button>`
+                    : `<button class="bp-slot-btn locked" disabled>${entry.requiredStars}★</button>`;
+
+            const premBtn = premClaimed
+                ? `<button class="bp-slot-btn done" disabled>${icon('check', 'ic-xs')}</button>`
+                : !bpState.premiumUnlocked
+                    ? `<button class="bp-slot-btn locked" disabled>${icon('lock', 'ic-xs')}</button>`
+                    : reached
+                        ? `<button class="bp-slot-btn claim" data-bp-lvl="${entry.level}" data-bp-track="premium">ЗАБРАТЬ</button>`
+                        : `<button class="bp-slot-btn locked" disabled>${entry.requiredStars}★</button>`;
+
+            const card = document.createElement('div');
+            card.className = 'bp-level-card' + (reached ? ' reached' : '');
+            card.innerHTML = `
+                <div class="bp-level-top">
+                    <span>Уровень ${entry.level}</span>
+                    <span>${entry.requiredStars} ★</span>
+                </div>
+                <div class="bp-tracks-row">
+                    <div class="bp-slot">
+                        <span class="bp-slot-label">${formatBPRewardLabel(entry.base)}</span>
+                        ${baseBtn}
+                    </div>
+                    <div class="bp-slot prem">
+                        <span class="bp-slot-label">${icon('crown', 'ic-xs ic-gold')} ${formatBPRewardLabel(entry.premium)}</span>
+                        ${premBtn}
+                    </div>
+                </div>
+            `;
+            bpRewardsListEl.appendChild(card);
+        });
+
+        bpRewardsListEl.querySelectorAll('button.bp-slot-btn.claim').forEach(btn => {
+            safeClick(btn, () => {
+                const lvl = Number(btn.dataset.bpLvl);
+                const track = btn.dataset.bpTrack;
+                const res = claimBPLevelReward(bpState, activeBPSeason, lvl, track, getBPRewardCallbacks());
+                if (res.success) {
+                    playSound('quest');
+                    triggerHaptic('success');
+                    showPopup(bonusText, res.label, 1400, 'gift');
+                    updateCoinUI();
+                    renderBattlePassModal();
+                    updateBPBannerUI();
+                }
+            });
+        });
+    }
+
+    if (bpTasksListEl) {
+        bpTasksListEl.innerHTML = '';
+        bpState.tasks.forEach(task => {
+            const pct = Math.min(100, Math.round((task.current / Math.max(1, task.target)) * 100));
+            const done = task.current >= task.target;
+            const actionHtml = task.claimed
+                ? `<span class="mission-claimed-badge">${icon('check', 'ic-xs')} Получено</span>`
+                : done
+                    ? `<button class="mission-claim-btn" data-bp-task="${task.id}">+${task.stars} ★</button>`
+                    : `<span class="mission-reward-text">+${task.stars} ★</span>`;
+
+            const item = document.createElement('div');
+            item.className = 'mission-item' + (done && !task.claimed ? ' completed' : '') + (task.claimed ? ' claimed' : '');
+            item.innerHTML = `
+                <div class="mission-icon">${renderIcon(task.icon, 'ic-sm')}</div>
+                <div class="mission-info">
+                    <span class="mission-text">${task.text}</span>
+                    <div class="mission-progress-bar"><div class="mission-progress-fill" style="width:${pct}%"></div></div>
+                    <span class="mission-progress-text">${task.current} / ${task.target}</span>
+                </div>
+                <div class="mission-reward">${actionHtml}</div>
+            `;
+            bpTasksListEl.appendChild(item);
+        });
+
+        bpTasksListEl.querySelectorAll('button[data-bp-task]').forEach(btn => {
+            safeClick(btn, () => {
+                const res = claimBPSeasonTask(bpState, btn.dataset.bpTask);
+                if (res.success) {
+                    playSound('mission_complete');
+                    triggerHaptic('success');
+                    showPopup(bonusText, `+${res.starsAdded} ★ Боевого пропуска!`, 1400, 'star');
+                    renderBattlePassModal();
+                    updateBPBannerUI();
+                }
+            });
+        });
+    }
+}
+
+function openBattlePassModal() {
+    if (!battlepassScreen) return;
+    renderBattlePassModal();
+    switchBPTab(currentBPTab);
+    showModal(battlepassScreen);
+}
 
 // ============ СЕЗОН, DAILY, КОМБО, МОНЕТЫ, XP ============
 function initSeason() {
@@ -837,6 +1053,7 @@ function updateCoinUI() {
     if (menuCoinsEl) menuCoinsEl.innerHTML = `${icon('coin', 'ic-xs ic-gold')} ${coins}`;
     if (gameCoinsEl) gameCoinsEl.innerHTML = `${icon('coin', 'ic-xs ic-gold')} ${gameState === GAME_STATES.PLAYING ? sessionCoins : coins}`;
     updateRerollMissionsBtn();
+    if (battlepassScreen?.classList.contains('open')) renderBattlePassModal();
 }
 
 // ============ МЕНЮ, МАГАЗИН, АПГРЕЙДЫ, КОЛЕСО ============
@@ -859,7 +1076,7 @@ function switchMenuTab(tabName) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
     const vp = $('tab-viewport'); if (vp) vp.scrollTop = 0;
     if (tabName === 'shop') { renderShop(); switchShopTab(currentShopTab); }
-    else if (tabName === 'tasks') { renderMissions(); updateChestUI(); updateWheelUI(); }
+    else if (tabName === 'tasks') { updateBPBannerUI(); renderMissions(); updateChestUI(); updateWheelUI(); }
     else if (tabName === 'profile') { updateLevelUI(); updatePrestigeUI(); renderProfileStats(); }
     updateTelegramBackButton();
 }
@@ -919,12 +1136,25 @@ function renderUpgrades() {
 
 function updateWheelUI() {
     const ready = canSpinWheel();
-    if (wheelBannerDescEl) wheelBannerDescEl.textContent = ready ? 'Бесплатный спин доступен' : `Следующий спин через ${getTimeUntilNextSpin()}`;
+    const dailyFree = isDailyWheelSpinAvailable();
+    const bonusSpins = getBonusWheelSpins();
+    if (wheelBannerDescEl) {
+        if (dailyFree && bonusSpins > 0) wheelBannerDescEl.textContent = `Бесплатный спин + ${bonusSpins} из БП`;
+        else if (dailyFree) wheelBannerDescEl.textContent = 'Бесплатный спин доступен';
+        else if (bonusSpins > 0) wheelBannerDescEl.textContent = `Доступно спинов из БП: ${bonusSpins}`;
+        else wheelBannerDescEl.textContent = `Следующий спин через ${getTimeUntilNextSpin()}`;
+    }
     if (wheelBannerDotEl) wheelBannerDotEl.classList.toggle('hidden', !ready);
-    if (wheelStatusEl) wheelStatusEl.textContent = ready ? 'Крути бесплатно и забирай приз' : `Следующий спин через: ${getTimeUntilNextSpin()}`;
+    if (wheelStatusEl) {
+        if (dailyFree) wheelStatusEl.textContent = bonusSpins > 0 ? `Бесплатный спин + ${bonusSpins} билетов БП` : 'Крути бесплатно и забирай приз';
+        else if (bonusSpins > 0) wheelStatusEl.textContent = `Доступно билетов из Боевого пропуска: ${bonusSpins}`;
+        else wheelStatusEl.textContent = `Следующий спин через: ${getTimeUntilNextSpin()}`;
+    }
     if (wheelSpinBtn && (!wheelController || !wheelController.isSpinning())) {
         wheelSpinBtn.disabled = !ready;
-        wheelSpinBtn.textContent = ready ? 'КРУТИТЬ БЕСПЛАТНО' : 'УЖЕ ИСПОЛЬЗОВАНО СЕГОДНЯ';
+        if (dailyFree) wheelSpinBtn.textContent = 'КРУТИТЬ БЕСПЛАТНО';
+        else if (bonusSpins > 0) wheelSpinBtn.textContent = `КРУТИТЬ (БИЛЕТОВ БП: ${bonusSpins})`;
+        else wheelSpinBtn.textContent = 'УЖЕ ИСПОЛЬЗОВАНО СЕГОДНЯ';
     }
     updateMissionsBadge();
 }
@@ -983,7 +1213,7 @@ function renderShop() {
     const entries = Object.entries(SKINS)
         .filter(([key, skin]) => {
             if (key === 'legend' && !unlockedSkins.includes('legend')) return false;
-            if ((skin.prestigeOnly || skin.eventOnly || skin.exclusiveOnly) && !unlockedSkins.includes(key)) return false;
+            if ((skin.prestigeOnly || skin.eventOnly || skin.exclusiveOnly || skin.bpOnly) && !unlockedSkins.includes(key)) return false;
             return true;
         })
         .sort(([, a], [, b]) => {
@@ -1002,7 +1232,7 @@ function renderShop() {
             const sep = document.createElement('div');
             sep.className = `shop-rarity-header rarity-${rarityKey}`;
             sep.innerHTML = rarityKey === 'legendary'
-                ? `${icon('crown', 'ic-xs')} ${rarity.label} · Колесо 2%`
+                ? `${icon('crown', 'ic-xs')} ${rarity.label} · Магазин и Колесо`
                 : rarity.label;
             skinListEl.appendChild(sep);
         }
@@ -1079,7 +1309,7 @@ function switchShopTab(tab) {
     if (upgradesListEl) upgradesListEl.style.display = currentShopTab === 'upgrades' ? 'flex' : 'none';
     if (!shopProgressEl) return;
     if (currentShopTab === 'skins') {
-        const totalVisible = Object.keys(SKINS).filter(k => k !== 'legend' && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly && (!SKINS[k].exclusiveOnly || unlockedSkins.includes(k))).length;
+        const totalVisible = Object.keys(SKINS).filter(k => k !== 'legend' && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly && (!SKINS[k].exclusiveOnly || unlockedSkins.includes(k)) && (!SKINS[k].bpOnly || unlockedSkins.includes(k))).length;
         const unlockedVisible = unlockedSkins.filter(k => SKINS[k] && k !== 'legend' && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly).length;
         shopProgressEl.innerText = `Открыто: ${unlockedVisible}/${totalVisible}`;
     } else {
@@ -1319,7 +1549,7 @@ function updateChestUI() {
 
 function rollChestReward(isRare = false) {
     const mult = isRare ? 3 : 1, r = Math.random();
-    const lockedSkins = Object.keys(SKINS).filter(s => !unlockedSkins.includes(s) && !SKINS[s].notBuyable && !SKINS[s].wheelOnly && !SKINS[s].exclusiveOnly);
+    const lockedSkins = Object.keys(SKINS).filter(s => !unlockedSkins.includes(s) && !SKINS[s].notBuyable && !SKINS[s].wheelOnly && !SKINS[s].exclusiveOnly && !SKINS[s].bpOnly);
     if (lockedSkins.length === 0 || r < 0.55) {
         const amount = [50, 80, 100, 150, 200][Math.floor(Math.random() * 5)] * mult;
         return { type: 'coins', amount, text: `+${amount} монет${isRare ? ' (x3)' : ''}` };
@@ -1448,7 +1678,8 @@ function renderMissions() {
 
 function updateMissionsBadge() {
     if (!missionsBadgeEl) return;
-    const totalPending = getMissionsStats(missions).available + chests.length + (canSpinWheel() ? 1 : 0);
+    syncBPSeason();
+    const totalPending = getMissionsStats(missions).available + chests.length + (canSpinWheel() ? 1 : 0) + getBPClaimableCount(bpState);
     missionsBadgeEl.textContent = totalPending;
     missionsBadgeEl.classList.toggle('hidden', totalPending <= 0);
 }
@@ -1817,9 +2048,11 @@ function reloadFromLocalAfterCloudMerge() {
     ownedPowerups = { ...DEFAULTS.POWERUPS, ...validateObject(safeGetItem(STORAGE_KEYS.POWERUPS, null), {}) };
     chests = validateArray(safeGetItem(STORAGE_KEYS.CHESTS, []), []);
     loadUpgrades();
+    syncBPSeason();
+    bpState = loadBPState(activeBPSeason.id);
     if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
     applyGraphicsMode();
-    updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); renderProfileStats();
+    updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateBPBannerUI(); updateSettingsUI(); renderProfileStats();
     applyBackground(); applySkinEffect();
     if (currentMenuTab === 'shop') renderShop();
     if (currentMenuTab === 'tasks') renderMissions();
@@ -2198,6 +2431,7 @@ function startGame(mode = gameMode) {
     if (secondChanceRaf) { cancelAnimationFrame(secondChanceRaf); secondChanceRaf = null; }
     if (timeAttackTimer) { clearInterval(timeAttackTimer); timeAttackTimer = null; }
 
+    syncBPSeason();
     gameMode = mode;
     gameState = GAME_STATES.PLAYING;
     document.body.classList.add('in-game');
@@ -2300,6 +2534,7 @@ function startGame(mode = gameMode) {
     stats.totalGames = (stats.totalGames || 0) + 1;
     stats.modeGames[gameMode] = (stats.modeGames[gameMode] || 0) + 1;
     saveStats();
+    updateBPSeasonTasks(bpState, 'gamesPlayed', 1);
     updateQuest('games', 1);
     if (gameMode === GAME_MODES.TIME) updateQuest('time_game', 1);
     updateMissionProgress(missions, 'games', 1);
@@ -2409,6 +2644,7 @@ function activateFury() {
     showPopup(comboText, 'РЕЖИМ ЯРОСТИ! x2 ОЧКИ', 1400, 'flame');
     playSound('fury'); triggerHaptic('heavy'); triggerHitStop(45);
     stats.totalFury = (stats.totalFury || 0) + 1; saveStats();
+    updateBPSeasonTasks(bpState, 'furyCount', 1);
     updateQuest('fury', 1); updateMissionProgress(missions, 'fury', 1); checkAchievements();
 }
 
@@ -2634,6 +2870,8 @@ function triggerGameOver() {
     if (gameMode === GAME_MODES.TIME && score > (stats.maxTimeScore || 0)) stats.maxTimeScore = score;
     saveStats(); totalScoreAllTime += score; saveTotalScore(); trackGameScore(score); addToLeaderboard(score, gameMode);
 
+    updateBPSeasonTasks(bpState, 'scoreSum', score);
+    updateBPBannerUI();
     addXP(Math.max(5, Math.round(score * 3 + combo * 2)));
     updateMissionProgress(missions, 'score', score, true);
     checkAchievements();
@@ -2654,6 +2892,8 @@ function triggerGameOver() {
             duelResultBoxEl.style.display = 'block';
             if (score > duelTarget) {
                 stats.duelsWon = (stats.duelsWon || 0) + 1;
+                updateBPSeasonTasks(bpState, 'duelsWon', 1);
+                updateBPBannerUI();
                 addCoins(75, { raw: true });
                 duelResultBoxEl.className = 'duel-result-box win';
                 if (duelResultTitleEl) duelResultTitleEl.textContent = 'ПОБЕДА В ДУЭЛИ! +75 монет';
@@ -2752,6 +2992,9 @@ function dropBlock() {
     if (isPerfect) {
         currentBlock.position.x = top.position.x; currentBlock.position.z = top.position.z; currentBlock.userData.squash = 0;
         runPerfects++;
+        addBPStars(bpState, BP_STARS_PER_PERFECT);
+        updateBPSeasonTasks(bpState, 'perfects', 1);
+        updateBPBannerUI();
         updateQuest('perfect_run', runPerfects, true);
         updateMissionProgress(missions, 'perfect_run', runPerfects, true);
         if (!runStartBroken) {
@@ -2763,6 +3006,7 @@ function dropBlock() {
         if (!dailyModifiers.noCombo) {
             const oldCombo = combo; combo++;
             if (combo > (stats.maxCombo || 0)) stats.maxCombo = combo;
+            updateBPSeasonTasks(bpState, 'maxCombo', combo, true);
             const upgrade = checkTierUpgrade(oldCombo, combo);
             if (upgrade) { playSound(upgrade.sound); showPopup(comboText, `${upgrade.name}! x${upgrade.multiplier}`, 1100, 'zap'); }
             if (combo >= 5) cameraZoomPulse = Math.min(0.055, 0.025 + (combo - 5) * 0.004);
@@ -2897,6 +3141,8 @@ function dropBlock() {
             addCoins(cRes.reward, { raw: true });
             stats.contractsWon = (stats.contractsWon || 0) + 1;
             saveStats();
+            updateBPSeasonTasks(bpState, 'duelsWon', 1);
+            updateBPBannerUI();
             playSound('victory'); triggerHaptic('success');
             showPopup(milestoneText, `КОНТРАКТ +${cRes.reward}`, 1700, 'scroll');
             updateQuest('contract_win', 1);
@@ -2973,7 +3219,7 @@ function goToMenu() {
     syncTelegramTheme(DARK_THEME_HEX);
     startScreen.style.display = 'flex';
     buildMenuShowcase();
-    updateCoinUI(); updateLevelUI(); updateChestUI(); updateWheelUI(); updateMissionsBadge(); renderDailyChallenge(); renderProfileStats();
+    updateCoinUI(); updateLevelUI(); updateChestUI(); updateWheelUI(); updateBPBannerUI(); updateMissionsBadge(); renderDailyChallenge(); renderProfileStats();
     if (currentMenuTab === 'shop') renderShop();
     if (currentMenuTab === 'tasks') renderMissions();
     updateTelegramBackButton();
@@ -3295,6 +3541,40 @@ function bindEvents() {
     document.querySelectorAll('.shop-tab').forEach(t => safeClick(t, () => switchShopTab(t.dataset.tab)));
     document.querySelectorAll('.lb-mode-tab').forEach(t => safeClick(t, () => { currentLbMode = t.dataset.mode; renderLeaderboard(); }));
     document.querySelectorAll('.ach-tab').forEach(t => safeClick(t, () => { currentAchCategory = t.dataset.achCat; renderAchievements(); }));
+    document.querySelectorAll('.bp-subtab').forEach(t => safeClick(t, () => switchBPTab(t.dataset.bpTab)));
+
+    safeClick(bpOpenBtn, openBattlePassModal);
+    safeClick($('close-battlepass'), () => hideModal(battlepassScreen));
+    safeClick(bpBuyPremiumBtn, () => {
+        syncBPSeason();
+        if (bpState.premiumUnlocked || coins < BP_PREMIUM_PRICE) {
+            triggerHaptic('error');
+            return;
+        }
+        coins -= BP_PREMIUM_PRICE;
+        safeSetItem(STORAGE_KEYS.COINS, coins);
+        bpState.premiumUnlocked = true;
+        import('./battle-pass.js?v=41').then(({ saveBPState }) => saveBPState(bpState)).catch(() => {});
+        scheduleCloudSave();
+        playSound('buy');
+        triggerHaptic('success');
+        showPopup(bonusText, 'ПРЕМИУМ БП АКТИВИРОВАН!', 1600, 'crown');
+        updateCoinUI();
+        renderBattlePassModal();
+        updateBPBannerUI();
+    });
+    safeClick(bpClaimAllBtn, () => {
+        syncBPSeason();
+        const cnt = claimAllAvailableBPRewards(bpState, activeBPSeason, getBPRewardCallbacks());
+        if (cnt > 0) {
+            playSound('quest');
+            triggerHaptic('success');
+            showPopup(bonusText, `Получено наград: ${cnt}`, 1500, 'gift');
+            updateCoinUI();
+            renderBattlePassModal();
+            updateBPBannerUI();
+        }
+    });
 
     safeClick($('shop-preview-reset'), () => {
         clearShopPreview();
@@ -3422,7 +3702,7 @@ function bindEvents() {
 
 function init() {
     hydrateIcons();
-    initThree(); applyGraphicsMode(); loadUpgrades(); bindEvents(); initSeason(); loadQuests(); initMissions(); initEvents();
+    initThree(); applyGraphicsMode(); loadUpgrades(); bindEvents(); initSeason(); loadQuests(); initMissions(); initEvents(); updateBPBannerUI();
     checkDailyStreak(); renderDailyChallenge();
     updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); setupAdminVisibility(); renderProfileStats();
     normalizeFontSizes(); syncTelegramTheme(DARK_THEME_HEX);
@@ -3431,28 +3711,4 @@ function init() {
     if (dailyRewardPending) setTimeout(showDailyReward, 450);
 
     if (wipeResult.wiped) {
-        const msg = wipeResult.gotSkin
-            ? 'ОБНОВЛЕНИЕ! +500 монет и облик «Первый вайп»'
-            : 'ОБНОВЛЕНИЕ! Компенсация +500 монет';
-        setTimeout(() => {
-            showPopup(milestoneText, msg, 3500, 'crown');
-            playSound('victory');
-            triggerHaptic('success');
-        }, 700);
-    }
-
-    const incomingDuel = getIncomingDuel(tg);
-    if (incomingDuel) {
-        setTimeout(() => showDuelInviteModal(incomingDuel), 650);
-    }
-
-    initCloudSync(() => {
-        reloadFromLocalAfterCloudMerge();
-        updateCloudStatusUI();
-    }).then(() => {
-        updateCloudStatusUI();
-        processIncomingGift();
-    });
-}
-
-init();
+        const msg = wipe
