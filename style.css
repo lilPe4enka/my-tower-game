@@ -1,23 +1,24 @@
 /* ==========================================================================
-   БАШНЯ ХАЙПА — Neo-Glass Arcade Design System
+   БАШНЯ ХАЙПА — Neo-Glass Arcade Design System (Adaptive + High-Contrast HUD)
    ========================================================================== */
 
 :root {
     --bg-deep: #0B0D17;
-    --surface: rgba(16, 19, 34, 0.72);
-    --surface-hover: rgba(28, 33, 58, 0.88);
+    --surface: rgba(16, 19, 34, 0.78);
+    --surface-dark-hud: rgba(14, 17, 32, 0.88);
+    --surface-hover: rgba(28, 33, 58, 0.92);
     --surface-solid: #14182B;
-    --border: rgba(255, 255, 255, 0.11);
-    --border-strong: rgba(255, 255, 255, 0.22);
+    --border: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.24);
     --text: #F8FAFC;
-    --text-muted: rgba(226, 232, 240, 0.65);
+    --text-muted: rgba(226, 232, 240, 0.72);
 
     --accent: #8B5CF6;
     --accent-2: #6366F1;
     --accent-glow: rgba(139, 92, 246, 0.45);
     --cyan: #06B6D4;
     --gold: #FBBF24;
-    --gold-glow: rgba(251, 191, 36, 0.4);
+    --gold-glow: rgba(251, 191, 36, 0.45);
     --success: #10B981;
     --danger: #F43F5E;
     --orange: #F97316;
@@ -31,6 +32,7 @@
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --tg-content-top: 0px;
+    --hud-side: clamp(10px, 3.2vw, 18px);
 }
 
 * {
@@ -45,6 +47,7 @@
 html, body {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--bg-deep);
@@ -105,6 +108,7 @@ canvas {
     align-items: center;
     justify-content: center;
     gap: 16px;
+    padding: 20px;
     transition: opacity 0.45s ease, transform 0.45s ease;
 }
 #splash-screen.splash-hidden {
@@ -113,8 +117,8 @@ canvas {
     pointer-events: none;
 }
 .splash-logo {
-    width: 78px;
-    height: 78px;
+    width: clamp(64px, 18vw, 82px);
+    height: clamp(64px, 18vw, 82px);
     border-radius: 24px;
     background: linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(6, 182, 212, 0.2));
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -126,7 +130,7 @@ canvas {
     animation: floatLogo 2.4s ease-in-out infinite;
 }
 .splash-title {
-    font-size: 26px;
+    font-size: clamp(22px, 6vw, 28px);
     font-weight: 900;
     letter-spacing: 1.5px;
     background: linear-gradient(135deg, #FFFFFF 20%, #C4B5FD 60%, #67E8F9 100%);
@@ -207,7 +211,7 @@ body.fury-active #hud::after {
 }
 
 /* ==========================================================================
-   ИГРОВОЙ HUD
+   ИГРОВОЙ HUD (КОНТРАСТНЫЙ ДЛЯ ЛЮБОГО ФОНА НЕБА)
    ========================================================================== */
 #hud {
     position: fixed;
@@ -223,13 +227,14 @@ body.in-game #hud {
 
 #top-left-hud {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 12px);
-    left: 14px;
+    top: calc(var(--safe-top) + var(--tg-content-top) + 10px);
+    left: var(--hud-side);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 5px;
     z-index: 20;
+    max-width: 46vw;
 }
 
 #mode-label {
@@ -238,23 +243,33 @@ body.in-game #hud {
     gap: 5px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--surface-dark-hud);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 11px;
+    font-size: clamp(10px, 2.8vw, 11px);
     font-weight: 800;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
     text-transform: uppercase;
-    color: var(--text);
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 #high-score {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text);
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
-    padding-left: 2px;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(14, 17, 32, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: clamp(10px, 2.8vw, 11px);
+    font-weight: 800;
+    color: #F8FAFC;
+    white-space: nowrap;
 }
 
 #game-coins {
@@ -263,13 +278,14 @@ body.in-game #hud {
     gap: 5px;
     padding: 5px 11px;
     border-radius: 999px;
-    background: rgba(251, 191, 36, 0.16);
-    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: var(--surface-dark-hud);
+    border: 1.5px solid rgba(251, 191, 36, 0.65);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--gold);
+    font-size: clamp(12px, 3.2vw, 13px);
+    font-weight: 900;
+    color: #FDE047;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     transition: transform 0.2s ease;
 }
 #game-coins.coin-pulse {
@@ -282,32 +298,33 @@ body.in-game #hud {
     gap: 5px;
     padding: 5px 11px;
     border-radius: 999px;
-    background: rgba(244, 63, 94, 0.22);
-    border: 1px solid rgba(244, 63, 94, 0.45);
+    background: rgba(32, 12, 24, 0.90);
+    border: 1.5px solid rgba(244, 63, 94, 0.75);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 14px;
+    font-size: clamp(12px, 3.4vw, 14px);
     font-weight: 900;
     color: #FDA4AF;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 
 #top-right-controls {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 12px);
-    right: 14px;
+    top: calc(var(--safe-top) + var(--tg-content-top) + 10px);
+    right: var(--hud-side);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: clamp(5px, 1.8vw, 8px);
     pointer-events: auto;
     z-index: 25;
 }
 
 #next-block-preview {
-    width: 34px;
-    height: 34px;
+    width: clamp(30px, 8.2vw, 36px);
+    height: clamp(30px, 8.2vw, 36px);
     border-radius: 11px;
-    border: 2px solid rgba(255, 255, 255, 0.45);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -316,18 +333,19 @@ body.in-game #hud {
 }
 
 .hud-icon-btn {
-    width: 38px;
-    height: 38px;
+    width: clamp(34px, 9vw, 38px);
+    height: clamp(34px, 9vw, 38px);
     border-radius: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--surface-dark-hud);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    color: var(--text);
+    color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
 }
 .hud-icon-btn:active {
@@ -337,15 +355,16 @@ body.in-game #hud {
 
 #score {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 62px);
+    top: calc(var(--safe-top) + var(--tg-content-top) + clamp(54px, 11vh, 66px));
     left: 50%;
     transform: translateX(-50%);
-    font-size: clamp(46px, 12vw, 68px);
+    font-size: clamp(42px, 11.5vw, 68px);
     font-weight: 900;
     line-height: 1;
     letter-spacing: -1px;
     color: #FFFFFF;
-    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+    -webkit-text-stroke: 1.5px rgba(14, 17, 32, 0.32);
+    text-shadow: 0 4px 16px rgba(11, 13, 23, 0.55), 0 2px 4px rgba(0, 0, 0, 0.45);
     z-index: 15;
     transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -355,7 +374,7 @@ body.in-game #hud {
 
 #combo-indicator {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 138px);
+    top: calc(var(--safe-top) + var(--tg-content-top) + clamp(118px, 21vh, 140px));
     left: 50%;
     transform: translateX(-50%) translateY(-6px);
     display: flex;
@@ -363,10 +382,11 @@ body.in-game #hud {
     gap: 8px;
     padding: 5px 12px;
     border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--surface-dark-hud);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s ease;
@@ -382,10 +402,10 @@ body.in-game #hud {
     letter-spacing: 0.4px;
 }
 .combo-progress-bar {
-    width: 64px;
+    width: clamp(50px, 16vw, 68px);
     height: 5px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.16);
     overflow: hidden;
 }
 #combo-progress-fill {
@@ -397,7 +417,7 @@ body.in-game #hud {
 
 #wind-indicator {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 174px);
+    top: calc(var(--safe-top) + var(--tg-content-top) + clamp(152px, 26vh, 176px));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -405,10 +425,11 @@ body.in-game #hud {
     gap: 8px;
     padding: 5px 12px;
     border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--surface-dark-hud);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
     z-index: 15;
 }
 #wind-left, #wind-right {
@@ -421,10 +442,10 @@ body.in-game #hud {
     transform: scale(1.2);
 }
 .wind-bar {
-    width: 76px;
+    width: clamp(60px, 18vw, 76px);
     height: 5px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.16);
     overflow: hidden;
 }
 #wind-fill {
@@ -440,8 +461,8 @@ body.in-game #hud {
 
 #active-powerups {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 116px);
-    right: 14px;
+    top: calc(var(--safe-top) + var(--tg-content-top) + 114px);
+    right: var(--hud-side);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -451,81 +472,102 @@ body.in-game #hud {
     width: 32px;
     height: 32px;
     border-radius: 10px;
-    background: rgba(139, 92, 246, 0.28);
-    border: 1px solid rgba(167, 139, 250, 0.5);
+    background: rgba(24, 18, 48, 0.90);
+    border: 1.5px solid rgba(167, 139, 250, 0.65);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
     display: flex;
     align-items: center;
     justify-content: center;
     color: #EDE9FE;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
+/* Контрастная плашка контракта для любого (в т.ч. светлого) фона игры */
 .contract-hud {
     position: fixed;
-    bottom: calc(var(--safe-bottom) + 56px);
+    bottom: calc(var(--safe-bottom) + clamp(16px, 3vh, 26px));
     left: 50%;
     transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
+    gap: 7px;
+    padding: 8px 16px;
     border-radius: 999px;
-    background: rgba(251, 191, 36, 0.18);
-    border: 1px solid rgba(251, 191, 36, 0.48);
+    background: rgba(14, 17, 32, 0.92);
+    border: 1.5px solid rgba(251, 191, 36, 0.85);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 12px;
-    font-weight: 800;
-    color: #FDE68A;
-    z-index: 22;
+    font-size: clamp(11px, 3vw, 13px);
+    font-weight: 900;
+    letter-spacing: 0.2px;
+    color: #FDE047;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 8px 24px rgba(11, 13, 23, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.25);
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+    z-index: 24;
+}
+.contract-hud .ic {
+    color: #FBBF24;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 .contract-hud.done {
-    background: rgba(16, 185, 129, 0.22);
-    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(10, 32, 26, 0.94);
+    border-color: rgba(16, 185, 129, 0.9);
     color: #6EE7B7;
 }
+.contract-hud.done .ic {
+    color: #34D399;
+}
 
+/* Контрастная плашка дуэли */
 .duel-hud {
     position: fixed;
-    bottom: calc(var(--safe-bottom) + 92px);
+    bottom: calc(var(--safe-bottom) + clamp(54px, 8vh, 66px));
     left: 50%;
     transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
+    gap: 7px;
+    padding: 8px 16px;
     border-radius: 999px;
-    background: rgba(244, 63, 94, 0.20);
-    border: 1px solid rgba(244, 63, 94, 0.52);
+    background: rgba(24, 12, 22, 0.92);
+    border: 1.5px solid rgba(244, 63, 94, 0.85);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 12px;
-    font-weight: 800;
+    font-size: clamp(11px, 3vw, 13px);
+    font-weight: 900;
     color: #FECDD3;
-    z-index: 22;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 8px 24px rgba(11, 13, 23, 0.45);
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+    z-index: 24;
 }
 .duel-hud.won {
-    background: rgba(16, 185, 129, 0.22);
-    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(10, 32, 26, 0.94);
+    border-color: rgba(16, 185, 129, 0.9);
     color: #6EE7B7;
 }
 
 /* Мини-квесты в левой части HUD */
 #quests {
     position: fixed;
-    top: calc(var(--safe-top) + var(--tg-content-top) + 122px);
-    left: 14px;
+    top: calc(var(--safe-top) + var(--tg-content-top) + 120px);
+    left: var(--hud-side);
     bottom: auto;
     transform: none;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
-    max-width: 176px;
-    max-height: 36vh;
+    gap: 5px;
+    max-width: clamp(140px, 42vw, 186px);
+    max-height: 34vh;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
@@ -537,13 +579,14 @@ body.in-game #hud {
 .quest-chip {
     padding: 5px 10px;
     border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--surface-dark-hud);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-muted);
+    font-size: clamp(10px, 2.7vw, 11px);
+    font-weight: 800;
+    color: #E2E8F0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
     white-space: nowrap;
     max-width: 100%;
     overflow: hidden;
@@ -553,7 +596,7 @@ body.in-game #hud {
     gap: 4px;
 }
 .quest-chip.done {
-    border-color: rgba(16, 185, 129, 0.55);
+    border-color: rgba(16, 185, 129, 0.72);
     color: #6EE7B7;
 }
 
@@ -564,13 +607,16 @@ body.in-game #hud {
     transform: translateX(-50%);
     padding: 8px 16px;
     border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--surface-dark-hud);
+    border: 1px solid rgba(255, 255, 255, 0.24);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text);
+    font-size: clamp(11px, 3vw, 12px);
+    font-weight: 800;
+    color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    max-width: calc(100vw - 28px);
+    text-align: center;
     white-space: nowrap;
     z-index: 20;
 }
@@ -583,14 +629,17 @@ body.in-game #hud {
     transform: translate(-50%, -50%) scale(0.75);
     padding: 8px 18px;
     border-radius: 999px;
-    background: rgba(16, 19, 34, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(14, 17, 32, 0.92);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
-    font-size: 16px;
+    font-size: clamp(14px, 3.8vw, 16px);
     font-weight: 900;
     letter-spacing: 0.5px;
     color: #FFFFFF;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -598,7 +647,7 @@ body.in-game #hud {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 .game-popup.show-popup {
     animation: popupFloat 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -616,7 +665,7 @@ body.in-game #hud {
     font-size: 13px;
     font-weight: 900;
     color: var(--gold);
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
     pointer-events: none;
     z-index: 44;
     display: inline-flex;
@@ -636,11 +685,12 @@ body.in-game #hud {
     transform: translateX(-50%) translateY(-10px);
     padding: 12px 20px;
     border-radius: var(--radius-lg);
-    background: var(--surface);
+    background: var(--surface-dark-hud);
     border: 1px solid var(--border-strong);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
     text-align: center;
+    max-width: calc(100vw - 28px);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s ease;
@@ -651,7 +701,7 @@ body.in-game #hud {
     transform: translateX(-50%) translateY(0);
 }
 .tower-height-meters {
-    font-size: 18px;
+    font-size: clamp(16px, 4.5vw, 18px);
     font-weight: 900;
 }
 .tower-height-compare {
@@ -668,7 +718,7 @@ body.in-game #hud {
 }
 
 /* ==========================================================================
-   ГЛАВНОЕ МЕНЮ (NEO-GLASS OVERLAY)
+   ГЛАВНОЕ МЕНЮ (NEO-GLASS OVERLAY + ПОЛНАЯ АДАПТАЦИЯ)
    ========================================================================== */
 #start-screen {
     position: fixed;
@@ -679,9 +729,9 @@ body.in-game #hud {
     justify-content: space-between;
     padding-top: calc(var(--safe-top) + var(--tg-content-top) + 10px);
     padding-bottom: calc(var(--safe-bottom) + 10px);
-    padding-left: 14px;
-    padding-right: 14px;
-    background: linear-gradient(180deg, rgba(11, 13, 23, 0.32) 0%, rgba(11, 13, 23, 0.16) 45%, rgba(11, 13, 23, 0.72) 100%);
+    padding-left: var(--hud-side);
+    padding-right: var(--hud-side);
+    background: linear-gradient(180deg, rgba(11, 13, 23, 0.34) 0%, rgba(11, 13, 23, 0.16) 45%, rgba(11, 13, 23, 0.74) 100%);
     pointer-events: none;
 }
 #start-screen > * {
@@ -692,24 +742,30 @@ body.in-game #hud {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 8px;
+    padding: clamp(8px, 2.2vw, 11px) clamp(10px, 3vw, 14px);
     border-radius: var(--radius-lg);
     background: var(--surface);
     border: 1px solid var(--border);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
     flex-shrink: 0;
+    min-width: 0;
 }
 .menu-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: clamp(8px, 2.2vw, 10px);
     min-width: 0;
+    flex: 1;
+}
+.menu-brand > div {
+    min-width: 0;
+    flex: 1;
 }
 .menu-logo {
-    width: 40px;
-    height: 40px;
+    width: clamp(34px, 9.5vw, 40px);
+    height: clamp(34px, 9.5vw, 40px);
     border-radius: 13px;
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
     display: flex;
@@ -720,37 +776,44 @@ body.in-game #hud {
     box-shadow: 0 6px 18px var(--accent-glow);
 }
 .menu-title {
-    font-size: 17px;
+    font-size: clamp(14px, 4.1vw, 17px);
     font-weight: 900;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
     line-height: 1.15;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .season-pill {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-top: 3px;
-    font-size: 10px;
+    margin-top: 2px;
+    font-size: clamp(9px, 2.5vw, 10px);
     font-weight: 700;
     color: var(--cyan);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 .menu-currencies {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
     flex-shrink: 0;
 }
 .streak-pill, .coins-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 6px 11px;
+    gap: 4px;
+    padding: clamp(5px, 1.4vw, 6px) clamp(8px, 2.4vw, 11px);
     border-radius: 999px;
-    font-size: 13px;
+    font-size: clamp(11px, 3vw, 13px);
     font-weight: 800;
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
+    white-space: nowrap;
 }
 .streak-pill {
     background: rgba(249, 115, 22, 0.18);
@@ -772,7 +835,7 @@ body.in-game #hud {
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 10px 0;
+    padding: 8px 0;
     scrollbar-width: none;
 }
 #tab-viewport::-webkit-scrollbar {
@@ -782,7 +845,7 @@ body.in-game #hud {
 .tab-pane {
     display: none;
     flex-direction: column;
-    gap: 10px;
+    gap: clamp(8px, 1.8vh, 10px);
     min-height: 100%;
 }
 .tab-pane.active {
@@ -800,9 +863,9 @@ body.in-game #hud {
 
 /* Баннер события */
 .event-banner {
-    padding: 12px 14px;
+    padding: clamp(10px, 2.2vh, 12px) 14px;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(16, 19, 34, 0.82));
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(16, 19, 34, 0.84));
     border: 1px solid rgba(255, 255, 255, 0.16);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
@@ -814,9 +877,9 @@ body.in-game #hud {
     gap: 10px;
 }
 .event-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
     background: rgba(255, 255, 255, 0.12);
     display: flex;
     align-items: center;
@@ -838,7 +901,7 @@ body.in-game #hud {
     color: var(--cyan);
 }
 .event-name {
-    font-size: 14px;
+    font-size: clamp(13px, 3.6vw, 14px);
     font-weight: 800;
 }
 .event-desc {
@@ -854,12 +917,13 @@ body.in-game #hud {
     background: rgba(255, 255, 255, 0.14);
     font-size: 11px;
     font-weight: 800;
+    flex-shrink: 0;
 }
 .event-progress-wrap {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 7px;
 }
 .event-progress-bar {
     flex: 1;
@@ -885,7 +949,7 @@ body.in-game #hud {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 11px 13px;
+    padding: clamp(9px, 2vh, 11px) 13px;
     border-radius: var(--radius-md);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -896,9 +960,9 @@ body.in-game #hud {
     opacity: 0.72;
 }
 .daily-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
     background: rgba(251, 191, 36, 0.15);
     color: var(--gold);
     display: flex;
@@ -920,7 +984,7 @@ body.in-game #hud {
     text-transform: uppercase;
 }
 .daily-name {
-    font-size: 14px;
+    font-size: clamp(13px, 3.6vw, 14px);
     font-weight: 800;
 }
 .daily-desc {
@@ -931,7 +995,7 @@ body.in-game #hud {
     text-overflow: ellipsis;
 }
 .daily-play-btn {
-    padding: 8px 13px;
+    padding: 8px 12px;
     border-radius: 11px;
     border: none;
     background: linear-gradient(135deg, var(--gold), var(--orange));
@@ -951,14 +1015,14 @@ body.in-game #hud {
 .main-modes {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: clamp(6px, 1.5vh, 8px);
 }
 .mode-btn {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 13px 15px;
+    gap: 11px;
+    padding: clamp(10px, 2.2vh, 13px) 14px;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
     background: var(--surface);
@@ -983,8 +1047,8 @@ body.in-game #hud {
     border-color: rgba(34, 211, 238, 0.32);
 }
 .mode-icon {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.12);
     display: flex;
@@ -994,11 +1058,12 @@ body.in-game #hud {
 }
 .mode-info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
 .mode-name {
-    font-size: 15px;
+    font-size: clamp(14px, 3.8vw, 15px);
     font-weight: 900;
     letter-spacing: 0.4px;
 }
@@ -1006,17 +1071,21 @@ body.in-game #hud {
     font-size: 11px;
     color: var(--text-muted);
     margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .mode-arrow {
     color: var(--text-muted);
     display: flex;
+    flex-shrink: 0;
 }
 
 /* Мини-режимы */
 .mini-modes-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: clamp(6px, 2vw, 8px);
 }
 .mini-mode-btn {
     display: flex;
@@ -1024,7 +1093,7 @@ body.in-game #hud {
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 11px 8px;
+    padding: clamp(9px, 1.8vh, 11px) 6px;
     border-radius: var(--radius-md);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -1033,6 +1102,7 @@ body.in-game #hud {
     color: var(--text);
     font-family: inherit;
     cursor: pointer;
+    min-width: 0;
     transition: transform 0.15s ease, background 0.2s ease;
 }
 .mini-mode-btn:active {
@@ -1044,8 +1114,12 @@ body.in-game #hud {
     display: flex;
 }
 .mini-mode-name {
-    font-size: 12px;
+    font-size: clamp(10px, 2.9vw, 12px);
     font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 /* Нижняя навигация */
@@ -1053,9 +1127,9 @@ body.in-game #hud {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 4px;
-    padding: 6px;
+    padding: 5px;
     border-radius: var(--radius-lg);
-    background: rgba(13, 16, 30, 0.86);
+    background: rgba(13, 16, 30, 0.90);
     border: 1px solid var(--border-strong);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
@@ -1068,13 +1142,13 @@ body.in-game #hud {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 7px 4px;
+    padding: 6px 4px;
     border-radius: 14px;
     border: none;
     background: transparent;
     color: var(--text-muted);
     font-family: inherit;
-    font-size: 11px;
+    font-size: clamp(10px, 2.8vw, 11px);
     font-weight: 700;
     cursor: pointer;
     transition: color 0.2s ease, background 0.2s ease;
@@ -1086,7 +1160,7 @@ body.in-game #hud {
 .nav-badge {
     position: absolute;
     top: 3px;
-    right: 14px;
+    right: 12px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
@@ -1107,7 +1181,7 @@ body.in-game #hud {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 12px;
+    padding: clamp(10px, 2.8vw, 12px);
     border-radius: var(--radius-lg);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -1185,7 +1259,6 @@ body.in-game #hud {
     gap: 8px;
 }
 
-/* Заголовки редкостей и бейджи редкости обликов */
 .shop-rarity-header {
     display: inline-flex;
     align-items: center;
@@ -1262,7 +1335,7 @@ body.in-game #hud {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding: 10px;
     border-radius: var(--radius-md);
     background: rgba(255, 255, 255, 0.04);
@@ -1274,11 +1347,12 @@ body.in-game #hud {
     align-items: center;
     gap: 10px;
     min-width: 0;
+    flex: 1;
 }
 .skin-preview {
     position: relative;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     border-radius: 12px;
     border: 1.5px solid rgba(255, 255, 255, 0.35);
     display: flex;
@@ -1333,7 +1407,7 @@ body.in-game #hud {
 }
 
 .skin-item button, .upgrade-buy-btn {
-    padding: 7px 12px;
+    padding: 7px 11px;
     border-radius: 10px;
     border: none;
     font-family: inherit;
@@ -1410,7 +1484,7 @@ body.in-game #hud {
     margin-top: 2px;
 }
 .upgrade-pip {
-    width: 16px;
+    width: 15px;
     height: 4px;
     border-radius: 99px;
     background: rgba(255, 255, 255, 0.14);
@@ -1419,7 +1493,7 @@ body.in-game #hud {
     background: var(--gold);
 }
 
-/* Баннер Боевого пропуска во вкладке Задания */
+/* Баннер Боевого пропуска */
 .bp-banner {
     width: 100%;
     display: flex;
@@ -1523,6 +1597,7 @@ body.in-game #hud {
 }
 .wheel-banner-info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
@@ -1540,6 +1615,7 @@ body.in-game #hud {
     border-radius: 50%;
     background: var(--success);
     box-shadow: 0 0 10px var(--success);
+    flex-shrink: 0;
 }
 .chest-count-badge {
     min-width: 24px;
@@ -1553,6 +1629,7 @@ body.in-game #hud {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .missions-header {
@@ -1586,6 +1663,7 @@ body.in-game #hud {
     font-size: 11px;
     font-weight: 800;
     cursor: pointer;
+    flex-shrink: 0;
 }
 .reroll-btn:disabled {
     opacity: 0.45;
@@ -1810,6 +1888,7 @@ body.in-game #hud {
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.06);
+    min-width: 0;
 }
 .pstat-val {
     font-size: 14px;
@@ -1877,8 +1956,8 @@ body.in-game #hud {
     display: none;
     align-items: center;
     justify-content: center;
-    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
-    background: rgba(6, 8, 16, 0.72);
+    padding: calc(var(--safe-top) + 14px) clamp(12px, 4vw, 18px) calc(var(--safe-bottom) + 14px);
+    background: rgba(6, 8, 16, 0.76);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -1889,17 +1968,17 @@ body.in-game #hud {
 .modal-content {
     position: relative;
     width: 100%;
-    max-width: 420px;
-    max-height: 86vh;
+    max-width: 430px;
+    max-height: 88dvh;
     overflow-y: auto;
-    padding: 20px 18px;
+    padding: clamp(16px, 4vw, 20px) clamp(14px, 3.8vw, 18px);
     border-radius: var(--radius-xl);
     background: var(--surface-solid);
     border: 1px solid var(--border-strong);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
     scrollbar-width: none;
 }
 .modal-content::-webkit-scrollbar {
@@ -1910,7 +1989,7 @@ body.in-game #hud {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    font-size: 19px;
+    font-size: clamp(17px, 4.6vw, 19px);
     font-weight: 900;
     text-align: center;
 }
@@ -1942,7 +2021,7 @@ body.in-game #hud {
     gap: 10px;
 }
 .bp-modal-season {
-    font-size: 16px;
+    font-size: clamp(14px, 4vw, 16px);
     font-weight: 900;
 }
 .bp-modal-dates {
@@ -2069,7 +2148,7 @@ body.in-game #hud {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    max-height: 36vh;
+    max-height: 36dvh;
     overflow-y: auto;
     scrollbar-width: none;
 }
@@ -2110,6 +2189,7 @@ body.in-game #hud {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     font-size: 11px;
+    min-width: 0;
 }
 .bp-slot.prem {
     border-color: rgba(251, 191, 36, 0.25);
@@ -2117,6 +2197,8 @@ body.in-game #hud {
 .bp-slot-label {
     font-weight: 700;
     line-height: 1.25;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .bp-slot-btn {
     padding: 4px 8px;
@@ -2195,7 +2277,7 @@ body.in-game #hud {
     font-weight: 900;
 }
 .final-score {
-    font-size: 48px;
+    font-size: clamp(40px, 11vw, 52px);
     font-weight: 900;
     text-align: center;
     line-height: 1;
@@ -2213,6 +2295,7 @@ body.in-game #hud {
     font-size: 12px;
     font-weight: 800;
     color: var(--gold);
+    flex-wrap: wrap;
 }
 
 .duel-result-box {
@@ -2332,7 +2415,7 @@ body.in-game #hud {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    max-height: 52vh;
+    max-height: 52dvh;
     overflow-y: auto;
     scrollbar-width: none;
 }
@@ -2466,6 +2549,7 @@ body.in-game #hud {
     align-items: flex-end;
     font-size: 11px;
     font-weight: 800;
+    flex-shrink: 0;
 }
 .contract-stake {
     color: var(--danger);
@@ -2543,6 +2627,7 @@ body.in-game #hud {
     font-size: 11px;
     font-weight: 800;
     color: var(--gold);
+    flex-shrink: 0;
 }
 
 .lb-best-card {
@@ -2598,7 +2683,7 @@ body.in-game #hud {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: 55vh;
+    max-height: 55dvh;
     overflow-y: auto;
 }
 .rules-block h3 {
@@ -2646,6 +2731,7 @@ body.in-game #hud {
     font-size: 11px;
     font-weight: 800;
     cursor: pointer;
+    flex-shrink: 0;
 }
 .toggle-btn[data-on="false"] {
     background: rgba(255, 255, 255, 0.12);
@@ -2743,7 +2829,7 @@ body.in-game #hud {
 
 /* Ежедневная награда, Сундуки, Колесо, Мини-игры, Событие, Престиж */
 .daily-coins-reward, .prestige-reward-text, .chest-reward, .wheel-result {
-    font-size: 22px;
+    font-size: clamp(19px, 5.2vw, 22px);
     font-weight: 900;
     color: var(--gold);
     text-align: center;
@@ -2774,8 +2860,8 @@ body.in-game #hud {
 
 .wheel-wrap {
     position: relative;
-    width: 260px;
-    height: 260px;
+    width: min(260px, 64vw, 38dvh);
+    height: min(260px, 64vw, 38dvh);
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -2793,8 +2879,8 @@ body.in-game #hud {
 }
 #wheel-canvas {
     position: static;
-    width: 260px;
-    height: 260px;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
 }
 .wheel-status, .minigames-status {
@@ -2825,6 +2911,7 @@ body.in-game #hud {
 }
 .minigame-card-info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -2852,6 +2939,7 @@ body.in-game #hud {
     font-size: 11px;
     font-weight: 800;
     cursor: pointer;
+    flex-shrink: 0;
 }
 .minigame-stage, .minigame-result {
     flex-direction: column;
@@ -2881,7 +2969,7 @@ body.in-game #hud {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    max-height: 42vh;
+    max-height: 42dvh;
     overflow-y: auto;
 }
 .prestige-preview-list > div {
@@ -2926,6 +3014,7 @@ body.in-game #hud {
 }
 .event-reward-content {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
@@ -2950,11 +3039,13 @@ body.in-game #hud {
     font-size: 10px;
     font-weight: 900;
     cursor: pointer;
+    flex-shrink: 0;
 }
 .event-claimed-badge, .event-locked-badge {
     font-size: 10px;
     font-weight: 800;
     color: var(--text-muted);
+    flex-shrink: 0;
 }
 .event-claimed-badge {
     color: var(--success);
@@ -2973,6 +3064,7 @@ body.in-game #hud {
     background: var(--surface-solid);
     border: 1px solid rgba(251, 191, 36, 0.5);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    max-width: calc(100vw - 24px);
     opacity: 0;
     transition: opacity 0.3s ease, transform 0.3s ease;
     z-index: 95;
@@ -2991,10 +3083,96 @@ body.in-game #hud {
     color: var(--text-muted);
 }
 
+/* ==========================================================================
+   МЕДИА-ЗАПРОСЫ ДЛЯ УЗКИХ, НИЗКИХ И ШИРОКИХ ЭКРАНОВ
+   ========================================================================== */
+
+/* Узкие экраны (iPhone SE, 320px–374px) */
+@media (max-width: 374px) {
+    .menu-header {
+        padding: 7px 10px;
+        gap: 6px;
+    }
+    .menu-logo {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+    }
+    .menu-title {
+        font-size: 13px;
+    }
+    .season-pill {
+        font-size: 8.5px;
+    }
+    .streak-pill, .coins-pill {
+        padding: 4px 7px;
+        font-size: 10.5px;
+    }
+    .bp-tracks-row {
+        grid-template-columns: 1fr;
+    }
+    .profile-stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+    .pstat-item {
+        padding: 7px 8px;
+    }
+    #quests {
+        max-width: 144px;
+    }
+}
+
+/* Короткие экраны по высоте (iPhone SE, старые Android, альбомная ориентация) */
+@media (max-height: 690px) {
+    #start-screen {
+        padding-top: calc(var(--safe-top) + var(--tg-content-top) + 6px);
+        padding-bottom: calc(var(--safe-bottom) + 6px);
+    }
+    .event-banner, .daily-challenge-banner {
+        padding: 8px 11px;
+    }
+    .mode-btn {
+        padding: 9px 12px;
+    }
+    .mode-icon {
+        width: 34px;
+        height: 34px;
+    }
+    .mini-mode-btn {
+        padding: 7px 6px;
+    }
+    #score {
+        top: calc(var(--safe-top) + var(--tg-content-top) + 48px);
+        font-size: 40px;
+    }
+    #combo-indicator {
+        top: calc(var(--safe-top) + var(--tg-content-top) + 100px);
+    }
+    #wind-indicator {
+        top: calc(var(--safe-top) + var(--tg-content-top) + 132px);
+    }
+    #quests {
+        top: calc(var(--safe-top) + var(--tg-content-top) + 108px);
+        max-height: 28vh;
+    }
+}
+
+/* Планшеты и десктоп (Telegram Desktop / Web) */
 @media (min-width: 600px) {
     #start-screen {
         max-width: 460px;
         left: 50%;
         transform: translateX(-50%);
+    }
+    #top-left-hud {
+        left: max(20px, calc(50vw - 240px));
+    }
+    #top-right-controls, #active-powerups {
+        right: max(20px, calc(50vw - 240px));
+    }
+    #quests {
+        left: max(20px, calc(50vw - 240px));
+        max-width: 210px;
     }
 }
