@@ -64,7 +64,11 @@ function getState() {
     if (!raw || raw.date !== today) {
         return { date: today, playsToday: 0, lastPlayTs: 0 };
     }
-    return raw;
+    return {
+        date: today,
+        playsToday: Math.max(0, Number(raw.playsToday) || 0),
+        lastPlayTs: Math.max(0, Number(raw.lastPlayTs) || 0),
+    };
 }
 
 function saveState(st) {
@@ -101,7 +105,9 @@ export function formatCooldown(ms) {
 }
 
 export function calculateMinigameReward(gameDef, result) {
-    const ratio = result.maxScore > 0 ? Math.max(0.25, Math.min(1.5, result.score / result.maxScore)) : (result.success ? 1 : 0.3);
+    const ratio = result.maxScore > 0
+        ? Math.max(0.25, Math.min(1.5, result.score / result.maxScore))
+        : (result.success ? 1 : 0.3);
     const mult = result.success ? Math.max(1, ratio * 1.25) : ratio * 0.5;
     return {
         coins: Math.max(5, Math.round(gameDef.reward.coins * mult)),
@@ -116,9 +122,9 @@ function initSafeCrack(container, onComplete) {
     let attempts = 8;
     let angle = 0;
     let dir = 1;
-    let speed = 2.4;
-    let zoneStart = Math.random() * Math.PI * 2;
-    let zoneSize = 0.78;
+    let speed = 2.3;
+    let zoneStart = 0.8;
+    let zoneSize = 0.8;
     let ended = false;
     let rafId = null;
     let lastTs = performance.now();
@@ -136,7 +142,7 @@ function initSafeCrack(container, onComplete) {
     const hitsEl = container.querySelector('#mg-safe-hits');
     const attEl = container.querySelector('#mg-safe-att');
 
-    const SIZE = 220;
+    const SIZE = 210;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = SIZE * dpr;
     canvas.height = SIZE * dpr;
@@ -145,26 +151,33 @@ function initSafeCrack(container, onComplete) {
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    const cx = SIZE / 2, cy = SIZE / 2, r = 82;
+    const cx = SIZE / 2, cy = SIZE / 2, r = 78;
 
     function norm(a) {
         const t = Math.PI * 2;
         return ((a % t) + t) % t;
     }
 
+    function pickNextZone() {
+        const offset = 0.95 + Math.random() * 2.4;
+        zoneStart = norm(angle + offset);
+    }
+
+    pickNextZone();
+
     function draw() {
         ctx.clearRect(0, 0, SIZE, SIZE);
 
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.lineWidth = 18;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 16;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(cx, cy, r, zoneStart, zoneStart + zoneSize);
         ctx.strokeStyle = '#FBBF24';
-        ctx.lineWidth = 18;
+        ctx.lineWidth = 16;
         ctx.lineCap = 'round';
         ctx.shadowColor = 'rgba(251, 191, 36, 0.75)';
         ctx.shadowBlur = 12;
@@ -174,7 +187,7 @@ function initSafeCrack(container, onComplete) {
         const mx = cx + Math.cos(angle) * r;
         const my = cy + Math.sin(angle) * r;
         ctx.beginPath();
-        ctx.arc(mx, my, 10, 0, Math.PI * 2);
+        ctx.arc(mx, my, 9, 0, Math.PI * 2);
         ctx.fillStyle = '#FFFFFF';
         ctx.shadowColor = '#38BDF8';
         ctx.shadowBlur = 14;
@@ -185,15 +198,15 @@ function initSafeCrack(container, onComplete) {
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 44, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
         ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
         ctx.stroke();
 
         ctx.fillStyle = '#F8FAFC';
-        ctx.font = '900 32px Rubik, sans-serif';
+        ctx.font = '900 30px Rubik, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(TARGET_HITS - hits), cx, cy + 2);
@@ -214,16 +227,16 @@ function initSafeCrack(container, onComplete) {
     function onTap(e) {
         if (ended) return;
         e.preventDefault();
-        const diff = norm(norm(angle) - norm(zoneStart));
-        const hit = diff <= zoneSize + 0.08;
+        const rel = norm(norm(angle) - norm(zoneStart));
+        const hit = rel <= zoneSize + 0.09 || rel >= Math.PI * 2 - 0.09;
 
         attempts--;
         if (hit) {
             hits++;
             dir *= -1;
-            speed = Math.min(4.4, speed + 0.35);
-            zoneSize = Math.max(0.42, zoneSize - 0.06);
-            zoneStart = norm(angle + Math.PI * (0.6 + Math.random() * 0.8));
+            speed = Math.min(4.2, speed + 0.32);
+            zoneSize = Math.max(0.45, zoneSize - 0.05);
+            pickNextZone();
         }
 
         if (hitsEl) hitsEl.textContent = `${hits} / ${TARGET_HITS}`;
@@ -263,6 +276,12 @@ function initMemoryPairs(container, onComplete) {
     let timeLeft = 30;
     let locked = false;
     let ended = false;
+    const timeouts = [];
+
+    function schedule(fn, ms) {
+        const id = setTimeout(() => { if (!ended) fn(); }, ms);
+        timeouts.push(id);
+    }
 
     container.innerHTML = `
         <div class="mg-hud">
@@ -287,6 +306,7 @@ function initMemoryPairs(container, onComplete) {
         if (ended) return;
         ended = true;
         clearInterval(timerId);
+        timeouts.forEach(clearTimeout);
         onComplete({
             success,
             score: matchedCount,
@@ -319,10 +339,10 @@ function initMemoryPairs(container, onComplete) {
                     if (pairsEl) pairsEl.textContent = `${matchedCount} / 6`;
                     flipped = [];
                     locked = false;
-                    if (matchedCount >= 6) setTimeout(() => finish(true), 250);
+                    if (matchedCount >= 6) schedule(() => finish(true), 250);
                 } else {
                     a.classList.add('wrong'); b.classList.add('wrong');
-                    setTimeout(() => {
+                    schedule(() => {
                         a.classList.remove('flipped', 'wrong'); b.classList.remove('flipped', 'wrong');
                         a.textContent = '?'; b.textContent = '?';
                         flipped = [];
@@ -338,13 +358,14 @@ function initMemoryPairs(container, onComplete) {
         destroy() {
             ended = true;
             clearInterval(timerId);
+            timeouts.forEach(clearTimeout);
         },
     };
 }
 
 // ================= 3. ЗВЁЗДНЫЙ ДОЖДЬ =================
 function initStarRain(container, onComplete) {
-    const W = 260, H = 240;
+    const W = 260, H = 220;
     const TARGET = 12;
     let score = 0;
     let timeLeft = 16;
@@ -362,7 +383,7 @@ function initStarRain(container, onComplete) {
             <span class="mg-hud-pill timer">${icon('clock', 'ic-xs')} <span id="mg-rain-time">${timeLeft}</span>с</span>
         </div>
         <canvas id="mg-rain-canvas" class="mg-canvas"></canvas>
-        <div class="mg-hint">Води пальцем по экрану: лови золото и кристаллы, избегай красных сфер</div>
+        <div class="mg-hint">Води пальцем или мышью: лови кристаллы, избегай красных сфер</div>
     `;
 
     const canvas = container.querySelector('#mg-rain-canvas');
@@ -398,9 +419,12 @@ function initStarRain(container, onComplete) {
     }
 
     function movePaddle(e) {
+        if (ended) return;
         const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        paddleX = Math.max(paddleW / 2, Math.min(W - paddleW / 2, clientX - rect.left));
+        if (!rect.width) return;
+        const scaleX = W / rect.width;
+        const rawX = e.clientX !== undefined ? (e.clientX - rect.left) * scaleX : paddleX;
+        paddleX = Math.max(paddleW / 2, Math.min(W - paddleW / 2, rawX));
     }
 
     canvas.addEventListener('pointermove', movePaddle);
@@ -427,7 +451,7 @@ function initStarRain(container, onComplete) {
 
         ctx.clearRect(0, 0, W, H);
 
-        const py = H - 22;
+        const py = H - 20;
         const pGrad = ctx.createLinearGradient(paddleX - paddleW / 2, py, paddleX + paddleW / 2, py);
         pGrad.addColorStop(0, '#8B5CF6');
         pGrad.addColorStop(1, '#06B6D4');
@@ -715,7 +739,7 @@ function initSimonNeon(container, onComplete) {
     function playRound() {
         accepting = false;
         inputIdx = 0;
-        const len = round + 2; // 3, 4, 5, 6 шагов
+        const len = round + 2;
         sequence = Array.from({ length: len }, () => Math.floor(Math.random() * 4));
         if (roundEl) roundEl.textContent = `${round} / ${TOTAL_ROUNDS}`;
         if (stateEl) stateEl.textContent = 'Смотри...';
