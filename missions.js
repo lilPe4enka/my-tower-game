@@ -1,97 +1,74 @@
-// missions.js — расширенная система ежедневных миссий (42 миссии, баланс сложности и реролл)
+// missions.js — ежедневные миссии с таймером обновления и рероллом
 
 import { safeGetItem, safeSetItem } from './utils.js?v=18';
 
 const MISSIONS_STORAGE_KEY = 'towerDailyMissions';
-const MISSIONS_REROLL_KEY = 'towerMissionsReroll';
-const DAILY_MISSIONS_COUNT = 5;
+const MISSIONS_REROLL_KEY = 'towerMissionsRerolls';
 
-const MISSIONS_POOL = [
-    // === ЛЁГКИЕ (tier: 'easy') ===
-    { id: 'blocks_25',     tier: 'easy',   type: 'blocks',        target: 25,  icon: '🧱', text: 'Поставь 25 блоков',              reward: { coins: 35, xp: 40 } },
-    { id: 'perfect_5',     tier: 'easy',   type: 'perfect',       target: 5,   icon: '🎯', text: 'Сделай 5 идеалов',               reward: { coins: 40, xp: 45 } },
-    { id: 'games_3',       tier: 'easy',   type: 'games',         target: 3,   icon: '🎮', text: 'Сыграй 3 игры',                  reward: { coins: 40, xp: 50 } },
-    { id: 'combo_3',       tier: 'easy',   type: 'combo',         target: 3,   icon: '🔥', text: 'Собери серию x3',                reward: { coins: 45, xp: 50 } },
-    { id: 'score_20',      tier: 'easy',   type: 'score',         target: 20,  icon: '🏠', text: 'Набери 20 очков за игру',        reward: { coins: 45, xp: 55 } },
-    { id: 'coins_80',      tier: 'easy',   type: 'coins',         target: 80,  icon: '🪙', text: 'Заработай 80 монет',             reward: { coins: 50, xp: 50 } },
-    { id: 'xp_120',        tier: 'easy',   type: 'xp',            target: 120, icon: '⭐', text: 'Получи 120 опыта',               reward: { coins: 45, xp: 60 } },
-    { id: 'cut_10',        tier: 'easy',   type: 'cut',           target: 10,  icon: '✂️', text: 'Сделай 10 срезов блоков',        reward: { coins: 40, xp: 45 } },
-    { id: 'golden_2',      tier: 'easy',   type: 'golden',        target: 2,   icon: '👑', text: 'Поймай 2 золотых идеально',      reward: { coins: 50, xp: 55 } },
-    { id: 'pstart_3',      tier: 'easy',   type: 'perfect_start', target: 3,   icon: '🚀', text: 'Первые 3 блока игры идеально',   reward: { coins: 55, xp: 55 } },
-    { id: 'minigame_1',    tier: 'easy',   type: 'minigame_play', target: 1,   icon: '🎲', text: 'Сыграй 1 мини-игру',             reward: { coins: 45, xp: 50 } },
-    { id: 'powerup_1',     tier: 'easy',   type: 'powerup_use',   target: 1,   icon: '⚡', text: 'Используй способность в игре',   reward: { coins: 55, xp: 50 } },
-    { id: 'clean_20',      tier: 'easy',   type: 'clean_score',   target: 20,  icon: '🧘', text: '20 очков без способностей',      reward: { coins: 55, xp: 60 } },
-
-    // === СРЕДНИЕ (tier: 'medium') ===
-    { id: 'blocks_60',     tier: 'medium', type: 'blocks',          target: 60,  icon: '🏗️', text: 'Поставь 60 блоков',              reward: { coins: 75, xp: 75 } },
-    { id: 'perfect_15',    tier: 'medium', type: 'perfect',         target: 15,  icon: '🎯', text: 'Сделай 15 идеалов',              reward: { coins: 85, xp: 85 } },
-    { id: 'perfect_run_8', tier: 'medium', type: 'perfect_run',     target: 8,   icon: '🏹', text: '8 идеалов за одну игру',         reward: { coins: 90, xp: 85 } },
-    { id: 'games_6',       tier: 'medium', type: 'games',           target: 6,   icon: '🕹️', text: 'Сыграй 6 игр',                   reward: { coins: 75, xp: 85 } },
-    { id: 'combo_6',       tier: 'medium', type: 'combo',           target: 6,   icon: '💥', text: 'Собери серию x6',                reward: { coins: 95, xp: 100 } },
-    { id: 'score_40',      tier: 'medium', type: 'score',           target: 40,  icon: '🏰', text: 'Набери 40 очков за игру',        reward: { coins: 100, xp: 100 } },
-    { id: 'fury_1',        tier: 'medium', type: 'fury',            target: 1,   icon: '😡', text: 'Активируй Ярость 1 раз',         reward: { coins: 75, xp: 80 } },
-    { id: 'bomb_2',        tier: 'medium', type: 'bomb',            target: 2,   icon: '💣', text: 'Обезвредь 2 бомбы идеально',     reward: { coins: 85, xp: 80 } },
-    { id: 'width_grow_2',  tier: 'medium', type: 'width_grow',      target: 2,   icon: '✨', text: 'Расширь блок серией 2 раза',     reward: { coins: 95, xp: 90 } },
-    { id: 'storm_20',      tier: 'medium', type: 'storm_score',     target: 20,  icon: '🌪️', text: '20 очков в режиме «Шторм»',      reward: { coins: 95, xp: 90 } },
-    { id: 'time_25',       tier: 'medium', type: 'time_score',      target: 25,  icon: '⏱️', text: '25 очков в режиме «На время»',   reward: { coins: 90, xp: 90 } },
-    { id: 'mirror_20',     tier: 'medium', type: 'mirror_score',    target: 20,  icon: '🪞', text: '20 очков в «Зеркальном»',        reward: { coins: 95, xp: 90 } },
-    { id: 'antigrav_rot1', tier: 'medium', type: 'antigrav_rot',    target: 1,   icon: '🪐', text: 'Переживи поворот в Антиграв.',   reward: { coins: 100, xp: 95 } },
-    { id: 'coins_200',     tier: 'medium', type: 'coins',           target: 200, icon: '💰', text: 'Заработай 200 монет',            reward: { coins: 95, xp: 90 } },
-    { id: 'minigame_3',    tier: 'medium', type: 'minigame_play',   target: 3,   icon: '🎪', text: 'Сыграй 3 мини-игры',             reward: { coins: 90, xp: 95 } },
-
-    // === СЛОЖНЫЕ / ОСОБЫЕ (tier: 'hard') ===
-    { id: 'blocks_120',    tier: 'hard',   type: 'blocks',          target: 120, icon: '🏙️', text: 'Поставь 120 блоков',             reward: { coins: 130, xp: 120 } },
-    { id: 'perfect_30',    tier: 'hard',   type: 'perfect',         target: 30,  icon: '💎', text: 'Сделай 30 идеалов',              reward: { coins: 140, xp: 130 } },
-    { id: 'combo_10',      tier: 'hard',   type: 'combo',           target: 10,  icon: '⚡', text: 'Собери серию x10',               reward: { coins: 160, chest: true, rare: false } },
-    { id: 'score_75',      tier: 'hard',   type: 'score',           target: 75,  icon: '🗼', text: 'Набери 75 очков за игру',        reward: { coins: 150, chest: true, rare: false } },
-    { id: 'fury_3',        tier: 'hard',   type: 'fury',            target: 3,   icon: '👹', text: 'Активируй Ярость 3 раза',        reward: { coins: 140, chest: true, rare: false } },
-    { id: 'antigrav_35',   tier: 'hard',   type: 'antigrav_score',  target: 35,  icon: '🌌', text: '35 очков в «Антигравитации»',    reward: { coins: 160, chest: true, rare: false } },
-    { id: 'clean_45',      tier: 'hard',   type: 'clean_score',     target: 45,  icon: '🥋', text: '45 очков без способностей',      reward: { coins: 150, xp: 130 } },
-    { id: 'pstart_6',      tier: 'hard',   type: 'perfect_start',   target: 6,   icon: '☄️', text: 'Первые 6 блоков игры идеально',  reward: { coins: 150, chest: true, rare: false } },
-    { id: 'contract_1',    tier: 'hard',   type: 'contract_win',    target: 1,   icon: '📜', text: 'Выполни 1 контракт',             reward: { coins: 140, chest: true, rare: false } },
-    { id: 'secret_1',      tier: 'hard',   type: 'secret',          target: 1,   icon: '🌟', text: 'Поймай 1 секретный блок',        reward: { coins: 130, chest: true, rare: true } },
-    { id: 'xp_350',        tier: 'hard',   type: 'xp',              target: 350, icon: '🏅', text: 'Получи 350 опыта',               reward: { coins: 110, chest: true, rare: false } },
+const MISSION_TEMPLATES = [
+    { type: 'perfect',       icon: 'target',  text: 'Сделай {target} идеальных попаданий',       targets: [8, 15, 25, 35],       rewards: [{ coins: 45, xp: 30 }, { coins: 80, xp: 55 }, { coins: 130, xp: 90 }, { coins: 180, xp: 120 }] },
+    { type: 'combo',         icon: 'flame',   text: 'Достигни серии комбо x{target} за забег',     targets: [4, 6, 8, 12],         rewards: [{ coins: 50, xp: 35 }, { coins: 85, xp: 60 }, { coins: 135, xp: 95 }, { coins: 195, xp: 130 }] },
+    { type: 'score',         icon: 'trophy',  text: 'Набери {target} очков за один забег',         targets: [25, 45, 70, 100],     rewards: [{ coins: 55, xp: 40 }, { coins: 95, xp: 65 }, { coins: 150, xp: 105 }, { coins: 210, xp: 145 }] },
+    { type: 'games',         icon: 'gamepad', text: 'Сыграй {target} игр в любом режиме',          targets: [3, 5, 8, 12],         rewards: [{ coins: 40, xp: 30 }, { coins: 75, xp: 50 }, { coins: 120, xp: 85 }, { coins: 170, xp: 115 }] },
+    { type: 'blocks',        icon: 'layers',  text: 'Поставь {target} блоков всего',               targets: [35, 75, 130, 200],    rewards: [{ coins: 45, xp: 35 }, { coins: 80, xp: 55 }, { coins: 130, xp: 90 }, { coins: 185, xp: 125 }] },
+    { type: 'coins',         icon: 'coin',    text: 'Собери {target} монет',                       targets: [80, 180, 350, 600],   rewards: [{ coins: 50, xp: 30 }, { coins: 90, xp: 55 }, { coins: 145, xp: 90 }, { coins: 210, xp: 130 }] },
+    { type: 'xp',            icon: 'sparkles',text: 'Получи {target} очков опыта',                 targets: [70, 150, 280, 450],   rewards: [{ coins: 45, xp: 40 }, { coins: 85, xp: 70 }, { coins: 135, xp: 110 }, { coins: 190, xp: 150 }] },
+    { type: 'fury',          icon: 'zap',     text: 'Активируй режим Ярости {target} раз',        targets: [1, 2, 4, 6],          rewards: [{ coins: 55, xp: 40 }, { coins: 95, xp: 70 }, { coins: 155, xp: 110 }, { chest: true, rare: true }] },
+    { type: 'golden',        icon: 'crown',   text: 'Сделай {target} золотых идеалов',             targets: [2, 4, 7, 10],         rewards: [{ coins: 60, xp: 45 }, { coins: 105, xp: 75 }, { coins: 160, xp: 115 }, { chest: true, rare: true }] },
+    { type: 'bomb',          icon: 'bomb',    text: 'Идеально поставь {target} бомб',              targets: [1, 3, 5, 8],          rewards: [{ coins: 65, xp: 45 }, { coins: 115, xp: 80 }, { coins: 175, xp: 120 }, { chest: true, rare: true }] },
+    { type: 'secret',        icon: 'star',    text: 'Поймай {target} секретных блоков',            targets: [1, 2, 4, 6],          rewards: [{ coins: 70, xp: 50 }, { coins: 125, xp: 85 }, { chest: true, rare: false }, { chest: true, rare: true }] },
+    { type: 'cut',           icon: 'scissors',text: 'Выполни {target} срезов края блока',          targets: [10, 20, 35, 55],      rewards: [{ coins: 40, xp: 30 }, { coins: 75, xp: 50 }, { coins: 120, xp: 80 }, { coins: 170, xp: 110 }] },
+    { type: 'clean_score',   icon: 'shield',  text: 'Набери {target} очков без бустов за забег',   targets: [20, 40, 65, 95],      rewards: [{ coins: 60, xp: 45 }, { coins: 105, xp: 75 }, { coins: 165, xp: 115 }, { coins: 225, xp: 150 }] },
+    { type: 'time_score',    icon: 'clock',   text: 'Набери {target} очков в режиме «На время»',   targets: [20, 40, 65, 95],      rewards: [{ coins: 55, xp: 40 }, { coins: 100, xp: 70 }, { coins: 155, xp: 110 }, { coins: 215, xp: 145 }] },
+    { type: 'storm_score',   icon: 'wind',    text: 'Набери {target} очков в режиме «Шторм»',     targets: [15, 30, 50, 75],      rewards: [{ coins: 65, xp: 45 }, { coins: 115, xp: 80 }, { coins: 170, xp: 120 }, { chest: true, rare: true }] },
+    { type: 'mirror_score',  icon: 'mirror',  text: 'Набери {target} очков в «Зеркальном»',        targets: [15, 30, 50, 75],      rewards: [{ coins: 65, xp: 45 }, { coins: 115, xp: 80 }, { coins: 170, xp: 120 }, { chest: true, rare: true }] },
+    { type: 'antigrav_score',icon: 'orbit',   text: 'Набери {target} очков в «Антигравитации»',  targets: [15, 35, 60, 90],      rewards: [{ coins: 70, xp: 50 }, { coins: 120, xp: 85 }, { coins: 180, xp: 125 }, { chest: true, rare: true }] },
+    { type: 'antigrav_rot',  icon: 'orbit',   text: 'Соверши {target} поворотов камеры на 90°',    targets: [1, 2, 4, 6],          rewards: [{ coins: 60, xp: 45 }, { coins: 105, xp: 75 }, { coins: 160, xp: 115 }, { chest: true, rare: true }] },
+    { type: 'perfect_start', icon: 'zap',     text: 'Сделай {target} идеалов со старта забега',     targets: [3, 5, 8, 12],         rewards: [{ coins: 60, xp: 45 }, { coins: 110, xp: 75 }, { coins: 165, xp: 115 }, { chest: true, rare: true }] },
+    { type: 'width_grow',    icon: 'sparkles',text: 'Расширь башню серией комбо {target} раз',    targets: [1, 2, 4, 6],          rewards: [{ coins: 55, xp: 40 }, { coins: 95, xp: 65 }, { coins: 150, xp: 105 }, { coins: 205, xp: 140 }] },
+    { type: 'powerup_use',   icon: 'zap',     text: 'Активируй {target} бустов перед забегами',   targets: [2, 4, 7, 10],         rewards: [{ coins: 45, xp: 30 }, { coins: 85, xp: 55 }, { coins: 135, xp: 90 }, { coins: 185, xp: 125 }] },
+    { type: 'contract_win',  icon: 'scroll',  text: 'Выполни {target} контрактов за день',         targets: [1, 2, 4, 6],          rewards: [{ coins: 75, xp: 55 }, { coins: 130, xp: 90 }, { chest: true, rare: true }, { chest: true, rare: true }] },
+    { type: 'minigame_play', icon: 'dice',    text: 'Сыграй {target} мини-игр',                    targets: [1, 3, 5, 8],          rewards: [{ coins: 50, xp: 35 }, { coins: 90, xp: 65 }, { coins: 140, xp: 100 }, { chest: true, rare: false }] },
 ];
 
-function pickFromTier(tier, count, excludeIds, usedTypes, selected) {
-    let pool = MISSIONS_POOL.filter(m => m.tier === tier && !excludeIds.has(m.id));
-    if (pool.length < count) {
-        pool = MISSIONS_POOL.filter(m => m.tier === tier);
-    }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    let picked = 0;
+function createMissionFromTemplate(tpl, diffIdx, salt = '') {
+    const idx = Math.max(0, Math.min(tpl.targets.length - 1, diffIdx));
+    const target = tpl.targets[idx];
+    const reward = { ...tpl.rewards[idx] };
+    return {
+        id: `${tpl.type}_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}${salt}`,
+        type: tpl.type,
+        icon: tpl.icon,
+        text: tpl.text.replace('{target}', String(target)),
+        target,
+        current: 0,
+        reward,
+        completed: false,
+        claimed: false,
+    };
+}
 
-    for (const m of shuffled) {
-        if (picked >= count) break;
-        if (usedTypes.has(m.type) || selected.some(s => s.id === m.id)) continue;
-        usedTypes.add(m.type);
-        selected.push({ ...m, current: 0, completed: false, claimed: false });
-        picked++;
+export function generateDailyMissions() {
+    const pool = [...MISSION_TEMPLATES];
+    const picked = [];
+    for (let i = 0; i < 5 && pool.length > 0; i++) {
+        const randIdx = Math.floor(Math.random() * pool.length);
+        const tpl = pool.splice(randIdx, 1)[0];
+        const diffIdx = Math.min(3, Math.floor(Math.random() * 3) + (i >= 3 ? 1 : 0));
+        picked.push(createMissionFromTemplate(tpl, diffIdx, `_${i}`));
     }
     return picked;
 }
 
-function generateDailyMissions(excludeIds = []) {
-    const excludeSet = new Set(excludeIds);
-    const selected = [];
-    const usedTypes = new Set();
-
-    // Баланс дня: 2 лёгкие + 2 средние + 1 сложная/особая
-    pickFromTier('easy', 2, excludeSet, usedTypes, selected);
-    pickFromTier('medium', 2, excludeSet, usedTypes, selected);
-    pickFromTier('hard', 1, excludeSet, usedTypes, selected);
-
-    // Страховка на добор до 5 миссий
-    const rest = [...MISSIONS_POOL].sort(() => Math.random() - 0.5);
-    for (const m of rest) {
-        if (selected.length >= DAILY_MISSIONS_COUNT) break;
-        if (selected.some(s => s.id === m.id) || usedTypes.has(m.type)) continue;
-        usedTypes.add(m.type);
-        selected.push({ ...m, current: 0, completed: false, claimed: false });
+export function loadMissions() {
+    const today = new Date().toDateString();
+    const saved = safeGetItem(MISSIONS_STORAGE_KEY, null);
+    if (saved && saved.date === today && Array.isArray(saved.missions) && saved.missions.length > 0) {
+        return saved.missions;
     }
-
-    saveMissions(selected);
-    return selected;
+    const fresh = generateDailyMissions();
+    saveMissions(fresh);
+    return fresh;
 }
 
 export function saveMissions(missions) {
@@ -101,105 +78,83 @@ export function saveMissions(missions) {
     });
 }
 
-export function loadMissions() {
+function getRerollState() {
     const today = new Date().toDateString();
-    const saved = safeGetItem(MISSIONS_STORAGE_KEY, null);
-    if (saved && saved.date === today && Array.isArray(saved.missions) && saved.missions.length > 0) {
-        return saved.missions;
+    const raw = safeGetItem(MISSIONS_REROLL_KEY, null);
+    if (raw && raw.date === today) {
+        return { date: today, count: Math.max(0, Number(raw.count) || 0) };
     }
-    return generateDailyMissions();
+    return { date: today, count: 0 };
 }
 
-export function updateMissionProgress(missions, type, value, isMax = false) {
-    if (!Array.isArray(missions) || !value) return false;
-    let changed = false;
+export function getMissionRerollCost() {
+    const st = getRerollState();
+    return 40 + st.count * 25;
+}
 
+export function rerollDailyMissions() {
+    const st = getRerollState();
+    st.count += 1;
+    safeSetItem(MISSIONS_REROLL_KEY, st);
+    const fresh = generateDailyMissions();
+    saveMissions(fresh);
+    return fresh;
+}
+
+export function updateMissionProgress(missions, type, amount, isMax = false) {
+    if (!Array.isArray(missions)) return false;
+    let changed = false;
     for (const m of missions) {
-        if (m.type !== type || m.completed) continue;
+        if (m.type !== type || m.claimed) continue;
+        const prev = m.current || 0;
         if (isMax) {
-            if (value > m.current) {
-                m.current = Math.min(m.target, Math.floor(value));
-                changed = true;
-            }
+            m.current = Math.max(prev, Math.min(m.target, Number(amount) || 0));
         } else {
-            m.current = Math.min(m.target, m.current + Math.floor(value));
-            changed = true;
+            m.current = Math.min(m.target, prev + (Number(amount) || 0));
         }
         if (m.current >= m.target) {
             m.completed = true;
         }
+        if (m.current !== prev || m.completed) changed = true;
     }
-
     if (changed) saveMissions(missions);
     return changed;
 }
 
 export function claimMissionReward(missionId, missions, addCoins, addXP, addChest) {
     if (!Array.isArray(missions)) return { success: false };
-    const mission = missions.find(m => m.id === missionId);
-    if (!mission || !mission.completed || mission.claimed) {
+    const m = missions.find(item => item.id === missionId);
+    if (!m || m.claimed || (!m.completed && m.current < m.target)) {
         return { success: false };
     }
-
-    mission.claimed = true;
-    saveMissions(missions);
-
-    const r = mission.reward || {};
+    m.completed = true;
+    m.claimed = true;
+    const r = m.reward || {};
     if (r.coins && typeof addCoins === 'function') addCoins(r.coins);
     if (r.xp && typeof addXP === 'function') addXP(r.xp);
-    if (r.chest && typeof addChest === 'function') {
-        addChest('mission', { rare: Boolean(r.rare) });
-    }
-
-    return { success: true, mission };
+    if (r.chest && typeof addChest === 'function') addChest('mission', { rare: Boolean(r.rare) });
+    saveMissions(missions);
+    return { success: true, mission: m };
 }
 
 export function getMissionsStats(missions) {
-    if (!Array.isArray(missions)) {
-        return { total: 0, completed: 0, claimed: 0, available: 0 };
-    }
-    const total = missions.length;
-    const completed = missions.filter(m => m.completed).length;
-    const claimed = missions.filter(m => m.claimed).length;
-    const available = missions.filter(m => m.completed && !m.claimed).length;
-    return { total, completed, claimed, available };
-}
-
-export function getMissionProgress(mission) {
-    if (!mission || !mission.target) return 0;
-    return Math.min(100, Math.round((mission.current / mission.target) * 100));
+    const list = Array.isArray(missions) ? missions : [];
+    const total = list.length;
+    const completed = list.filter(m => m.completed || m.current >= m.target).length;
+    const available = list.filter(m => (m.completed || m.current >= m.target) && !m.claimed).length;
+    return { total, completed, available };
 }
 
 export function formatMissionReward(reward) {
     if (!reward) return '';
+    if (reward.chest) return reward.rare ? 'Редкий сундук' : 'Сундук';
     const parts = [];
-    if (reward.coins) parts.push(`+${reward.coins} 🪙`);
-    if (reward.xp) parts.push(`+${reward.xp} ⭐`);
-    if (reward.chest) parts.push(reward.rare ? '✨ Сундук' : '📦 Сундук');
+    if (reward.coins) parts.push(`+${reward.coins} монет`);
+    if (reward.xp) parts.push(`+${reward.xp} XP`);
     return parts.join(' · ');
 }
 
-export function getMissionRerollCount() {
-    const today = new Date().toDateString();
-    const data = safeGetItem(MISSIONS_REROLL_KEY, { date: today, count: 0 });
-    if (!data || data.date !== today) return 0;
-    return data.count || 0;
-}
-
-export function getMissionRerollCost() {
-    const count = getMissionRerollCount();
-    return Math.min(300, 100 + count * 50);
-}
-
-export function recordMissionReroll() {
-    const today = new Date().toDateString();
-    const count = getMissionRerollCount() + 1;
-    safeSetItem(MISSIONS_REROLL_KEY, { date: today, count });
-    return count;
-}
-
-export function rerollDailyMissions(currentMissions = []) {
-    const prevIds = Array.isArray(currentMissions) ? currentMissions.map(m => m.id) : [];
-    recordMissionReroll();
-    return generateDailyMissions(prevIds);
+export function getMissionProgress(mission) {
+    if (!mission || !mission.target) return 0;
+    return Math.min(100, Math.round(((mission.current || 0) / mission.target) * 100));
 }
