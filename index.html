@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="style.css?v=40">
+    <link rel="stylesheet" href="style.css?v=41">
     <script type="importmap">
     {
         "imports": {
@@ -169,7 +169,7 @@
                     </div>
                     <div id="shop-progress" class="shop-progress">Открыто: 1/25</div>
                     <div id="shop-preview-bar" class="shop-preview-bar" style="display:none;">
-                        <span id="shop-preview-name">3D-примерка: —</span>
+                        <span id="shop-preview-name">Предпросмотр: —</span>
                         <button id="shop-preview-reset" class="shop-preview-reset" type="button">Сбросить</button>
                     </div>
                     <div id="skin-list" class="shop-list"></div>
@@ -180,6 +180,19 @@
             <!-- Вкладка: ЗАДАНИЯ -->
             <div id="tab-tasks" class="tab-pane">
                 <div class="tasks-section">
+                    <button id="bp-open-btn" class="bp-banner" type="button">
+                        <span class="bp-banner-icon"><i data-icon="crown" data-icon-class="ic-md ic-gold"></i></span>
+                        <div class="bp-banner-info">
+                            <div class="bp-banner-top">
+                                <span id="bp-banner-season" class="bp-banner-title">Боевой пропуск</span>
+                                <span id="bp-banner-lvl" class="bp-banner-lvl">Ур. 0/50</span>
+                            </div>
+                            <div class="bp-banner-bar"><div id="bp-banner-fill" class="bp-banner-fill"></div></div>
+                            <span id="bp-banner-sub" class="bp-banner-sub">Звёзды за идеалы и задачи сезона</span>
+                        </div>
+                        <span id="bp-banner-badge" class="chest-count-badge rare" style="display:none;">0</span>
+                    </button>
+
                     <div class="tasks-quick-banners">
                         <button id="wheel-btn" class="wheel-banner" type="button">
                             <span class="wheel-banner-icon"><i data-icon="wheel" data-icon-class="ic-md"></i></span>
@@ -321,6 +334,49 @@
     </div>
 
     <!-- ============ МОДАЛКИ ============ -->
+
+    <!-- Боевой пропуск -->
+    <div id="battlepass-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content bp-modal-content">
+            <div class="bp-header">
+                <div>
+                    <div id="bp-season-title" class="bp-modal-season">Сезон 1 · Ледяная цитадель</div>
+                    <div id="bp-season-dates" class="bp-modal-dates">01.12.2026 – 31.12.2026</div>
+                </div>
+                <div id="bp-level-pill" class="bp-level-pill">Ур. 0/50</div>
+            </div>
+
+            <div class="bp-stars-box">
+                <div class="bp-stars-row">
+                    <span id="bp-stars-text">0 / 5000 звёзд</span>
+                    <span id="bp-next-star-text">+3 ★ за идеал</span>
+                </div>
+                <div class="bp-stars-bar"><div id="bp-stars-fill" class="bp-stars-fill"></div></div>
+            </div>
+
+            <div class="bp-premium-card">
+                <div class="bp-premium-info">
+                    <div class="bp-premium-title"><i data-icon="crown" data-icon-class="ic-xs ic-gold"></i> Премиум-ветка (50 ур.)</div>
+                    <div class="bp-premium-desc">Эпики, спины Колеса каждые 10 ур., монеты, бусты и финальный легендарный облик. Можно купить в любой момент и забрать все пройденные награды.</div>
+                </div>
+                <button id="bp-buy-premium-btn" class="bp-buy-btn" type="button">75 000</button>
+            </div>
+
+            <div class="bp-subtabs">
+                <button class="bp-subtab active" data-bp-tab="rewards" type="button">Награды (50 ур.)</button>
+                <button class="bp-subtab" data-bp-tab="tasks" type="button">Задачи сезона</button>
+            </div>
+
+            <div id="bp-claim-all-wrap" class="bp-claim-all-wrap">
+                <button id="bp-claim-all-btn" class="btn-primary bp-claim-all-btn" type="button">ЗАБРАТЬ ВСЕ ДОСТУПНЫЕ</button>
+            </div>
+
+            <div id="bp-rewards-list" class="bp-rewards-list"></div>
+            <div id="bp-tasks-list" class="bp-tasks-list" style="display:none;"></div>
+
+            <button id="close-battlepass" class="btn-secondary">ЗАКРЫТЬ</button>
+        </div>
+    </div>
 
     <!-- Выбор бустов и контракта -->
     <div id="powerups-screen" class="screen modal" role="dialog" aria-modal="true" aria-hidden="true">
@@ -665,6 +721,6 @@
         </div>
     </div>
 
-    <script type="module" src="game.js?v=40"></script>
+    <script type="module" src="game.js?v=41"></script>
 </body>
 </html>
