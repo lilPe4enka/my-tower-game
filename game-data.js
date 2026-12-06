@@ -1,4 +1,4 @@
-// game-data.js — скины, редкости, биомы неба, сезоны, испытания дня, бусты и квесты
+// game-data.js — скины (включая 12 сезонов БП), редкости, биомы неба, сезоны, испытания дня, бусты и квесты
 
 export const BASE_COLORS = ['#FF6B9D', '#FF8E53', '#FFD93D', '#6BCB77', '#4D96FF', '#9B5DE5'];
 
@@ -58,7 +58,7 @@ export const SKINS = {
         modifiers: { coinMult: 1.03 },
     },
 
-    // ================= РЕДКИЕ (1 500 – 7 800, отсортированы по цене) =================
+    // ================= РЕДКИЕ (1 500 – 7 800) =================
     dots: {
         name: 'Горошек',
         rarity: 'rare',
@@ -132,7 +132,6 @@ export const SKINS = {
         colors: ['#BAE6FD', '#7DD3FC', '#F0F9FF', '#38BDF8', '#0EA5E9'],
         modifiers: { coinMult: 1.10, scoreMult: 1.08, xpMult: 1.08, speedMult: 0.96 },
     },
-    // +5 новых редких скинов (6400 – 7800)
     terrace_moss: {
         name: 'Моховой уступ',
         rarity: 'rare',
@@ -175,7 +174,7 @@ export const SKINS = {
         modifiers: { coinMult: 1.15, scoreMult: 1.13, xpMult: 1.12, speedMult: 0.94 },
     },
 
-    // ================= ЭПИЧЕСКИЕ (8 500 – 26 000, отсортированы по цене) =================
+    // ================= ЭПИЧЕСКИЕ (8 500 – 26 500) =================
     emerald: {
         name: 'Изумруд',
         rarity: 'epic',
@@ -266,7 +265,6 @@ export const SKINS = {
         colors: ['#06B6D4', '#3B82F6', '#A855F7', '#EC4899', '#F59E0B'],
         modifiers: { coinMult: 1.35, scoreMult: 1.32, xpMult: 1.31, speedMult: 0.89 },
     },
-    // +5 новых эпических скинов (22 500 – 26 500)
     solar_flare: {
         name: 'Солнечная вспышка',
         rarity: 'epic',
@@ -313,8 +311,7 @@ export const SKINS = {
         modifiers: { coinMult: 1.41, scoreMult: 1.40, xpMult: 1.38, speedMult: 0.87 },
     },
 
-    // ================= ЛЕГЕНДАРНЫЕ (9 обликов: 5 за 40k+, 2 из Колеса 2%, 2 особых/трофейных) =================
-    // Покупаемые в магазине (от 40 000 монет — строго лучше любого эпика)
+    // ================= ЛЕГЕНДАРНЫЕ МАГАЗИНА И КОЛЕСА =================
     titan_forge: {
         name: 'Кузня титанов',
         rarity: 'legendary',
@@ -360,8 +357,6 @@ export const SKINS = {
         colors: ['#0F172A', '#06B6D4', '#8B5CF6', '#F43F5E', '#FDE047'],
         modifiers: { coinMult: 1.78, scoreMult: 1.72, xpMult: 1.70, speedMult: 0.82 },
     },
-
-    // Из Колеса удачи (2% шанс — мощные бусты)
     midas: {
         name: 'Король Мидас',
         rarity: 'legendary',
@@ -382,8 +377,6 @@ export const SKINS = {
         colors: ['#FEF08A', '#F97316', '#EF4444', '#991B1B', '#31102F'],
         modifiers: { coinMult: 1.62, scoreMult: 1.82, xpMult: 1.72, speedMult: 0.83 },
     },
-
-    // Особые / трофейные легендарки
     first_wipe_leg: {
         name: 'Первый вайп',
         rarity: 'legendary',
@@ -405,6 +398,67 @@ export const SKINS = {
         colors: ['#FDE047', '#F43F5E', '#22D3EE', '#A855F7', '#FFFFFF'],
         modifiers: { coinMult: 1.90, scoreMult: 1.85, xpMult: 1.85, speedMult: 0.82 },
     },
+
+    // ================= ЭКСКЛЮЗИВЫ БОЕВОГО ПРОПУСКА (12 СЕЗОНОВ) =================
+    // Сезон 1 (Декабрь 2026 — Ледяной цитадель)
+    bp_s1_base: { name: 'Снежный кирпич', rarity: 'common', price: 0, bpOnly: true, pattern: 'bricks', colors: ['#CBD5E1', '#94A3B8', '#E2E8F0', '#64748B', '#F8FAFC'], modifiers: { coinMult: 1.04 } },
+    bp_s1_prem: { name: 'Северный кристалл', rarity: 'epic', price: 0, bpOnly: true, pattern: 'frost', effect: 'ice', colors: ['#0284C7', '#38BDF8', '#E0F2FE', '#0369A1', '#7DD3FC'], modifiers: { coinMult: 1.24, scoreMult: 1.20, xpMult: 1.20 } },
+    bp_s1_leg:  { name: 'Владыка Стужи', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'gem', effect: 'ice', colors: ['#0C4A6E', '#0284C7', '#67E8F9', '#F0F9FF', '#38BDF8'], modifiers: { coinMult: 1.38, scoreMult: 1.34, xpMult: 1.32, speedMult: 0.90 } },
+
+    // Сезон 2 (Январь 2027 — Неоновый мегаполис)
+    bp_s2_base: { name: 'Неоновая сетка', rarity: 'common', price: 0, bpOnly: true, pattern: 'grid', colors: ['#3B82F6', '#60A5FA', '#1D4ED8', '#93C5FD', '#1E3A8A'], modifiers: { xpMult: 1.04 } },
+    bp_s2_prem: { name: 'Кибер-импульс', rarity: 'epic', price: 0, bpOnly: true, pattern: 'circuit', effect: 'neon', colors: ['#7C3AED', '#EC4899', '#22D3EE', '#4C1D95', '#F472B6'], modifiers: { coinMult: 1.24, scoreMult: 1.22, xpMult: 1.18 } },
+    bp_s2_leg:  { name: 'Архитектор Сети', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'synth', effect: 'holographic', colors: ['#090D16', '#06B6D4', '#E879F9', '#FACC15', '#3B82F6'], modifiers: { coinMult: 1.38, scoreMult: 1.35, xpMult: 1.32, speedMult: 0.90 } },
+
+    // Сезон 3 (Февраль 2027 — Вулканический разлом)
+    bp_s3_base: { name: 'Пепельный камень', rarity: 'common', price: 0, bpOnly: true, pattern: 'dots', colors: ['#57534E', '#78716C', '#A8A29E', '#44403C', '#D6D3D1'], modifiers: { scoreMult: 1.04 } },
+    bp_s3_prem: { name: 'Лавовый поток', rarity: 'epic', price: 0, bpOnly: true, pattern: 'magma', effect: 'fire', colors: ['#7F1D1D', '#DC2626', '#F97316', '#FDE047', '#450A0A'], modifiers: { coinMult: 1.22, scoreMult: 1.24, xpMult: 1.18 } },
+    bp_s3_leg:  { name: 'Сердце Вулкана', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'runes', effect: 'fire', colors: ['#1C1917', '#EA580C', '#FACC15', '#EF4444', '#FFFBEB'], modifiers: { coinMult: 1.36, scoreMult: 1.38, xpMult: 1.32, speedMult: 0.90 } },
+
+    // Сезон 4 (Март 2027 — Цветущий рассвет)
+    bp_s4_base: { name: 'Весенний росток', rarity: 'common', price: 0, bpOnly: true, pattern: 'stripes', colors: ['#86EFAC', '#4ADE80', '#BBF7D0', '#22C55E', '#DCFCE7'], modifiers: { coinMult: 1.04 } },
+    bp_s4_prem: { name: 'Цветущая сакура', rarity: 'epic', price: 0, bpOnly: true, pattern: 'sakura', effect: 'stars', colors: ['#F472B6', '#FBCFE8', '#FB7185', '#FDE68A', '#BE185D'], modifiers: { coinMult: 1.25, scoreMult: 1.20, xpMult: 1.22 } },
+    bp_s4_leg:  { name: 'Дух Весны', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'holo', effect: 'stars', colors: ['#10B981', '#F472B6', '#FDE047', '#A7F3D0', '#FFFFFF'], modifiers: { coinMult: 1.40, scoreMult: 1.33, xpMult: 1.35, speedMult: 0.90 } },
+
+    // Сезон 5 (Апрель 2027 — Звёздная обсерватория)
+    bp_s5_base: { name: 'Лунная пыль', rarity: 'common', price: 0, bpOnly: true, pattern: 'dots', colors: ['#94A3B8', '#CBD5E1', '#64748B', '#E2E8F0', '#475569'], modifiers: { xpMult: 1.04 } },
+    bp_s5_prem: { name: 'Туманность Ориона', rarity: 'epic', price: 0, bpOnly: true, pattern: 'stars', effect: 'stars', colors: ['#312E81', '#6D28D9', '#C084FC', '#38BDF8', '#1E1B4B'], modifiers: { coinMult: 1.22, scoreMult: 1.22, xpMult: 1.24 } },
+    bp_s5_leg:  { name: 'Хранитель Орбит', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'astral', effect: 'holographic', colors: ['#0F172A', '#6366F1', '#22D3EE', '#F472B6', '#FDE047'], modifiers: { coinMult: 1.37, scoreMult: 1.36, xpMult: 1.37, speedMult: 0.90 } },
+
+    // Сезон 6 (Май 2027 — Изумрудная долина)
+    bp_s6_base: { name: 'Лесной мох', rarity: 'common', price: 0, bpOnly: true, pattern: 'bamboo', colors: ['#4D7C0F', '#65A30D', '#A3E635', '#3F6212', '#D9F99D'], modifiers: { coinMult: 1.04 } },
+    bp_s6_prem: { name: 'Нефритовый узор', rarity: 'epic', price: 0, bpOnly: true, pattern: 'gem', effect: 'ice', colors: ['#047857', '#10B981', '#6EE7B7', '#064E3B', '#A7F3D0'], modifiers: { coinMult: 1.25, scoreMult: 1.21, xpMult: 1.21 } },
+    bp_s6_leg:  { name: 'Изумрудный Голем', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'runes', effect: 'holographic', colors: ['#022C22', '#059669', '#34D399', '#FBBF24', '#ECFDF5'], modifiers: { coinMult: 1.40, scoreMult: 1.35, xpMult: 1.34, speedMult: 0.90 } },
+
+    // Сезон 7 (Июнь 2027 — Солнечный зенит)
+    bp_s7_base: { name: 'Янтарный песок', rarity: 'common', price: 0, bpOnly: true, pattern: 'waves', colors: ['#FCD34D', '#FBBF24', '#FDE68A', '#F59E0B', '#FEF3C7'], modifiers: { coinMult: 1.04 } },
+    bp_s7_prem: { name: 'Солнечный диск', rarity: 'epic', price: 0, bpOnly: true, pattern: 'hex', effect: 'fire', colors: ['#B45309', '#F59E0B', '#FDE047', '#FB923C', '#78350F'], modifiers: { coinMult: 1.26, scoreMult: 1.22, xpMult: 1.20 } },
+    bp_s7_leg:  { name: 'Аватар Солнца', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'royal', effect: 'fire', colors: ['#78350F', '#F59E0B', '#FEF08A', '#FFFFFF', '#EA580C'], modifiers: { coinMult: 1.42, scoreMult: 1.35, xpMult: 1.33, speedMult: 0.90 } },
+
+    // Сезон 8 (Июль 2027 — Океанская бездна)
+    bp_s8_base: { name: 'Морская галька', rarity: 'common', price: 0, bpOnly: true, pattern: 'waves', colors: ['#38BDF8', '#7DD3FC', '#0284C7', '#BAE6FD', '#0369A1'], modifiers: { scoreMult: 1.04 } },
+    bp_s8_prem: { name: 'Коралловый риф', rarity: 'epic', price: 0, bpOnly: true, pattern: 'bio', effect: 'neon', colors: ['#0E7490', '#14B8A6', '#FB7185', '#22D3EE', '#164E63'], modifiers: { coinMult: 1.23, scoreMult: 1.24, xpMult: 1.21 } },
+    bp_s8_leg:  { name: 'Повелитель Глубин', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'plasma', effect: 'ice', colors: ['#082F49', '#0284C7', '#2DD4BF', '#A5F3FC', '#FDE047'], modifiers: { coinMult: 1.38, scoreMult: 1.37, xpMult: 1.35, speedMult: 0.90 } },
+
+    // Сезон 9 (Август 2027 — Грозовой фронт)
+    bp_s9_base: { name: 'Грозовая туча', rarity: 'common', price: 0, bpOnly: true, pattern: 'stripes', colors: ['#475569', '#64748B', '#94A3B8', '#334155', '#CBD5E1'], modifiers: { xpMult: 1.04 } },
+    bp_s9_prem: { name: 'Шаровая молния', rarity: 'epic', price: 0, bpOnly: true, pattern: 'plasma', effect: 'neon', colors: ['#1E3A8A', '#3B82F6', '#FACC15', '#38BDF8', '#172554'], modifiers: { coinMult: 1.23, scoreMult: 1.23, xpMult: 1.23 } },
+    bp_s9_leg:  { name: 'Громовержец', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'circuit', effect: 'holographic', colors: ['#0F172A', '#2563EB', '#FDE047', '#67E8F9', '#FFFFFF'], modifiers: { coinMult: 1.38, scoreMult: 1.38, xpMult: 1.35, speedMult: 0.90 } },
+
+    // Сезон 10 (Сентябрь 2027 — Золотой листопад)
+    bp_s10_base: { name: 'Осенний клён', rarity: 'common', price: 0, bpOnly: true, pattern: 'bricks', colors: ['#D97706', '#EA580C', '#F59E0B', '#B45309', '#FDBA74'], modifiers: { coinMult: 1.04 } },
+    bp_s10_prem: { name: 'Янтарный лес', rarity: 'epic', price: 0, bpOnly: true, pattern: 'bamboo', effect: 'fire', colors: ['#92400E', '#D97706', '#FBBF24', '#DC2626', '#FEF3C7'], modifiers: { coinMult: 1.25, scoreMult: 1.22, xpMult: 1.22 } },
+    bp_s10_leg:  { name: 'Хранитель Листопада', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'royal', effect: 'stars', colors: ['#451A03', '#EA580C', '#FACC15', '#F43F5E', '#FFFBEB'], modifiers: { coinMult: 1.40, scoreMult: 1.36, xpMult: 1.35, speedMult: 0.90 } },
+
+    // Сезон 11 (Октябрь 2027 — Сумеречный замок)
+    bp_s11_base: { name: 'Сумеречный шифер', rarity: 'common', price: 0, bpOnly: true, pattern: 'blueprint', colors: ['#4C1D95', '#5B21B6', '#7C3AED', '#3B0764', '#A78BFA'], modifiers: { scoreMult: 1.04 } },
+    bp_s11_prem: { name: 'Призрачный фонарь', rarity: 'epic', price: 0, bpOnly: true, pattern: 'runes', effect: 'holographic', colors: ['#2E1065', '#7E22CE', '#F97316', '#C084FC', '#1E1B4B'], modifiers: { coinMult: 1.24, scoreMult: 1.24, xpMult: 1.21 } },
+    bp_s11_leg:  { name: 'Лорд Сумерек', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'eclipse', effect: 'holographic', colors: ['#090D16', '#6D28D9', '#F97316', '#E879F9', '#FDE047'], modifiers: { coinMult: 1.39, scoreMult: 1.38, xpMult: 1.35, speedMult: 0.90 } },
+
+    // Сезон 12 (Ноябрь 2027 — Звёздный финал)
+    bp_s12_base: { name: 'Серебряный иней', rarity: 'common', price: 0, bpOnly: true, pattern: 'grid', colors: ['#94A3B8', '#CBD5E1', '#E2E8F0', '#64748B', '#F1F5F9'], modifiers: { coinMult: 1.04 } },
+    bp_s12_prem: { name: 'Северное сияние', rarity: 'epic', price: 0, bpOnly: true, pattern: 'holo', effect: 'holographic', colors: ['#065F46', '#10B981', '#38BDF8', '#A855F7', '#FDE047'], modifiers: { coinMult: 1.26, scoreMult: 1.24, xpMult: 1.24 } },
+    bp_s12_leg:  { name: 'Триумфатор Года', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'celestial', effect: 'holographic', colors: ['#0F172A', '#38BDF8', '#C084FC', '#FBBF24', '#FFFFFF'], modifiers: { coinMult: 1.42, scoreMult: 1.38, xpMult: 1.38, speedMult: 0.90 } },
 };
 
 export const SEASONS = [
