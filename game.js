@@ -3711,4 +3711,28 @@ function init() {
     if (dailyRewardPending) setTimeout(showDailyReward, 450);
 
     if (wipeResult.wiped) {
-        const msg = wipe
+        const msg = wipeResult.gotSkin
+            ? 'ОБНОВЛЕНИЕ! +500 монет и облик «Первый вайп»'
+            : 'ОБНОВЛЕНИЕ! Компенсация +500 монет';
+        setTimeout(() => {
+            showPopup(milestoneText, msg, 3500, 'crown');
+            playSound('victory');
+            triggerHaptic('success');
+        }, 700);
+    }
+
+    const incomingDuel = getIncomingDuel(tg);
+    if (incomingDuel) {
+        setTimeout(() => showDuelInviteModal(incomingDuel), 650);
+    }
+
+    initCloudSync(() => {
+        reloadFromLocalAfterCloudMerge();
+        updateCloudStatusUI();
+    }).then(() => {
+        updateCloudStatusUI();
+        processIncomingGift();
+    });
+}
+
+init();
