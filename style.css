@@ -3174,3 +3174,39 @@ body.in-game #hud {
         max-width: 210px;
     }
 }
+
+
+#minigame-stage {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-height: clamp(210px, 34dvh, 290px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(11, 14, 28, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+#minigame-stage canvas,
+#minigame-stage > div,
+#minigame-stage > button {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+}
+
+#minigame-stage canvas {
+    display: block;
+    width: min(230px, 62vw, 28dvh);
+    height: min(230px, 62vw, 28dvh);
+    border-radius: 50%;
+    touch-action: manipulation;
+    cursor: pointer;
+}
