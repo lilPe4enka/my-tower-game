@@ -789,12 +789,10 @@ body.in-game #hud {
     align-items: center;
     gap: 4px;
     margin-top: 2px;
-    font-size: clamp(9px, 2.5vw, 10px);
+    font-size: clamp(8.5px, 2.4vw, 10px);
     font-weight: 700;
     color: var(--cyan);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
     max-width: 100%;
 }
 .menu-currencies {
@@ -858,7 +856,7 @@ body.in-game #hud {
 }
 
 #tab-play {
-    justify-content: flex-end;
+    justify-content: flex-start;
 }
 
 /* Баннер события */
