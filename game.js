@@ -18,13 +18,13 @@ import { canSpinWheel, getTimeUntilNextSpin, createWheelController } from './whe
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
 
 // Вынесенные модули
-import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=36';
+import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=40';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=39';
 import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=35';
 import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=36';
 import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=28';
 import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=30';
-import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName, formatDuelHUD } from './duels.js?v=32';
+import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName } from './duels.js?v=32';
 import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=36';
 import { getTelegramUserId, isAdmin, buildGiftLink, getIncomingGift, isGiftAlreadyClaimed, markGiftClaimed } from './gifts.js?v=34';
 import { icon, renderIcon, hydrateIcons } from './icons.js?v=36';
@@ -64,6 +64,13 @@ function safeGetAdaptiveD(aspect) {
         if (Number.isFinite(val) && val > 0) return val;
     } catch (e) {}
     return aspect < 0.7 ? 12 : 9;
+}
+
+function getDuelTargetScore(duel = activeDuel) {
+    if (!duel) return 0;
+    const raw = duel.targetScore ?? duel.score ?? 0;
+    const num = Number(raw);
+    return Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
 }
 
 // ============ TELEGRAM & HAPTICS ============
@@ -1962,7 +1969,9 @@ function createDuelLine() {
     duelLinePassed = false;
     if (!activeDuel) return;
 
-    const targetHeight = Math.max(1, activeDuel.targetFloors);
+    const duelTarget = getDuelTargetScore(activeDuel);
+    if (duelTarget <= 0) return;
+    const targetHeight = Math.max(1, duelTarget);
     const group = new THREE.Group();
     group.position.set(0, targetHeight * BLOCK_HEIGHT + BLOCK_HEIGHT * 0.5, 0);
 
@@ -1986,11 +1995,11 @@ function createDuelLine() {
     ctx.font = '900 22px Rubik, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`VS ${activeDuel.challenger}: ${activeDuel.targetScore}`, 150, 33);
+    ctx.fillText(`VS ${activeDuel.challenger}: ${duelTarget} ОЧК.`, 150, 33);
 
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
     sprite.position.set(-half - 1.9, 0.45, half * 0.4);
-    sprite.scale.set(5.0, 1.1, 1);
+    sprite.scale.set(5.2, 1.1, 1);
     group.add(sprite);
 
     group.userData = { ringMat: lineMat, sprite };
@@ -2004,27 +2013,29 @@ function updateDuelHUD() {
         duelHudEl.style.display = 'none';
         return;
     }
+    const duelTarget = getDuelTargetScore(activeDuel);
     duelHudEl.style.display = 'inline-flex';
-    duelHudEl.classList.toggle('won', score > activeDuel.targetScore);
-    const label = score > activeDuel.targetScore
-        ? `${activeDuel.challenger} повержен (${score} > ${activeDuel.targetScore})`
-        : `vs ${activeDuel.challenger}: ${score} / ${activeDuel.targetScore}`;
+    duelHudEl.classList.toggle('won', score > duelTarget);
+    const label = score > duelTarget
+        ? `${activeDuel.challenger} повержен (${score} > ${duelTarget} очк.)`
+        : `vs ${activeDuel.challenger}: ${score} / ${duelTarget} очк.`;
     duelHudEl.innerHTML = `${icon('swords', 'ic-xs ic-danger')} ${label}`;
 }
 
 function showDuelInviteModal(duel) {
     if (!duel || !duelInviteScreen) return;
-    pendingDuelInvite = duel;
+    const duelTarget = getDuelTargetScore(duel);
+    pendingDuelInvite = { ...duel, targetScore: duelTarget };
     if (duelInviteTitleEl) duelInviteTitleEl.textContent = `${duel.challenger} бросил вызов`;
-    if (duelInviteDescEl) duelInviteDescEl.textContent = `Побей результат ${duel.targetScore} очк. на том же раскладе блоков.`;
+    if (duelInviteDescEl) duelInviteDescEl.textContent = `Набери больше ${duelTarget} очков на том же раскладе блоков.`;
     if (duelInviteModeEl) duelInviteModeEl.textContent = duel.modeLabel;
-    if (duelInviteTargetEl) duelInviteTargetEl.textContent = `${duel.targetScore} очк.`;
+    if (duelInviteTargetEl) duelInviteTargetEl.textContent = `${duelTarget} очк.`;
     showModal(duelInviteScreen);
 }
 
 function acceptDuelInvite() {
     if (!pendingDuelInvite) return;
-    activeDuel = { ...pendingDuelInvite };
+    activeDuel = { ...pendingDuelInvite, targetScore: getDuelTargetScore(pendingDuelInvite) };
     pendingDuelInvite = null;
     activePowerups = { ...DEFAULTS.ACTIVE_POWERUPS };
     activeContract = null;
@@ -2638,21 +2649,22 @@ function triggerGameOver() {
 
     if (duelResultBoxEl) {
         if (activeDuel) {
+            const duelTarget = getDuelTargetScore(activeDuel);
             stats.duelsPlayed = (stats.duelsPlayed || 0) + 1;
             duelResultBoxEl.style.display = 'block';
-            if (score > activeDuel.targetScore) {
+            if (score > duelTarget) {
                 stats.duelsWon = (stats.duelsWon || 0) + 1;
                 addCoins(75, { raw: true });
                 duelResultBoxEl.className = 'duel-result-box win';
                 if (duelResultTitleEl) duelResultTitleEl.textContent = 'ПОБЕДА В ДУЭЛИ! +75 монет';
-                if (duelResultSubEl) duelResultSubEl.textContent = `Ты обошёл ${activeDuel.challenger} (${score} vs ${activeDuel.targetScore})`;
-            } else if (score === activeDuel.targetScore) {
+                if (duelResultSubEl) duelResultSubEl.textContent = `Ты обошёл ${activeDuel.challenger} (${score} vs ${duelTarget} очк.)`;
+            } else if (score === duelTarget) {
                 addCoins(25, { raw: true });
                 duelResultBoxEl.className = 'duel-result-box draw';
                 if (duelResultTitleEl) duelResultTitleEl.textContent = 'НИЧЬЯ! +25 монет';
                 if (duelResultSubEl) duelResultSubEl.textContent = `Ровно ${score} очк., как у ${activeDuel.challenger}`;
             } else {
-                const diff = activeDuel.targetScore - score;
+                const diff = duelTarget - score;
                 duelResultBoxEl.className = 'duel-result-box lose';
                 if (duelResultTitleEl) duelResultTitleEl.textContent = `${activeDuel.challenger} удержал победу`;
                 if (duelResultSubEl) duelResultSubEl.textContent = `Не хватило ${diff} очк. — жми «Заново» для реванша`;
@@ -2901,8 +2913,9 @@ function dropBlock() {
     }
 
     if (activeDuel) {
+        const duelTarget = getDuelTargetScore(activeDuel);
         updateDuelHUD();
-        if (!duelLinePassed && score > activeDuel.targetScore) {
+        if (!duelLinePassed && score > duelTarget) {
             duelLinePassed = true;
             if (duelLineGroup?.userData?.ringMat) {
                 duelLineGroup.userData.ringMat.color.setHex(0x10B981);
