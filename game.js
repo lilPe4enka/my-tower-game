@@ -24,7 +24,8 @@ import {
 } from './battle-pass.js?v=41';
 
 // Вынесенные модули
-import { BASE_COLORS, SKINS, SKIN_RARITIES, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=42';
+import { BASE_COLORS, SKINS, SKIN_RARITIES, PETS, HIT_EFFECTS, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=43';
+import { getCombinedModifiers } from './game-integration-v43.js';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=39';
 import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=35';
 import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=36';
@@ -357,6 +358,19 @@ let currentSkin = (typeof safeGetItem(STORAGE_KEYS.SKIN, 'default') === 'string'
 if (!SKINS[currentSkin]) currentSkin = 'default';
 let unlockedSkins = validateArray(safeGetItem(STORAGE_KEYS.SKINS, ['default']), ['default']);
 let unlockedFeatures = validateObject(safeGetItem(STORAGE_KEYS.FEATURES, {}), {});
+function readActiveLoadoutFromSave() {
+    const raw = safeGetItem('towerHypeSave', null);
+    const parsed = validateObject(raw, null);
+    const petKey = parsed?.currentPet || safeGetItem('towerCurrentPet', null);
+    const effKey = parsed?.currentHitEffect || safeGetItem('towerCurrentHitEffect', 'none');
+    return {
+        currentPet: (petKey && PETS[petKey]) ? petKey : null,
+        currentHitEffect: (effKey && HIT_EFFECTS[effKey]) ? effKey : 'none',
+    };
+}
+let { currentPet, currentHitEffect } = readActiveLoadoutFromSave();
+let companionDroneGroup = null;
+let hitEffectParticles = [];
 
 let gameState = GAME_STATES.MENU, gameMode = GAME_MODES.CLASSIC;
 let currentMenuTab = 'play', currentShopTab = 'skins';
@@ -455,7 +469,20 @@ configureAudio({
 });
 
 function getCurrentSeason() { const m = new Date().getMonth() + 1; return SEASONS.find(s => s.months.includes(m)) || SEASONS[0]; }
-function getSkinModifiers() { return (SKINS[currentSkin] && SKINS[currentSkin].modifiers) || {}; }
+function getSkinModifiers() {
+    const base = (SKINS[currentSkin] && SKINS[currentSkin].modifiers) || {};
+    const combined = getCombinedModifiers({
+        currentSkin,
+        currentPet,
+    });
+    return {
+        ...base,
+        coinMult: combined.coinMult,
+        scoreMult: combined.scoreMult,
+        xpMult: combined.xpMult,
+        speedMult: combined.speedMult,
+    };
+}
 function getBgColors() { return BIOME_COLORS; }
 function getActiveSceneSkinKey() { return (gameState === GAME_STATES.MENU && previewSkin) ? previewSkin : currentSkin; }
 
@@ -2031,6 +2058,8 @@ function reloadFromLocalAfterCloudMerge() {
     lastVisitDate = safeGetItem(STORAGE_KEYS.LAST_VISIT, '') || '';
     currentSkin = typeof safeGetItem(STORAGE_KEYS.SKIN, 'default') === 'string' ? safeGetItem(STORAGE_KEYS.SKIN, 'default') : 'default';
     if (!SKINS[currentSkin]) currentSkin = 'default';
+    ({ currentPet, currentHitEffect } = readActiveLoadoutFromSave());
+    syncCompanionDroneMesh();
     unlockedSkins = validateArray(safeGetItem(STORAGE_KEYS.SKINS, ['default']), ['default']);
     unlockedFeatures = validateObject(safeGetItem(STORAGE_KEYS.FEATURES, {}), {});
     settings = { ...DEFAULT_SETTINGS, ...validateObject(safeGetItem(STORAGE_KEYS.SETTINGS, null), DEFAULT_SETTINGS) };
@@ -2199,6 +2228,8 @@ function disposeDuelLine() {
 
 function createDuelLine() {
     disposeDuelLine();
+    disposeCompanionDrone();
+    clearHitEffectParticles();
     duelLinePassed = false;
     if (!activeDuel) return;
 
@@ -2276,6 +2307,125 @@ function acceptDuelInvite() {
     dailyModifiers = {};
     hideModal(duelInviteScreen, { restoreMenu: false });
     startGame(activeDuel.mode);
+}
+
+function disposeCompanionDrone() {
+    if (!companionDroneGroup || !scene) return;
+    companionDroneGroup.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+    });
+    scene.remove(companionDroneGroup);
+    companionDroneGroup = null;
+}
+
+function syncCompanionDroneMesh() {
+    disposeCompanionDrone();
+    if (!scene || !currentPet || !PETS[currentPet]) return;
+    const pet = PETS[currentPet];
+    const hexColor = new THREE.Color(pet.color || '#38BDF8');
+
+    const group = new THREE.Group();
+    const glowMat = new THREE.MeshBasicMaterial({
+        color: hexColor,
+        transparent: true,
+        opacity: 0.25,
+        depthWrite: false,
+    });
+    const glowMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), glowMat);
+    group.add(glowMesh);
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+        color: hexColor,
+        emissive: hexColor,
+        emissiveIntensity: 0.35,
+        roughness: 0.25,
+        metalness: 0.4,
+    });
+    const bodyMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 1), bodyMat);
+    group.add(bodyMesh);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeMat);
+    eyeMesh.position.set(0.14, 0.05, 0.14);
+    group.add(eyeMesh);
+
+    group.visible = false;
+    scene.add(group);
+    companionDroneGroup = group;
+}
+
+function updateCompanionDrone3D(timeSec) {
+    if (!companionDroneGroup || !currentPet || !PETS[currentPet]) return;
+    if (gameState !== GAME_STATES.PLAYING || !currentBlock || !currentBlock.userData?.moving) {
+        companionDroneGroup.visible = false;
+        return;
+    }
+    companionDroneGroup.visible = true;
+    const w = currentBlock.userData.w || BLOCK_SIZE;
+    const d = currentBlock.userData.d || BLOCK_SIZE;
+    const bobY = Math.sin(timeSec * 4.2) * 0.18;
+    const orbitAngle = timeSec * 2.4;
+    const radius = Math.max(w, d) * 0.5 + 0.95;
+
+    companionDroneGroup.position.set(
+        currentBlock.position.x + Math.cos(orbitAngle) * radius,
+        currentBlock.position.y + BLOCK_HEIGHT * 0.5 + bobY,
+        currentBlock.position.z + Math.sin(orbitAngle) * radius
+    );
+    companionDroneGroup.rotation.y += 0.05;
+}
+
+function spawn3DHitEffect(x, y, z, w, d, isPerfect) {
+    if (lowPerfMode || !scene) return;
+    const eff = HIT_EFFECTS[currentHitEffect] || HIT_EFFECTS.none;
+    if (!eff || eff.id === 'none') return;
+
+    const color = new THREE.Color(eff.color || '#FFFFFF');
+    const count = isPerfect ? 14 : 7;
+    const maxCount = lowPerfMode ? 12 : 48;
+
+    for (let i = 0; i < count; i++) {
+        if (hitEffectParticles.length >= maxCount) {
+            const oldest = hitEffectParticles.shift();
+            if (oldest) {
+                if (oldest.material) oldest.material.dispose();
+                scene.remove(oldest);
+            }
+        }
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+        const speed = (isPerfect ? 0.14 : 0.085) + Math.random() * 0.09;
+        const mat = new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+        });
+        const geo = eff.trailStyle === 'frost' ? PARTICLE_GEOS.confetti : PARTICLE_GEOS.bomb;
+        const mesh = new THREE.Mesh(geo, mat);
+        const scale = eff.trailStyle === 'ring' ? 0.35 : (0.22 + Math.random() * 0.16);
+        mesh.scale.setScalar(scale);
+        mesh.position.set(
+            x + (Math.random() - 0.5) * Math.min(w, 1.5),
+            y + BLOCK_HEIGHT * 0.35,
+            z + (Math.random() - 0.5) * Math.min(d, 1.5)
+        );
+        mesh.userData = {
+            vel: new THREE.Vector3(Math.cos(angle) * speed, 0.09 + Math.random() * 0.12, Math.sin(angle) * speed),
+            life: 1.0,
+            decay: isPerfect ? 0.032 : 0.045,
+        };
+        scene.add(mesh);
+        hitEffectParticles.push(mesh);
+    }
+}
+
+function clearHitEffectParticles() {
+    hitEffectParticles.forEach(p => {
+        if (p.material) p.material.dispose();
+        scene.remove(p);
+    });
+    hitEffectParticles = [];
 }
 
 function clearScene() {
@@ -2452,6 +2602,8 @@ function startGame(mode = gameMode) {
         bgStarsGroup = null;
     }
 
+    ({ currentPet, currentHitEffect } = readActiveLoadoutFromSave());
+    syncCompanionDroneMesh();
     currentRunSeed = activeDuel ? activeDuel.seed : generateRunSeed();
     runRng = createSeededRng(currentRunSeed);
     if (activeDuel) {
@@ -3034,6 +3186,7 @@ function dropBlock() {
 
         blocks.push(currentBlock);
         spawnPerfectWave(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d, prevColor);
+        spawn3DHitEffect(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d, true);
         spawnSeamFlash(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d);
         playSound('perfect', combo); triggerHaptic('medium');
         showPopup(perfectText, combo > 1 ? `ИДЕАЛЬНО x${combo}` : 'ИДЕАЛЬНО!', 750);
@@ -3073,6 +3226,7 @@ function dropBlock() {
         } else {
             playSound('drop'); triggerHaptic('light'); shakeIntensity = Math.max(shakeIntensity, 0.14); addCoins(1);
         }
+        spawn3DHitEffect(nm.position.x, nm.position.y, nm.position.z, newW, newD, false);
         updateQuest('cut', 1);
         updateMissionProgress(missions, 'cut', 1);
     }
@@ -3380,6 +3534,21 @@ function animate() {
             if (gameState !== GAME_STATES.MENU) {
                 try { updateAtmosphereLayers(rawDelta, Math.max(0, blocks.length - 1), BLOCK_HEIGHT); } catch (e) {}
                 try { updateHeightProps(rawDelta, now, Math.max(0, blocks.length - 1)); } catch (e) {}
+            }
+        }
+        updateCompanionDrone3D(now * 0.001);
+        for (let i = hitEffectParticles.length - 1; i >= 0; i--) {
+            const p = hitEffectParticles[i];
+            p.userData.vel.y -= 0.006 * dt;
+            p.position.addScaledVector(p.userData.vel, dt);
+            p.rotation.x += 0.08 * dt;
+            p.rotation.y += 0.08 * dt;
+            p.userData.life -= p.userData.decay * dt;
+            p.material.opacity = Math.max(0, p.userData.life);
+            if (p.userData.life <= 0) {
+                if (p.material) p.material.dispose();
+                scene.remove(p);
+                hitEffectParticles.splice(i, 1);
             }
         }
         updateCamera(dt);
