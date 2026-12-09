@@ -1,4 +1,4 @@
-// game-data.js — скины (включая 12 сезонов БП), редкости, биомы неба, сезоны, испытания дня, бусты и квесты
+// game-data.js — скины (включая БП и эксклюзивы сундуков), питомцы, следы/эффекты, рамки, титулы, офлайн-стройка и квесты
 
 export const BASE_COLORS = ['#FF6B9D', '#FF8E53', '#FFD93D', '#6BCB77', '#4D96FF', '#9B5DE5'];
 
@@ -174,7 +174,7 @@ export const SKINS = {
         modifiers: { coinMult: 1.15, scoreMult: 1.13, xpMult: 1.12, speedMult: 0.94 },
     },
 
-    // ================= ЭПИЧЕСКИЕ (8 500 – 26 500) =================
+    // ================= ЭПИЧЕСКИЕ (8 500 – 26 500 + ЭКСКЛЮЗИВЫ СУНДУКОВ) =================
     emerald: {
         name: 'Изумруд',
         rarity: 'epic',
@@ -310,8 +310,41 @@ export const SKINS = {
         colors: ['#1D4ED8', '#06B6D4', '#10B981', '#EAB308', '#F43F5E'],
         modifiers: { coinMult: 1.41, scoreMult: 1.40, xpMult: 1.38, speedMult: 0.87 },
     },
+    crate_epic_chrono: {
+        name: 'Хроно-призма',
+        rarity: 'epic',
+        price: 0,
+        crateExclusive: 'epic',
+        notBuyable: true,
+        pattern: 'circuit',
+        effect: 'neon',
+        colors: ['#0F172A', '#38BDF8', '#818CF8', '#22D3EE', '#F8FAFC'],
+        modifiers: { coinMult: 1.36, scoreMult: 1.34, xpMult: 1.34, speedMult: 0.89 },
+    },
+    crate_epic_ember: {
+        name: 'Янтарный шторм',
+        rarity: 'epic',
+        price: 0,
+        crateExclusive: 'epic',
+        notBuyable: true,
+        pattern: 'hex',
+        effect: 'fire',
+        colors: ['#451A03', '#D97706', '#F59E0B', '#FDE047', '#FB923C'],
+        modifiers: { coinMult: 1.38, scoreMult: 1.33, xpMult: 1.32, speedMult: 0.89 },
+    },
+    crate_epic_lotus: {
+        name: 'Неоновый лотос',
+        rarity: 'epic',
+        price: 0,
+        crateExclusive: 'epic',
+        notBuyable: true,
+        pattern: 'sakura',
+        effect: 'holographic',
+        colors: ['#2E1065', '#EC4899', '#F472B6', '#38BDF8', '#FDE68A'],
+        modifiers: { coinMult: 1.37, scoreMult: 1.36, xpMult: 1.35, speedMult: 0.88 },
+    },
 
-    // ================= ЛЕГЕНДАРНЫЕ МАГАЗИНА И КОЛЕСА =================
+    // ================= ЛЕГЕНДАРНЫЕ (МАГАЗИН, КОЛЕСО, СУНДУКИ, ПЕРЕКОВКА) =================
     titan_forge: {
         name: 'Кузня титанов',
         rarity: 'legendary',
@@ -356,6 +389,50 @@ export const SKINS = {
         effect: 'holographic',
         colors: ['#0F172A', '#06B6D4', '#8B5CF6', '#F43F5E', '#FDE047'],
         modifiers: { coinMult: 1.78, scoreMult: 1.72, xpMult: 1.70, speedMult: 0.82 },
+    },
+    crate_leg_abyss: {
+        name: 'Бездна Сверхновой',
+        rarity: 'legendary',
+        price: 0,
+        crateExclusive: 'legendary',
+        notBuyable: true,
+        pattern: 'astral',
+        effect: 'holographic',
+        colors: ['#090D16', '#4F46E5', '#EC4899', '#22D3EE', '#FDE047'],
+        modifiers: { coinMult: 1.72, scoreMult: 1.68, xpMult: 1.66, speedMult: 0.83 },
+    },
+    crate_leg_valkyrie: {
+        name: 'Астральная Валькирия',
+        rarity: 'legendary',
+        price: 0,
+        crateExclusive: 'legendary',
+        notBuyable: true,
+        pattern: 'holo',
+        effect: 'stars',
+        colors: ['#1E1B4B', '#38BDF8', '#F472B6', '#FBBF24', '#FFFFFF'],
+        modifiers: { coinMult: 1.70, scoreMult: 1.70, xpMult: 1.68, speedMult: 0.83 },
+    },
+    crate_leg_hyperion: {
+        name: 'Гиперион Золота',
+        rarity: 'legendary',
+        price: 0,
+        crateExclusive: 'legendary',
+        notBuyable: true,
+        pattern: 'royal',
+        effect: 'fire',
+        colors: ['#451A03', '#F59E0B', '#FDE047', '#38BDF8', '#FFFBEB'],
+        modifiers: { coinMult: 1.76, scoreMult: 1.66, xpMult: 1.65, speedMult: 0.83 },
+    },
+    forged_mythic: {
+        name: 'Перекованный Титан',
+        rarity: 'legendary',
+        price: 0,
+        forgeOnly: true,
+        notBuyable: true,
+        pattern: 'runes',
+        effect: 'holographic',
+        colors: ['#18181B', '#A855F7', '#FBBF24', '#22D3EE', '#F43F5E'],
+        modifiers: { coinMult: 1.88, scoreMult: 1.82, xpMult: 1.82, speedMult: 0.82 },
     },
     midas: {
         name: 'Король Мидас',
@@ -448,6 +525,264 @@ export const SKINS = {
     bp_s12_prem: { name: 'Северное сияние', rarity: 'epic', price: 0, bpOnly: true, pattern: 'holo', effect: 'holographic', colors: ['#065F46', '#10B981', '#38BDF8', '#A855F7', '#FDE047'], modifiers: { coinMult: 1.26, scoreMult: 1.24, xpMult: 1.24 } },
     bp_s12_leg:  { name: 'Триумфатор Года', rarity: 'legendary', price: 0, bpOnly: true, pattern: 'celestial', effect: 'holographic', colors: ['#0F172A', '#38BDF8', '#C084FC', '#FBBF24', '#FFFFFF'], modifiers: { coinMult: 1.42, scoreMult: 1.38, xpMult: 1.38, speedMult: 0.90 } },
 };
+
+// ================= ПИТОМЦЫ / ДРОНЫ-КОМПАНЬОНЫ =================
+export const PETS = {
+    drone_scout: {
+        id: 'drone_scout',
+        name: 'Дрон «Искра»',
+        desc: '+5% к монетам за забег',
+        icon: 'zap',
+        rarity: 'common',
+        price: 1800,
+        color: '#38BDF8',
+        modifiers: { coinMult: 1.05 },
+    },
+    drone_orb: {
+        id: 'drone_orb',
+        name: 'Сфера «Астра»',
+        desc: '+6% к получаемому опыту',
+        icon: 'orbit',
+        rarity: 'rare',
+        price: 4800,
+        color: '#A855F7',
+        modifiers: { xpMult: 1.06 },
+    },
+    drone_forge: {
+        id: 'drone_forge',
+        name: 'Автомат «Вектор»',
+        desc: '+7% к очкам и +5% к монетам',
+        icon: 'target',
+        rarity: 'rare',
+        price: 7600,
+        color: '#34D399',
+        modifiers: { scoreMult: 1.07, coinMult: 1.05 },
+    },
+    drone_phoenix: {
+        id: 'drone_phoenix',
+        name: 'Ифрит-компаньон',
+        desc: '+12% к монетам и +10% к опыту',
+        icon: 'flame',
+        rarity: 'epic',
+        price: 16500,
+        color: '#F97316',
+        modifiers: { coinMult: 1.12, xpMult: 1.10 },
+    },
+    drone_chronos: {
+        id: 'drone_chronos',
+        name: 'Хроно-страж',
+        desc: '+16% к очкам, +14% к монетам и +12% XP',
+        icon: 'crown',
+        rarity: 'legendary',
+        price: 45000,
+        color: '#FBBF24',
+        modifiers: { scoreMult: 1.16, coinMult: 1.14, xpMult: 1.12 },
+    },
+};
+
+// ================= СЛЕДЫ И ЭФФЕКТЫ ПОПАДАНИЯ =================
+export const HIT_EFFECTS = {
+    none: {
+        id: 'none',
+        name: 'Стандартный импульс',
+        desc: 'Классическая вспышка при установке блока',
+        icon: 'sparkles',
+        rarity: 'common',
+        price: 0,
+        color: '#E2E8F0',
+        trailStyle: 'classic',
+    },
+    neon_ring: {
+        id: 'neon_ring',
+        name: 'Неоновые кольца',
+        desc: 'Расходящиеся неоновые волны при идеале',
+        icon: 'orbit',
+        rarity: 'rare',
+        price: 2600,
+        color: '#22D3EE',
+        trailStyle: 'ring',
+    },
+    ember_spark: {
+        id: 'ember_spark',
+        name: 'Огненный шлейф',
+        desc: 'Искры пламени и горячий след среза',
+        icon: 'flame',
+        rarity: 'rare',
+        price: 4900,
+        color: '#F97316',
+        trailStyle: 'ember',
+    },
+    frost_nova: {
+        id: 'frost_nova',
+        name: 'Кристальный всплеск',
+        desc: 'Ледяные осколки и сияющий контур',
+        icon: 'gem',
+        rarity: 'epic',
+        price: 11500,
+        color: '#67E8F9',
+        trailStyle: 'frost',
+    },
+    hyper_nova: {
+        id: 'hyper_nova',
+        name: 'Гипер-сверхновая',
+        desc: 'Золотые лучи, вспышка и звёздный след',
+        icon: 'zap',
+        rarity: 'legendary',
+        price: 28000,
+        color: '#FBBF24',
+        trailStyle: 'nova',
+    },
+};
+
+// ================= РАМКИ ПРОФИЛЯ =================
+export const PROFILE_FRAMES = {
+    frame_default: {
+        id: 'frame_default',
+        name: 'Базовая рамка',
+        desc: 'Аккуратный контур профиля',
+        icon: 'shield',
+        rarity: 'common',
+        price: 0,
+        borderColor: 'rgba(255, 255, 255, 0.22)',
+        glowColor: 'transparent',
+    },
+    frame_cyan: {
+        id: 'frame_cyan',
+        name: 'Кибер-обод',
+        desc: 'Холодная неоновая окантовка',
+        icon: 'orbit',
+        rarity: 'rare',
+        price: 3500,
+        borderColor: '#22D3EE',
+        glowColor: 'rgba(34, 211, 238, 0.35)',
+    },
+    frame_violet: {
+        id: 'frame_violet',
+        name: 'Астральный контур',
+        desc: 'Фиолетовое свечение и акцент',
+        icon: 'sparkles',
+        rarity: 'epic',
+        price: 12000,
+        borderColor: '#A855F7',
+        glowColor: 'rgba(168, 85, 247, 0.42)',
+    },
+    frame_gold: {
+        id: 'frame_gold',
+        name: 'Корона Хайпа',
+        desc: 'Золотой венец для топ-строителей',
+        icon: 'crown',
+        rarity: 'legendary',
+        price: 32000,
+        borderColor: '#FBBF24',
+        glowColor: 'rgba(251, 191, 36, 0.48)',
+    },
+};
+
+// ================= ТИТУЛЫ ПРОФИЛЯ =================
+export const PROFILE_TITLES = {
+    title_builder: {
+        id: 'title_builder',
+        name: 'Строитель',
+        desc: 'Стартовый титул архитектора',
+        icon: 'building',
+        rarity: 'common',
+        price: 0,
+        badgeColor: '#94A3B8',
+    },
+    title_sniper: {
+        id: 'title_sniper',
+        name: 'Мастер Идеала',
+        desc: 'Для тех, кто бьёт точно в центр',
+        icon: 'target',
+        rarity: 'rare',
+        price: 4000,
+        badgeColor: '#38BDF8',
+    },
+    title_storm: {
+        id: 'title_storm',
+        name: 'Повелитель Шторма',
+        desc: 'Не боится скорости и турбулентности',
+        icon: 'zap',
+        rarity: 'epic',
+        price: 14500,
+        badgeColor: '#C084FC',
+    },
+    title_overlord: {
+        id: 'title_overlord',
+        name: 'Легенда Башни',
+        desc: 'Высший статус в рейтинге',
+        icon: 'crown',
+        rarity: 'legendary',
+        price: 38000,
+        badgeColor: '#FBBF24',
+    },
+};
+
+// ================= КОНТЕЙНЕРЫ ЗА МОНЕТЫ =================
+export const COIN_CRATES = {
+    common: {
+        id: 'common',
+        name: 'Обычный контейнер',
+        desc: 'Скины, монеты, XP и осколки перековки',
+        icon: 'box',
+        price: 600,
+        accent: '#94A3B8',
+    },
+    rare: {
+        id: 'rare',
+        name: 'Редкий контейнер',
+        desc: 'Повышенный шанс редких предметов и осколков',
+        icon: 'gem',
+        price: 2400,
+        accent: '#38BDF8',
+    },
+    epic: {
+        id: 'epic',
+        name: 'Эпический контейнер',
+        desc: 'Шанс на 3 эксклюзивных эпических скина',
+        icon: 'sparkles',
+        price: 8500,
+        accent: '#C084FC',
+    },
+    legendary: {
+        id: 'legendary',
+        name: 'Легендарный контейнер',
+        desc: 'Шанс на 3 эксклюзивных легендарных скина',
+        icon: 'crown',
+        price: 24000,
+        accent: '#FBBF24',
+    },
+};
+
+// ================= ОФЛАЙН-СТРОЙКА (БАЗОВЫЙ ЛИМИТ 1 ЧАС) =================
+export const OFFLINE_CONFIG = {
+    baseCapMinutes: 60,        // 1 час по умолчанию
+    capStepMinutes: 30,        // +30 мин за уровень хранилища
+    maxCapLevel: 10,           // до 6 часов при макс. уровне
+    baseCoinsPerHour: 120,     // базовая скорость в час
+    incomeStepCoinsPerHour: 45,
+    maxIncomeLevel: 10,
+};
+
+export function getOfflineCapMinutes(capLevel = 0) {
+    const lvl = Math.max(0, Math.min(OFFLINE_CONFIG.maxCapLevel, Number(capLevel) || 0));
+    return OFFLINE_CONFIG.baseCapMinutes + lvl * OFFLINE_CONFIG.capStepMinutes;
+}
+
+export function getOfflineCapUpgradeCost(capLevel = 0) {
+    const lvl = Math.max(0, Number(capLevel) || 0);
+    return Math.round(1200 * Math.pow(1.45, lvl));
+}
+
+export function getOfflineRatePerHour(incomeLevel = 0) {
+    const lvl = Math.max(0, Math.min(OFFLINE_CONFIG.maxIncomeLevel, Number(incomeLevel) || 0));
+    return OFFLINE_CONFIG.baseCoinsPerHour + lvl * OFFLINE_CONFIG.incomeStepCoinsPerHour;
+}
+
+export function getOfflineRateUpgradeCost(incomeLevel = 0) {
+    const lvl = Math.max(0, Number(incomeLevel) || 0);
+    return Math.round(1500 * Math.pow(1.48, lvl));
+}
 
 export const SEASONS = [
     { name: 'Зима',  icon: 'snowflake', months: [12, 1, 2],  coinMult: 1.1, xpMult: 1.15 },
