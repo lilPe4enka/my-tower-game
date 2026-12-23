@@ -11,6 +11,15 @@ export const BIOME_COLORS = [
     '#0D0628', // 50+: Глубокий космос
 ];
 
+export const BIOME_DETAILS = [
+    { name: 'Утреннее небо', subtitle: 'Начало постройки', accent: '#FF6B9D' },
+    { name: 'Море облаков', subtitle: 'Башня входит в облака', accent: '#38BDF8' },
+    { name: 'Золотой закат', subtitle: 'Тёплый ветер и дальние огни', accent: '#FBBF24' },
+    { name: 'Сумеречный город', subtitle: 'Небоскрёб встречает ночь', accent: '#A855F7' },
+    { name: 'Ночное небо', subtitle: 'Высота над огнями города', accent: '#818CF8' },
+    { name: 'Край космоса', subtitle: 'Бесконечная орбита', accent: '#22D3EE' },
+];
+
 export const SKIN_RARITIES = {
     common:    { label: 'Обычный',     order: 1 },
     rare:      { label: 'Редкий',      order: 2 },
@@ -26,6 +35,7 @@ export const SKINS = {
         price: 0,
         pattern: 'none',
         colors: ['#FF6B9D', '#FF8E53', '#FFD93D', '#6BCB77', '#4D96FF'],
+        evolution: { stages: ['Классика', 'Неоновая классика', 'Классика-сверхновая'], unlocks: ['Базовая форма', 'Усиленный контур', 'Сияние идеалов'] },
     },
     pastel_mint: {
         name: 'Мятный крем',
@@ -423,17 +433,6 @@ export const SKINS = {
         colors: ['#451A03', '#F59E0B', '#FDE047', '#38BDF8', '#FFFBEB'],
         modifiers: { coinMult: 1.76, scoreMult: 1.66, xpMult: 1.65, speedMult: 0.83 },
     },
-    forged_mythic: {
-        name: 'Перекованный Титан',
-        rarity: 'legendary',
-        price: 0,
-        forgeOnly: true,
-        notBuyable: true,
-        pattern: 'runes',
-        effect: 'holographic',
-        colors: ['#18181B', '#A855F7', '#FBBF24', '#22D3EE', '#F43F5E'],
-        modifiers: { coinMult: 1.88, scoreMult: 1.82, xpMult: 1.82, speedMult: 0.82 },
-    },
     midas: {
         name: 'Король Мидас',
         rarity: 'legendary',
@@ -537,6 +536,7 @@ export const PETS = {
         price: 1800,
         color: '#38BDF8',
         modifiers: { coinMult: 1.05 },
+        evolution: { stages: ['Искра', 'Искра II', 'Искра-сверхновая'], unlocks: ['Базовый дрон', 'Усиленный контур', 'Сияющий эффект'] },
     },
     drone_orb: {
         id: 'drone_orb',
