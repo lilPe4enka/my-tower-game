@@ -9,15 +9,11 @@ import {
     COIN_CRATES,
 } from './game-data.js?v=43';
 import {
-    FORGE_SHARDS_NEEDED,
-    FORGE_COINS_COST,
     openCoinCrate,
-    forgeMythicSkin,
-    canForgeMythic,
     buyOrEquipPet,
     buyOrEquipHitEffect,
 } from './storage.js?v=43';
-import { icon } from './icons.js?v=36';
+import { icon } from './icons.js?v=43';
 
 export function formatModifiers(mod) {
     if (!mod) return [];
@@ -292,58 +288,6 @@ function renderEffectsTab(container, saveData, { onUpdate }) {
 
 function renderCratesAndForgeTab(container, saveData, { onUpdate }) {
     container.innerHTML = '';
-
-    // 1. Блок перековки дубликатов / осколков
-    const forgeHeader = document.createElement('div');
-    forgeHeader.className = 'skin-rarity-header';
-    forgeHeader.style.color = '#FBBF24';
-    forgeHeader.style.borderColor = 'rgba(251, 191, 36, 0.5)';
-    forgeHeader.innerHTML = `<span>Перековка дубликатов · Осколки: ${saveData.shards}</span>`;
-    container.appendChild(forgeHeader);
-
-    const forgeBox = document.createElement('div');
-    forgeBox.style.gridColumn = '1 / -1';
-    forgeBox.style.padding = '12px';
-    forgeBox.style.borderRadius = '16px';
-    forgeBox.style.background = 'linear-gradient(135deg, rgba(168,85,247,0.22), rgba(251,191,36,0.14))';
-    forgeBox.style.border = '1px solid rgba(251, 191, 36, 0.45)';
-    forgeBox.style.display = 'flex';
-    forgeBox.style.flexDirection = 'column';
-    forgeBox.style.gap = '8px';
-
-    const alreadyForged = saveData.ownedSkins.includes('forged_mythic');
-    const readyToForge = canForgeMythic(saveData);
-
-    forgeBox.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <strong style="font-size:13px;color:#FDE68A;">${icon('sparkles', 'ic-xs ic-gold')} Перекованный Титан</strong>
-            <span class="mod-pill gold">Осколки: ${saveData.shards}/${FORGE_SHARDS_NEEDED}</span>
-        </div>
-        <div style="font-size:11px;color:#CBD5E1;line-height:1.35;">
-            Повторные скины из контейнеров превращаются в осколки. Собери ${FORGE_SHARDS_NEEDED} осколков и скуй уникальный скин (+88% монет, +82% очков и XP).
-        </div>
-        <button type="button" id="btn-forge-mythic" class="btn-primary small" ${alreadyForged || !readyToForge ? 'disabled' : ''}>
-            ${alreadyForged
-                ? 'Скин уже выкован'
-                : `Перековать (${FORGE_SHARDS_NEEDED} оск. + ${FORGE_COINS_COST.toLocaleString('ru-RU')} монет)`}
-        </button>
-        <div id="crate-drop-banner" style="display:none;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.18);font-size:12px;"></div>
-    `;
-    container.appendChild(forgeBox);
-
-    const forgeBtn = forgeBox.querySelector('#btn-forge-mythic');
-    const dropBanner = forgeBox.querySelector('#crate-drop-banner');
-
-    if (forgeBtn) {
-        forgeBtn.addEventListener('click', () => {
-            const res = forgeMythicSkin(saveData);
-            if (res.ok && onUpdate) {
-                onUpdate({ type: 'forged', ...res });
-            }
-        });
-    }
-
-    // 2. Сундуки / контейнеры за монеты
     const crateHeader = document.createElement('div');
     crateHeader.className = 'skin-rarity-header';
     crateHeader.style.color = '#38BDF8';
