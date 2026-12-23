@@ -242,14 +242,43 @@ export const CONTRACTS = [
     },
 ];
 
+export const SEASONAL_CONTRACTS = [
+    { id: 'season_height_60', modes: ['classic'], icon: 'tower', name: 'Зимняя высота', desc: 'Построй башню на 60 этажей за сезон', metric: 'floors', target: 60, stake: 500, reward: 2200, seasonal: true },
+    { id: 'season_perfect_30', modes: ['classic','time','storm','mirror','antigravity'], icon: 'target', name: 'Идеальная серия', desc: 'Собери серию из 30 идеалов', metric: 'runPerfects', target: 30, stake: 650, reward: 2600, seasonal: true },
+    { id: 'season_combo_25', modes: ['classic','time','storm','mirror','antigravity'], icon: 'zap', name: 'Гроза комбо', desc: 'Достигни комбо x25', metric: 'combo', target: 25, stake: 700, reward: 2800, seasonal: true },
+    { id: 'season_score_120', modes: ['classic','time','storm','mirror','antigravity'], icon: 'trophy', name: 'Сезонный рекорд', desc: 'Набери 120 очков в одном забеге', metric: 'score', target: 120, stake: 900, reward: 3800, seasonal: true },
+    { id: 'season_fury_3', modes: ['classic','time','storm','mirror','antigravity'], icon: 'flame', name: 'Три вспышки ярости', desc: 'Активируй Ярость 3 раза', metric: 'runFury', target: 3, stake: 750, reward: 3200, seasonal: true },
+];
+
+// ================= КОНТРАКТ ДНЯ =================
+// Бесплатный ежедневный контракт с гарантированной наградой: выбирается детерминированно по дате,
+// выполняется один раз в день. Даёт причину заходить в игру ежедневно.
+export const DAILY_CONTRACTS = [
+    { id: 'daily_score_30', modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'], icon: 'tower', name: 'Ежедневный рывок', desc: 'Набери 30 очков за один забег', metric: 'score', target: 30, stake: 0, reward: 200, daily: true },
+    { id: 'daily_combo_10', modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'], icon: 'flame', name: 'Ежедневная серия', desc: 'Собери серию комбо x10', metric: 'combo', target: 10, stake: 0, reward: 220, daily: true },
+    { id: 'daily_perfect_12', modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'], icon: 'target', name: 'Ежедневный снайпер', desc: 'Сделай 12 идеальных попаданий', metric: 'runPerfects', target: 12, stake: 0, reward: 240, daily: true },
+    { id: 'daily_floors_25', modes: ['classic', 'time', 'storm', 'mirror', 'antigravity'], icon: 'building', name: 'Ежедневная высота', desc: 'Построй башню на 25 этажей', metric: 'floors', target: 25, stake: 0, reward: 210, daily: true },
+];
+
+export function getDailyContractId(date = new Date()) {
+    const dayIndex = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+    return DAILY_CONTRACTS[dayIndex % DAILY_CONTRACTS.length].id;
+}
+
+export function getDailyContract(date = new Date()) {
+    const id = getDailyContractId(date);
+    return DAILY_CONTRACTS.find(c => c.id === id) || DAILY_CONTRACTS[0];
+}
+
 export function getContractById(id) {
     if (!id) return null;
-    return CONTRACTS.find(c => c.id === id) || null;
+    return [...CONTRACTS, ...SEASONAL_CONTRACTS, ...DAILY_CONTRACTS].find(c => c.id === id) || null;
 }
 
 export function getContractsForMode(mode) {
-    const specific = CONTRACTS.filter(c => c.modes.includes(mode) && c.modes.length === 1);
-    const shared = CONTRACTS.filter(c => c.modes.includes(mode) && c.modes.length > 1);
+    const all = [...CONTRACTS, ...SEASONAL_CONTRACTS];
+    const specific = all.filter(c => c.modes.includes(mode) && c.modes.length === 1);
+    const shared = all.filter(c => c.modes.includes(mode) && c.modes.length > 1);
     return [...specific, ...shared];
 }
 
