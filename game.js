@@ -2153,9 +2153,11 @@ function addChest(type, meta = {}) {
     const isRare = Boolean(meta.rare) || Math.random() < 0.1;
     chests.push({ type, isRare, ...meta, id: Date.now() + Math.random() });
     saveChests(); updateChestUI();
-    showPopup(bonusText, isRare ? 'РЕДКИЙ СУНДУК!' : 'НОВЫЙ СУНДУК!', isRare ? 2200 : 1500, isRare ? 'sparkles' : 'chest');
-    if (isRare) triggerHaptic('success');
-    playSound('quest');
+    if (!meta.silent) {
+        showPopup(bonusText, isRare ? 'РЕДКИЙ СУНДУК!' : 'НОВЫЙ СУНДУК!', isRare ? 2200 : 1500, isRare ? 'sparkles' : 'chest');
+        if (isRare) triggerHaptic('success');
+        playSound('quest');
+    }
 }
 
 function updateChestUI() {
@@ -4844,6 +4846,32 @@ function bindEvents() {
         addCoins(100000, { raw: true });
         if (adminErrorEl) adminErrorEl.textContent = 'Тестовые 100 000 монет выданы.';
         playSound('buy');
+        triggerHaptic('success');
+    });
+    const getAdminGrantCount = () => {
+        const el = $('admin-grant-count');
+        const n = Math.floor(Number(el?.value));
+        return Number.isFinite(n) && n > 0 ? Math.min(n, 50) : 0;
+    };
+    safeClick($('admin-grant-chests-btn'), () => {
+        if (!isAdmin(tg)) { triggerHaptic('error'); return; }
+        const count = getAdminGrantCount();
+        const statusEl = $('admin-grant-status');
+        if (!count) { if (statusEl) statusEl.textContent = 'Укажи количество от 1 до 50.'; triggerHaptic('error'); return; }
+        for (let i = 0; i < count; i++) addChest('admin', { silent: true });
+        if (statusEl) statusEl.textContent = `Выдано сундуков: ${count}`;
+        playSound('quest');
+        triggerHaptic('success');
+    });
+    safeClick($('admin-grant-spins-btn'), () => {
+        if (!isAdmin(tg)) { triggerHaptic('error'); return; }
+        const count = getAdminGrantCount();
+        const statusEl = $('admin-grant-status');
+        if (!count) { if (statusEl) statusEl.textContent = 'Укажи количество от 1 до 50.'; triggerHaptic('error'); return; }
+        addBonusWheelSpins(count);
+        updateWheelUI();
+        if (statusEl) statusEl.textContent = `Выдано круток колеса: ${count}`;
+        playSound('quest');
         triggerHaptic('success');
     });
     safeClick($('admin-generate-btn'), handleAdminGenerateLink);
