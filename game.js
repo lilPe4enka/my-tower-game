@@ -1,41 +1,42 @@
 import * as THREE from 'three';
 
 // ============ ИМПОРТЫ МОДУЛЕЙ ============
-import { safeGetItem, safeSetItem, safeParseInt, PARTICLE_LIMITS, enforceParticleLimits, isAnyModalOpen, setupGlobalErrorHandler, validateArray, validateObject } from './utils.js?v=18';
-import { GAME_CONFIG, LIMITS, GAME_MODES, GAME_STATES, GAME_MODE_NAMES, BLOCK_TYPES, BLOCK_COLORS, STORAGE_KEYS, DEFAULTS, xpForNextLevel, getAdaptiveD, CONFETTI_COLORS, FEATURE_NAMES } from './constants.js?v=18';
-import { getComboTier, applyComboMultiplier, checkTierUpgrade, formatComboDisplay } from './combo-system.js?v=18';
-import { applyTransition, getTransitionForScreen, staggerElements, flashTransition } from './transitions.js?v=18';
-import { loadMissions, updateMissionProgress, claimMissionReward, getMissionsStats, formatMissionReward, getMissionProgress, getMissionRerollCost, rerollDailyMissions } from './missions.js?v=36';
-import { getPrestigeCount, getPrestigeBonus, setPrestigeBonus, canPrestige, getPrestigeProgress, performPrestige, resetProgressForPrestige, rollPrestigeChestReward, applyPrestigeReward, formatPrestigeBonus, PRESTIGE_CONFIG, checkNewMilestones } from './prestige.js?v=18';
-import { throttle, updateDOMText, updateDOMStyle, updateFpsCounter, getCurrentFps } from './performance.js?v=18';
-import { saveLastFocus, restoreLastFocus, trapFocus, releaseFocusTrap, setupEscapeKeyHandler, removeEscapeKeyHandler, updateAriaAttributes, announceToScreenReader, addDecorativeStars, normalizeFontSizes } from './accessibility.js?v=18';
-import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventReward, getEventStats, formatEventDate, isEventsSystemActive } from './seasonal-events.js?v=18';
-import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=18';
-import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=38';
-import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=35';
-import { UPGRADES, MAX_UPGRADE_LEVEL, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=36';
-import { canSpinWheel, isDailyWheelSpinAvailable, getBonusWheelSpins, addBonusWheelSpins, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=41';
-import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=18';
+import { safeGetItem, safeSetItem, safeParseInt, PARTICLE_LIMITS, enforceParticleLimits, isAnyModalOpen, setupGlobalErrorHandler, validateArray, validateObject } from './utils.js?v=43';
+import { GAME_CONFIG, LIMITS, GAME_MODES, GAME_STATES, GAME_MODE_NAMES, BLOCK_TYPES, BLOCK_COLORS, STORAGE_KEYS, DEFAULTS, xpForNextLevel, getAdaptiveD, CONFETTI_COLORS, FEATURE_NAMES } from './constants.js?v=43';
+import { getComboTier, applyComboMultiplier, checkTierUpgrade, formatComboDisplay } from './combo-system.js?v=43';
+import { applyTransition, getTransitionForScreen, staggerElements, flashTransition } from './transitions.js?v=43';
+import { loadMissions, updateMissionProgress, claimMissionReward, getMissionsStats, formatMissionReward, getMissionProgress, getMissionRerollCost, rerollDailyMissions } from './missions.js?v=43';
+import { getPrestigeCount, getPrestigeBonus, setPrestigeBonus, canPrestige, getPrestigeProgress, performPrestige, resetProgressForPrestige, rollPrestigeChestReward, applyPrestigeReward, formatPrestigeBonus, PRESTIGE_CONFIG, PRESTIGE_TROPHIES, getUnlockedPrestigeTrophies, checkNewMilestones } from './prestige.js?v=44';
+import { throttle, updateDOMText, updateDOMStyle, updateFpsCounter, getCurrentFps } from './performance.js?v=43';
+import { saveLastFocus, restoreLastFocus, trapFocus, releaseFocusTrap, setupEscapeKeyHandler, removeEscapeKeyHandler, updateAriaAttributes, announceToScreenReader, addDecorativeStars, normalizeFontSizes } from './accessibility.js?v=43';
+import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventReward, getEventStats, formatEventDate, isEventsSystemActive } from './seasonal-events.js?v=43';
+import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=43';
+import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=43';
+import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=43';
+import { UPGRADES, MAX_UPGRADE_LEVEL, PERK_NODES, UPGRADE_BRANCHES, loadPerks, buyPerk, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=45';
+import { canSpinWheel, isDailyWheelSpinAvailable, getBonusWheelSpins, addBonusWheelSpins, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=43';
+import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=43';
 import {
     BP_MAX_LEVEL, BP_PREMIUM_PRICE, BP_STARS_PER_PERFECT,
     getActiveBPSeason, buildSeasonRewards, formatBPRewardLabel,
     loadBPState, getBPLevelInfo, addBPStars, updateBPSeasonTasks,
     claimBPSeasonTask, getBPClaimableCount, claimBPLevelReward, claimAllAvailableBPRewards
-} from './battle-pass.js?v=41';
+} from './battle-pass.js?v=43';
 
 // Вынесенные модули
-import { BASE_COLORS, SKINS, SKIN_RARITIES, PETS, HIT_EFFECTS, BIOME_COLORS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=43';
-import { getCombinedModifiers } from './game-integration-v43.js';
-import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=39';
-import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=35';
-import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD } from './contracts.js?v=36';
-import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=28';
-import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=30';
-import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName } from './duels.js?v=32';
-import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=36';
-import { getTelegramUserId, isAdmin, buildGiftLink, getIncomingGift, isGiftAlreadyClaimed, markGiftClaimed } from './gifts.js?v=34';
-import { icon, renderIcon, hydrateIcons } from './icons.js?v=36';
-import { shareOrDownloadRecordCard } from './share-card.js?v=39';
+import { BASE_COLORS, SKINS, SKIN_RARITIES, PETS, HIT_EFFECTS, COIN_CRATES, BIOME_COLORS, BIOME_DETAILS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=44';
+import { getCombinedModifiers } from './game-integration-v43.js?v=43';
+import { loadGame, saveGame, buyOrEquipPet, buyOrEquipHitEffect, buySkinEvolution, buyPetEvolution, getEvolutionCost, SKIN_FORGE_SHARDS_NEEDED, addSkinShards, forgeSkinFromShards, getSkinForgeChances } from './storage.js?v=46';
+import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=43';
+import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=43';
+import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD, getDailyContract } from './contracts.js?v=44';
+import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=43';
+import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=43';
+import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName } from './duels.js?v=43';
+import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=43';
+import { getTelegramUserId, isAdmin, buildGiftLink, getIncomingGift, isGiftAlreadyClaimed, markGiftClaimed } from './gifts.js?v=43';
+import { icon, renderIcon, hydrateIcons } from './icons.js?v=43';
+import { shareOrDownloadRecordCard } from './share-card.js?v=43';
 
 setupGlobalErrorHandler();
 const wipeResult = runGlobalWipeIfNeeded();
@@ -50,10 +51,12 @@ const CFG = {
     BASE_SPEED: GAME_CONFIG?.BASE_SPEED ?? 0.12,
     DEFAULT_MAX_SPEED: GAME_CONFIG?.DEFAULT_MAX_SPEED ?? 0.34,
     MOVE_RANGE: GAME_CONFIG?.MOVE_RANGE ?? GAME_CONFIG?.SPAWN_DISTANCE ?? 6.5,
-    SPEED_INCREMENT: GAME_CONFIG?.SPEED_INCREMENT ?? 0.004,
+    SPEED_INCREMENT: GAME_CONFIG?.SPEED_INCREMENT ?? GAME_CONFIG?.SPEED_ACCELERATION ?? 0.004,
     PERFECT_THRESHOLD: GAME_CONFIG?.PERFECT_THRESHOLD ?? 0.15,
-    FURY_THRESHOLD: GAME_CONFIG?.FURY_THRESHOLD ?? 5,
-    FURY_BLOCKS: GAME_CONFIG?.FURY_BLOCKS ?? 3,
+    TIGHT_THRESHOLD: GAME_CONFIG?.TIGHT_THRESHOLD ?? 0.05,
+    SOFT_THRESHOLD: GAME_CONFIG?.SOFT_THRESHOLD ?? 0.4,
+    FURY_THRESHOLD: GAME_CONFIG?.FURY_THRESHOLD ?? GAME_CONFIG?.FURY_COMBO_REQUIRED ?? 5,
+    FURY_BLOCKS: GAME_CONFIG?.FURY_BLOCKS ?? GAME_CONFIG?.FURY_BLOCKS_COUNT ?? 3,
     DEFAULT_TIME_LIMIT: GAME_CONFIG?.DEFAULT_TIME_LIMIT ?? 60,
     COINS_LEVEL_UP: GAME_CONFIG?.COINS_LEVEL_UP ?? 50,
     MUSIC_BASE_TEMPO: GAME_CONFIG?.MUSIC_BASE_TEMPO ?? 110,
@@ -63,6 +66,13 @@ const CFG = {
     SECOND_CHANCE_MIN_SCORE: GAME_CONFIG?.SECOND_CHANCE_MIN_SCORE ?? 15,
     SECOND_CHANCE_NEAR_RECORD: GAME_CONFIG?.SECOND_CHANCE_NEAR_RECORD ?? 5,
     SECOND_CHANCE_DURATION: GAME_CONFIG?.SECOND_CHANCE_DURATION ?? 5000,
+};
+
+// Цели-победы для мини-режимов: дают каждому режиму собственную цель ради реиграбельности
+const MODE_GOALS = {
+    storm: { metric: 'score', target: 25, reward: 40, label: 'Усмирить бурю', icon: 'wind' },
+    mirror: { metric: 'perfects', target: 12, reward: 40, label: 'Сквозь стекло', icon: 'mirror' },
+    antigravity: { metric: 'floors', target: 30, reward: 50, label: 'Выйти на орбиту', icon: 'orbit' },
 };
 
 function safeGetAdaptiveD(aspect) {
@@ -175,6 +185,7 @@ function handleModalDismiss(el) {
     if (el === duelInviteScreen) { pendingDuelInvite = null; }
     if (el === minigamesScreen) { stopActiveMinigame(); stopMinigamesCooldownTimer(); }
     if (el === wheelScreen && wheelTimerInterval) { clearInterval(wheelTimerInterval); wheelTimerInterval = null; }
+    if (el === chestScreen) resetChestState();
     hideModal(el);
 }
 
@@ -314,6 +325,21 @@ const ACHIEVEMENTS = [
     { id: 'gamble_5', category: 'progress', name: 'Фартовый', desc: 'Выиграй 5 раз в «Рискнуть кушем»', icon: 'dice', reward: 180, check: () => (stats.gambleWins || 0) >= 5 },
     { id: 'duels_3', category: 'progress', name: 'Дуэлянт', desc: 'Победи в 3 дуэлях по ссылке', icon: 'swords', reward: 180, check: () => (stats.duelsWon || 0) >= 3 },
     { id: 'duels_10', category: 'progress', name: 'Непобедимый', desc: 'Победи в 10 дуэлях по ссылке', icon: 'shield', reward: 420, check: () => (stats.duelsWon || 0) >= 10 },
+    { id: 'daily_duel_1', category: 'progress', name: 'Дуэль дня', desc: 'Пройди первую дуэль дня за 60 секунд', icon: 'clock', reward: 140, check: () => Object.keys(localStorage).some(k => k.startsWith('towerDailyHeightDuel_') && localStorage.getItem(k) === 'won') },
+    { id: 'daily_duel_7', category: 'progress', name: 'Неделя дуэлянта', desc: 'Победи в 7 ежедневных дуэлях', icon: 'calendar', reward: 380, check: () => Object.keys(localStorage).filter(k => k.startsWith('towerDailyHeightDuel_') && localStorage.getItem(k) === 'won').length >= 7 },
+    { id: 'daily_duel_30', category: 'progress', name: 'Хроникёр дуэлей', desc: 'Победи в 30 ежедневных дуэлях', icon: 'crown', reward: 900, check: () => Object.keys(localStorage).filter(k => k.startsWith('towerDailyHeightDuel_') && localStorage.getItem(k) === 'won').length >= 30 },
+    { id: 'biome_3', category: 'progress', name: 'Покоритель высот', desc: 'Достигни 3 разных биома', icon: 'orbit', reward: 160, check: () => (stats.biomesReached || 0) >= 3 },
+    { id: 'biome_6', category: 'progress', name: 'Краеугольник', desc: 'Достигни космического биома', icon: 'star', reward: 420, check: () => (stats.biomesReached || 0) >= 6 },
+    { id: 'biome_all', category: 'progress', name: 'Сквозь миры', desc: 'Посети все 6 игровых биомов', icon: 'orbit', reward: 650, check: () => (stats.biomesReached || 0) >= 6 },
+    { id: 'pets_3', category: 'progress', name: 'Отряд дронов', desc: 'Владеешь 3 дронами-компаньонами', icon: 'cpu', reward: 180, check: () => (buildCosmeticsSave().ownedPets || []).length >= 3 },
+    { id: 'pets_5', category: 'progress', name: 'Эскадрилья', desc: 'Владеешь всеми 5 дронами-компаньонами', icon: 'cpu', reward: 480, check: () => (buildCosmeticsSave().ownedPets || []).length >= 5 },
+    { id: 'effects_3', category: 'progress', name: 'Коллекция вспышек', desc: 'Владеешь 3 эффектами попадания', icon: 'sparkles', reward: 180, check: () => (buildCosmeticsSave().ownedHitEffects || []).length >= 3 },
+    { id: 'effects_5', category: 'progress', name: 'Полный спектр', desc: 'Владеешь всеми 5 эффектами попадания', icon: 'sparkles', reward: 500, check: () => (buildCosmeticsSave().ownedHitEffects || []).length >= 5 },
+    { id: 'crate_10', category: 'progress', name: 'Контейнерщик', desc: 'Открой 10 контейнеров', icon: 'box', reward: 220, check: () => (loadGame().cratesOpened || 0) >= 10 },
+    { id: 'crate_50', category: 'progress', name: 'Король контейнеров', desc: 'Открой 50 контейнеров', icon: 'box', reward: 600, check: () => (loadGame().cratesOpened || 0) >= 50 },
+    { id: 'perk_1', category: 'progress', name: 'Первая ветка', desc: 'Разблокируй осмысленный перк', icon: 'sparkles', reward: 120, check: () => loadPerks().length >= 1 },
+    { id: 'perk_5', category: 'progress', name: 'Архитектор перков', desc: 'Разблокируй все осмысленные перки', icon: 'crown', reward: 500, check: () => loadPerks().length >= PERK_NODES.length },
+    { id: 'skin_evolution_1', category: 'progress', name: 'Новая форма', desc: 'Получи улучшенную форму одного скина', icon: 'palette', reward: 220, check: () => Object.keys(safeGetItem('towerSkinEvolution', {})).length >= 1 },
 ];
 
 // ============ STATE ============
@@ -333,6 +359,7 @@ let blocks = [], debris = [], confetti = [], perfectWaves = [], seamFlashes = []
 let landingShadow = null;
 let currentBlock, nextBlockData, direction = 1;
 let score = 0, combo = 0, runPerfects = 0;
+let runGoalDone = false;
 let runStartPerfects = 0, runStartBroken = false;
 let runFury = 0, runRotations = 0;
 
@@ -341,6 +368,12 @@ let targetCameraAngle = Math.PI / 4;
 
 let selectedContractId = null;
 let activeContract = null;
+let dailyContractState = validateObject(safeGetItem(STORAGE_KEYS.DAILY_CONTRACT, null), {});
+
+function isDailyContractDoneToday() {
+    const daily = getDailyContract();
+    return dailyContractState?.date === new Date().toDateString() && dailyContractState?.completedId === daily.id;
+}
 
 let currentRunSeed = generateRunSeed();
 let runRng = Math.random;
@@ -358,6 +391,63 @@ let currentSkin = (typeof safeGetItem(STORAGE_KEYS.SKIN, 'default') === 'string'
 if (!SKINS[currentSkin]) currentSkin = 'default';
 let unlockedSkins = validateArray(safeGetItem(STORAGE_KEYS.SKINS, ['default']), ['default']);
 let unlockedFeatures = validateObject(safeGetItem(STORAGE_KEYS.FEATURES, {}), {});
+
+// ============ МОСТ СО СЛОЕМ СОХРАНЕНИЙ КОСМЕТИКИ (storage.js) ============
+// game.js — источник истины по монетам и обликам; storage.js хранит дронов,
+// эффекты попадания и осколки. Перед операцией в shop-модули отдаётся временный
+// снимок, после — результат переносится обратно в основные ключи localStorage.
+let cosmeticsSave = null;
+
+function buildCosmeticsSave() {
+    const base = cosmeticsSave || loadGame();
+    base.coins = coins;
+    base.currentSkin = currentSkin;
+    base.ownedSkins = unlockedSkins.slice();
+    return base;
+}
+
+function applyCosmeticsSave(data) {
+    if (!data || typeof data !== 'object') return;
+    cosmeticsSave = data;
+    if (Number.isFinite(data.coins)) {
+        coins = Math.max(0, Math.floor(data.coins));
+        safeSetItem(STORAGE_KEYS.COINS, coins);
+    }
+    if (typeof data.currentSkin === 'string' && SKINS[data.currentSkin]) {
+        currentSkin = data.currentSkin;
+        safeSetItem(STORAGE_KEYS.SKIN, currentSkin);
+    }
+    if (Array.isArray(data.ownedSkins)) {
+        unlockedSkins = validateArray(data.ownedSkins, ['default']).filter(id => Boolean(SKINS[id]));
+        if (!unlockedSkins.includes('default')) unlockedSkins.unshift('default');
+        safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
+    }
+    ({ currentPet, currentHitEffect } = readActiveLoadoutFromSave());
+    syncCompanionDroneMesh();
+    scheduleCloudSave();
+}
+
+function persistCosmetics(data) {
+    const fresh = loadGame();
+    if (data && typeof data === 'object') {
+        if (Number.isFinite(data.coins)) fresh.coins = Math.max(0, Math.floor(data.coins));
+        if (typeof data.currentSkin === 'string' && SKINS[data.currentSkin]) fresh.currentSkin = data.currentSkin;
+        if (Array.isArray(data.ownedSkins)) fresh.ownedSkins = data.ownedSkins.slice();
+        if (Array.isArray(data.ownedPets)) fresh.ownedPets = data.ownedPets.slice();
+        if (Array.isArray(data.ownedHitEffects)) fresh.ownedHitEffects = data.ownedHitEffects.slice();
+        if ('currentPet' in data) fresh.currentPet = data.currentPet;
+        if ('currentHitEffect' in data) fresh.currentHitEffect = data.currentHitEffect;
+        if (data.skinShards && typeof data.skinShards === 'object') fresh.skinShards = data.skinShards;
+        if (data.skinEvolution && typeof data.skinEvolution === 'object') fresh.skinEvolution = data.skinEvolution;
+        if (data.petEvolution && typeof data.petEvolution === 'object') fresh.petEvolution = data.petEvolution;
+        if (Number.isFinite(data.shards)) fresh.shards = Math.max(0, Math.floor(data.shards));
+        if (Number.isFinite(data.cratesOpened)) fresh.cratesOpened = Math.max(0, Math.floor(data.cratesOpened));
+        if (data.crateCounts && typeof data.crateCounts === 'object') fresh.crateCounts = data.crateCounts;
+    }
+    cosmeticsSave = saveGame(fresh);
+    applyCosmeticsSave(cosmeticsSave);
+}
+
 function readActiveLoadoutFromSave() {
     const raw = safeGetItem('towerHypeSave', null);
     const parsed = validateObject(raw, null);
@@ -385,10 +475,12 @@ let gamblePot = 0, gambleUsed = false, gambleContractNote = '';
 let pendingGameOverStats = null;
 let timeLeft = CFG.DEFAULT_TIME_LIMIT, timeAttackTimer = null;
 let showTutorialHint = !safeGetItem(STORAGE_KEYS.TUTORIAL_SHOWN, false);
+let tutorialHasDropped = false;
 let clock = new THREE.Clock();
 let newQuestsTimeout = null, quests = [];
 let isFury = false, furyBlocksLeft = 0;
 let dailyModifiers = {}, dailyChallengeActive = false;
+let dailyHeightDuelActive = false, dailyHeightDuelTarget = 0;
 let currentLbMode = GAME_MODES.CLASSIC;
 
 let secondChanceUsed = false, secondChanceActive = false, secondChanceEndTime = 0, secondChanceRaf = null;
@@ -527,12 +619,14 @@ const gambleBoxEl = $('gamble-box'), gambleBtn = $('gamble-btn'), gambleResultEl
 const timerEl = $('timer'), modeLabel = $('mode-label'), windIndicatorEl = $('wind-indicator'), windFillEl = $('wind-fill');
 const questsEl = $('quests'), muteBtn = $('mute-btn'), pauseBtn = $('pause-btn'), menuToggleBtn = $('menu-toggle-btn'), tutorialEl = $('tutorial'), screenFlash = $('screen-flash');
 const skinListEl = $('skin-list'), menuCoinsEl = $('menu-coins'), shopProgressEl = $('shop-progress');
+const petsListEl = $('pets-list'), effectsListEl = $('effects-list'), cratesListEl = $('crates-list');
 const achListEl = $('ach-list'), achProgressEl = $('ach-progress');
 const menuLevelNum = $('menu-level-num'), menuXPFill = $('menu-xp-fill'), menuXPText = $('menu-xp-text'), menuStreakEl = $('menu-streak');
 const dailyStreakText = $('daily-streak-text'), dailyCoinsReward = $('daily-coins-reward'), dailySubText = $('daily-sub-text'), activePowerupsEl = $('active-powerups');
 const dailyBannerEl = $('daily-challenge-banner'), dailyNameEl = $('daily-name'), dailyDescEl = $('daily-desc'), dailyIconEl = $('daily-icon'), dailyPlayBtn = $('daily-play-btn');
+const dailyHeightDuelTargetEl = $('daily-height-duel-target'), dailyHeightDuelBtn = $('daily-height-duel-btn');
 const seasonPillEl = $('season-pill'), victoryCrownEl = $('victory-crown');
-const comboIndicatorEl = $('combo-indicator'), comboProgressFillEl = $('combo-progress-fill'), comboMultiplierTextEl = $('combo-multiplier-text');
+const comboIndicatorEl = $('combo-indicator'), comboProgressFillEl = $('combo-progress-fill'), comboMultiplierTextEl = $('combo-multiplier-text'), furyChargeTextEl = $('fury-charge-text');
 const missionsListEl = $('missions-list'), missionsStatsTextEl = $('missions-stats-text'), missionsAvailableTextEl = $('missions-available-text'), missionsTimerEl = $('missions-timer'), missionsBadgeEl = $('missions-badge');
 const prestigeSectionEl = $('prestige-section'), prestigeCountBadgeEl = $('prestige-count-badge'), prestigeProfileBadgeEl = $('prestige-profile-badge'), prestigeCountDisplayEl = $('prestige-count-display'), prestigeBonusTextEl = $('prestige-bonus-text'), prestigeProgressFillEl = $('prestige-progress-fill'), prestigeProgressTextEl = $('prestige-progress-text'), prestigeActivateBtnEl = $('prestige-activate-btn');
 const prestigeCoinsPreviewEl = $('prestige-coins-preview'), prestigeChestsPreviewEl = $('prestige-chests-preview'), prestigeBonusPreviewEl = $('prestige-bonus-preview'), prestigeConfirmBtn = $('prestige-confirm-btn'), prestigeCancelBtn = $('prestige-cancel-btn'), prestigeChestIconEl = $('prestige-chest-icon'), prestigeRewardTextEl = $('prestige-reward-text'), openPrestigeChestBtn = $('open-prestige-chest-btn'), closePrestigeChestBtn = $('close-prestige-chest');
@@ -761,6 +855,23 @@ function getDailyChallenge() {
     const t = new Date();
     return DAILY_CHALLENGES[(t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate()) % DAILY_CHALLENGES.length];
 }
+function getDailyHeightDuelTarget() {
+    const t = new Date();
+    const seed = t.getFullYear() * 372 + (t.getMonth() + 1) * 31 + t.getDate();
+    return 18 + (seed * 17 % 15);
+}
+function renderDailyHeightDuel() {
+    dailyHeightDuelTarget = getDailyHeightDuelTarget();
+    if (dailyHeightDuelTargetEl) dailyHeightDuelTargetEl.textContent = `Цель: ${dailyHeightDuelTarget} очк.`;
+}
+function startDailyHeightDuel() {
+    dailyHeightDuelActive = true;
+    dailyHeightDuelTarget = getDailyHeightDuelTarget();
+    dailyModifiers = { timeLimit: 60 };
+    activeContract = null;
+    activeDuel = null;
+    showPowerupSelection(GAME_MODES.TIME);
+}
 function getDailyChallengeStatus() { return safeGetItem(STORAGE_KEYS.DAILY_CHALLENGE_DATE, null) === new Date().toDateString(); }
 function markDailyChallengePlayed() {
     safeSetItem(STORAGE_KEYS.DAILY_CHALLENGE_DATE, new Date().toDateString());
@@ -791,11 +902,24 @@ function startDailyChallenge() {
 function updateComboIndicator() {
     if (!comboIndicatorEl) return;
     const display = formatComboDisplay(combo);
-    if (combo === 0) { comboIndicatorEl.classList.remove('active'); return; }
+    if (combo === 0 && !isFury) { comboIndicatorEl.classList.remove('active'); return; }
     comboIndicatorEl.classList.add('active');
     comboIndicatorEl.style.setProperty('--combo-color', display.color);
     if (comboMultiplierTextEl) { updateDOMText(comboMultiplierTextEl, display.text); comboMultiplierTextEl.style.color = display.color; }
     if (comboProgressFillEl) { updateDOMStyle(comboProgressFillEl, 'width', `${Math.min(100, display.progress * 100)}%`); updateDOMStyle(comboProgressFillEl, 'background', display.color); }
+    // Заряд ярости: игрок видит прогресс до активации и остаток активной ярости
+    if (furyChargeTextEl) {
+        if (isFury) {
+            furyChargeTextEl.textContent = `ЯРОСТЬ · ${Math.max(0, furyBlocksLeft)}`;
+            furyChargeTextEl.classList.add('fury-ready');
+        } else if (combo > 0 && combo < CFG.FURY_THRESHOLD) {
+            furyChargeTextEl.textContent = `ЗАРЯД ${combo}/${CFG.FURY_THRESHOLD}`;
+            furyChargeTextEl.classList.remove('fury-ready');
+        } else {
+            furyChargeTextEl.textContent = '';
+            furyChargeTextEl.classList.remove('fury-ready');
+        }
+    }
 }
 
 let coinPopupAnchor = { x: window.innerWidth / 2, y: 120 };
@@ -1134,7 +1258,66 @@ function getSecondChanceCost() {
 function renderUpgrades() {
     if (!upgradesListEl) return;
     upgradesListEl.innerHTML = '';
+    const ownedPerks = loadPerks();
+    const perkHeader = document.createElement('div');
+    perkHeader.className = 'shop-rarity-header rarity-rare';
+    perkHeader.innerHTML = `${icon('sparkles', 'ic-xs')} Дерево осмысленных перков`;
+    upgradesListEl.appendChild(perkHeader);
+    PERK_NODES.forEach(perk => {
+        const owned = ownedPerks.includes(perk.id);
+        const locked = Boolean(perk.parent && !ownedPerks.includes(perk.parent));
+        const div = document.createElement('div');
+        div.className = `upgrade-item perk-node ${owned ? 'maxed' : ''}`;
+        div.innerHTML = `
+            <div class="upgrade-icon">${renderIcon(perk.icon, 'ic-md')}</div>
+            <div class="upgrade-info">
+                <div class="upgrade-head"><span class="upgrade-name">${perk.name}</span></div>
+                <span class="upgrade-desc">${perk.desc}</span>
+            </div>
+            <button class="upgrade-buy-btn ${owned ? 'maxed' : locked ? 'locked' : ''}" data-perk-id="${perk.id}" ${owned || locked ? 'disabled' : ''}>
+                ${owned ? 'АКТИВЕН' : locked ? 'ЗАКРЫТО' : `${perk.cost} ${icon('coin', 'ic-xs')}`}
+            </button>`;
+        upgradesListEl.appendChild(div);
+    });
+    upgradesListEl.querySelectorAll('button[data-perk-id]').forEach(btn => {
+        safeClick(btn, () => {
+            const res = buyPerk(btn.dataset.perkId);
+            if (!res.ok || coins < res.cost) { triggerHaptic('error'); return; }
+            coins -= res.cost;
+            safeSetItem(STORAGE_KEYS.COINS, coins);
+            const perks = loadPerks();
+            perks.push(res.perk.id);
+            safeSetItem('towerPerks', perks);
+            scheduleCloudSave();
+            updateCoinUI(); renderUpgrades(); playSound('buy'); triggerHaptic('success');
+            showPopup(bonusText, `${res.perk.name} разблокирован`, 1400, res.perk.icon);
+        });
+    });
+    const upgradeById = new Map(UPGRADES.map(u => [u.id, u]));
+    UPGRADE_BRANCHES.forEach(branch => {
+        const branchHeader = document.createElement('div');
+        branchHeader.className = 'shop-rarity-header rarity-rare';
+        branchHeader.innerHTML = `${icon('layers', 'ic-xs')} ${branch.name}`;
+        upgradesListEl.appendChild(branchHeader);
+        branch.ids.forEach((upgradeId, index) => {
+            const u = upgradeById.get(upgradeId);
+            if (!u) return;
+            const lvl = getUpgradeLevel(u.id), isMax = lvl >= MAX_UPGRADE_LEVEL, price = getUpgradePrice(u);
+            const pips = Array.from({ length: MAX_UPGRADE_LEVEL }, (_, i) => `<span class="upgrade-pip${i < lvl ? ' filled' : ''}"></span>`).join('');
+            const btnHtml = isMax
+                ? `<button class="upgrade-buy-btn maxed" disabled>MAX</button>`
+                : coins >= price
+                    ? `<button class="upgrade-buy-btn" data-upgrade-id="${u.id}">${price} ${icon('coin', 'ic-xs')}</button>`
+                    : `<button class="upgrade-buy-btn locked" disabled>${price} ${icon('coin', 'ic-xs')}</button>`;
+            const div = document.createElement('div');
+            div.className = 'upgrade-item upgrade-tree-node' + (isMax ? ' maxed' : '');
+            div.style.setProperty('--tree-step', String(index + 1));
+            div.innerHTML = `<div class="upgrade-tree-link">${index > 0 ? '↳' : '◆'}</div><div class="upgrade-icon">${renderIcon(u.icon, 'ic-md')}</div><div class="upgrade-info"><div class="upgrade-head"><span class="upgrade-name">${u.name}</span>${lvl > 0 ? `<span class="upgrade-bonus">${u.formatBonus(lvl)}</span>` : ''}</div><span class="upgrade-desc">${u.desc}</span><div class="upgrade-pips">${pips}</div></div>${btnHtml}`;
+            upgradesListEl.appendChild(div);
+        });
+    });
     UPGRADES.forEach(u => {
+        if (UPGRADE_BRANCHES.some(branch => branch.ids.includes(u.id))) return;
         const lvl = getUpgradeLevel(u.id), isMax = lvl >= MAX_UPGRADE_LEVEL, price = getUpgradePrice(u);
         const pips = Array.from({ length: MAX_UPGRADE_LEVEL }, (_, i) => `<span class="upgrade-pip${i < lvl ? ' filled' : ''}"></span>`).join('');
         const btnHtml = isMax
@@ -1214,10 +1397,22 @@ function openWheelModal() {
                         safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
                         scheduleCloudSave();
                         if (wheelResultEl) wheelResultEl.textContent = `ЛЕГЕНДА! Облик «${SKINS[winKey].name}»`;
+                        showSkinDropReveal(SKINS[winKey], false, 'wheel');
                     } else {
-                        addCoins(2500, { raw: true });
-                        addChest('wheel', { rare: true });
-                        if (wheelResultEl) wheelResultEl.textContent = 'ВСЕ ЛЕГЕНДЫ СОБРАНЫ! +2500 монет и Редкий сундук';
+                        const ownedLegs = Object.keys(SKINS).filter(k => SKINS[k].wheelOnly && unlockedSkins.includes(k));
+                        if (ownedLegs.length > 0) {
+                            const winKey = ownedLegs[Math.floor(Math.random() * ownedLegs.length)];
+                            const data = buildCosmeticsSave();
+                            if (!data.skinShards || typeof data.skinShards !== 'object') data.skinShards = {};
+                            data.skinShards[winKey] = Math.min(10, (Math.floor(Number(data.skinShards[winKey]) || 0) + 1));
+                            persistCosmetics(data);
+                            showSkinDropReveal(SKINS[winKey], true, 'wheel');
+                            if (wheelResultEl) wheelResultEl.textContent = `Дубликат легенды «${SKINS[winKey].name}» +осколок`;
+                        } else {
+                            addCoins(2500, { raw: true });
+                            addChest('wheel', { rare: true });
+                            if (wheelResultEl) wheelResultEl.textContent = 'Все легенды собраны! +2500 монет и Редкий сундук';
+                        }
                     }
                 }
                 stats.wheelSpins = (stats.wheelSpins || 0) + 1; saveStats();
@@ -1236,6 +1431,7 @@ function closeWheelModal() { if (wheelTimerInterval) { clearInterval(wheelTimerI
 function renderShop() {
     if (!skinListEl) return;
     skinListEl.innerHTML = '';
+    const cosmeticsSave = buildCosmeticsSave();
 
     const entries = Object.entries(SKINS)
         .filter(([key, skin]) => {
@@ -1278,12 +1474,29 @@ function renderShop() {
 
         const colorDots = skin.colors.slice(0, 5).map(c => `<span style="background:${c}"></span>`).join('');
         const effectBadge = skin.effect ? `<span class="skin-effect-badge">${getEffectIcon(skin.effect)}</span>` : '';
+        const skinShardCount = Math.min(10, Math.floor(Number(cosmeticsSave.skinShards?.[key]) || 0));
+        const forgeReady = skinShardCount >= SKIN_FORGE_SHARDS_NEEDED;
+        const forgeChances = getSkinForgeChances(skin);
+        const forgeChanceText = `Шансы перековки: обычный ${forgeChances.common}%, редкий ${forgeChances.rare}%, эпический ${forgeChances.epic}%, легендарный ${forgeChances.legendary}%`;
+        const evolutionStages = skin.evolution?.stages || [`${skin.name}`, `${skin.name} II`, `${skin.name}: максимальная форма`];
+        const evolutionLevel = isUnlocked ? (cosmeticsSave.skinEvolution?.[key] || 1) : 1;
+        const evolutionNext = evolutionLevel < 3 ? evolutionLevel + 1 : null;
+        const evolutionCost = evolutionNext ? getEvolutionCost(skin.price, evolutionNext) : 0;
+        const evolution = `
+            <div class="skin-evolution" title="Древо развития скина">
+                ${evolutionStages.map((stage, i) => `<span class="${i + 1 <= evolutionLevel ? 'unlocked' : ''}">${i + 1}. ${stage}</span>`).join('')}
+            </div>
+            ${isUnlocked ? `<div class="skin-evolution-buy">${evolutionNext ? `<button type="button" data-evolve-skin="${key}" ${coins < evolutionCost ? 'disabled' : ''}>Ур. ${evolutionNext} · ${evolutionCost} монет</button>` : '<span>Макс. форма</span>'}</div>` : ''}`;
+        const shardCounter = `<div class="skin-shard-counter ${forgeReady ? 'ready' : ''}" data-source-shards="${key}">
+            <span>${icon('gem', 'ic-xs')} Осколки: ${skinShardCount}/${SKIN_FORGE_SHARDS_NEEDED}</span>
+            ${forgeReady ? `<button type="button" class="skin-forge-btn" data-forge-source="${key}" title="${forgeChanceText}">ПЕРЕКОВАТЬ</button>` : ''}
+        </div>`;
         const div = document.createElement('div');
         div.className = `skin-item rarity-card-${rarityKey}` + (previewSkin === key ? ' previewing' : '');
-        div.innerHTML = `<div class="skin-info"><span class="skin-preview ${skin.effect || ''}" style="background:linear-gradient(135deg,${skin.colors[0]},${skin.colors[1] || skin.colors[0]});">${effectBadge}</span><div class="skin-details"><div class="skin-name-row"><span class="skin-name">${skin.name}</span><span class="rarity-pill rarity-${rarityKey}">${rarity.label}</span></div>${formatSkinModifiers(skin.modifiers)}<div class="skin-colors">${colorDots}</div></div></div>${btnHtml}`;
+        div.innerHTML = `<div class="skin-info"><span class="skin-preview ${skin.effect || ''}" style="background:linear-gradient(135deg,${skin.colors[0]},${skin.colors[1] || skin.colors[0]});">${effectBadge}</span><div class="skin-details"><div class="skin-name-row"><span class="skin-name">${skin.name}</span><span class="rarity-pill rarity-${rarityKey}">${rarity.label}</span></div>${formatSkinModifiers(skin.modifiers)}<div class="skin-colors">${colorDots}</div>${evolution}${shardCounter}</div></div>${btnHtml}`;
 
         div.addEventListener('click', (e) => {
-            if (e.target.closest('button')) return;
+            if (e.target.closest('button:not(.skin-forge-btn)')) return;
             previewSkin = (previewSkin === key) ? null : key;
             const bar = $('shop-preview-bar');
             const nameEl = $('shop-preview-name');
@@ -1299,6 +1512,36 @@ function renderShop() {
 
         skinListEl.appendChild(div);
     }
+
+    skinListEl.querySelectorAll('button[data-forge-source]').forEach(btn => {
+        safeClick(btn, () => {
+            const data = buildCosmeticsSave();
+            const result = forgeSkinFromShards(data, btn.dataset.forgeSource);
+            if (!result.ok) { triggerHaptic('error'); return; }
+            persistCosmetics(data);
+            unlockedSkins = Array.from(new Set([...unlockedSkins, result.skinId]));
+            safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
+            currentSkin = result.skinId;
+            safeSetItem(STORAGE_KEYS.SKIN, currentSkin);
+            scheduleCloudSave();
+            applySkinEffect(); clearShopPreview(); renderShop();
+            showSkinDropReveal(result.skinDef, result.isDuplicate, 'forge');
+            playSound('victory'); triggerHaptic('success');
+            if (gameState === GAME_STATES.MENU) buildMenuShowcase();
+        });
+    });
+
+    skinListEl.querySelectorAll('button[data-evolve-skin]').forEach(btn => {
+        safeClick(btn, () => {
+            const data = buildCosmeticsSave();
+            const result = buySkinEvolution(data, btn.dataset.evolveSkin);
+            if (!result.ok) { triggerHaptic('error'); return; }
+            coins = data.coins;
+            persistCosmetics(data);
+            updateCoinUI(); renderShop(); playSound('buy'); triggerHaptic('success');
+            showPopup(bonusText, `${SKINS[result.skinId].name} → Ур. ${result.level}`, 1400, 'sparkles');
+        });
+    });
 
     skinListEl.querySelectorAll('button.equip').forEach(btn => safeClick(btn, () => {
         currentSkin = btn.dataset.skin; safeSetItem(STORAGE_KEYS.SKIN, currentSkin); scheduleCloudSave();
@@ -1321,6 +1564,295 @@ function renderShop() {
     renderUpgrades();
 }
 
+// ============ МАГАЗИН: ДРОНЫ, ЭФФЕКТЫ ПОПАДАНИЯ, СУНДУКИ ============
+// Пул обликов для контейнера: только покупные, без эксклюзивов других источников.
+function getCrateSkinPool(crateTier) {
+    const entries = Object.entries(SKINS);
+    const isPurchasable = ([, s]) => !s.bpOnly && !s.wheelOnly && !s.exclusiveOnly && !s.forgeOnly && !s.crateExclusive && !s.notBuyable;
+    if (crateTier === 'common') return entries.filter(([id, s]) => isPurchasable([id, s]) && s.rarity === 'common');
+    if (crateTier === 'rare') return entries.filter(([id, s]) => isPurchasable([id, s]) && s.rarity === 'rare');
+    if (crateTier === 'epic') {
+        const exclusives = entries.filter(([, s]) => s.crateExclusive === 'epic');
+        const epics = entries.filter(([id, s]) => isPurchasable([id, s]) && s.rarity === 'epic');
+        return [...exclusives, ...exclusives, ...epics];
+    }
+    const exclusives = entries.filter(([, s]) => s.crateExclusive === 'legendary');
+    const legs = entries.filter(([id, s]) => isPurchasable([id, s]) && s.rarity === 'legendary');
+    return [...exclusives, ...exclusives, ...legs];
+}
+
+function showSkinDropReveal(skinDef, isDuplicate = false, source = 'crate') {
+    const reveal = $('skin-drop-reveal');
+    if (!reveal || !skinDef) return;
+    const preview = $('skin-drop-preview');
+    const rarity = $('skin-drop-rarity');
+    const title = $('skin-drop-title');
+    const meta = $('skin-drop-meta');
+    if (preview) preview.style.background = `linear-gradient(135deg, ${skinDef.colors?.join(',') || '#38BDF8,#A855F7'})`;
+    if (rarity) {
+        rarity.textContent = (SKIN_RARITIES[skinDef.rarity]?.label || skinDef.rarity || 'Скин').toUpperCase();
+        rarity.className = `skin-drop-rarity rarity-${skinDef.rarity || 'common'}`;
+    }
+    if (title) title.textContent = isDuplicate ? 'Дубликат скина' : (source === 'forge' ? 'Перековка успешна!' : 'Новый скин!');
+    if (meta) meta.innerHTML = `<b>${skinDef.name}</b>${isDuplicate ? ' · осколок этого скина добавлен' : ' · скин разблокирован'}`;
+    reveal.classList.remove('closing');
+    reveal.classList.add('open');
+    reveal.setAttribute('aria-hidden', 'false');
+    playSound(source === 'forge' ? 'victory' : 'chest');
+}
+
+function hideSkinDropReveal() {
+    const reveal = $('skin-drop-reveal');
+    if (!reveal) return;
+    reveal.classList.add('closing');
+    reveal.setAttribute('aria-hidden', 'true');
+    setTimeout(() => reveal.classList.remove('open', 'closing'), 320);
+}
+
+const RARITY_META = {
+    common: { label: 'Обычный', color: '#CBD5E1', cls: 'rarity-common' },
+    rare: { label: 'Редкий', color: '#38BDF8', cls: 'rarity-rare' },
+    epic: { label: 'Эпический', color: '#C084FC', cls: 'rarity-epic' },
+    legendary: { label: 'Легендарный', color: '#FBBF24', cls: 'rarity-legendary' },
+};
+
+function rarityMeta(key) { return RARITY_META[key] || RARITY_META.common; }
+
+function renderCosmeticList(container, entries, { accent, header, emptyText }) {
+    if (!container) return;
+    container.innerHTML = '';
+
+    const sep = document.createElement('div');
+    sep.className = `shop-rarity-header ${accent}`;
+    sep.innerHTML = header;
+    container.appendChild(sep);
+
+    if (entries.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'shop-empty-note';
+        empty.textContent = emptyText;
+        container.appendChild(empty);
+        return;
+    }
+
+    for (const { def, owned, active, priceText, actionHtml } of entries) {
+        const meta = rarityMeta(def.rarity);
+        const card = document.createElement('div');
+        card.className = `skin-item cosmetic-card rarity-card-${def.rarity}` + (active ? ' previewing' : '') + (owned ? '' : ' locked');
+        const evolutionStages = def.evolution?.stages || (PETS[def.id] ? [`${def.name}`, `${def.name} II`, `${def.name}: максимальная форма`] : null);
+        const evolution = evolutionStages
+            ? `<span class="cosmetic-evolution" title="Древо развития">${evolutionStages.map((stage, i) => `${i + 1}. ${stage}`).join(' · ')}</span>`
+            : '';
+        card.innerHTML = `
+            <div class="cosmetic-preview" style="background:radial-gradient(circle at 50% 45%, ${def.color}55, rgba(15,23,42,0.92));color:${def.color};">
+                ${renderIcon(def.icon, 'ic-lg')}
+            </div>
+            <div class="skin-info">
+                <div class="skin-name-row">
+                    <span class="skin-name">${def.name}</span>
+                    <span class="rarity-pill rarity-${def.rarity}">${meta.label}</span>
+                </div>
+                <span class="cosmetic-desc">${def.desc}</span>
+                ${evolution}
+                ${formatSkinModifiers(def.modifiers)}
+            </div>
+            ${actionHtml}
+        `;
+        card.dataset.cosmeticId = def.id;
+        container.appendChild(card);
+    }
+}
+
+function renderPetsTab() {
+    const save = buildCosmeticsSave();
+    const entries = Object.values(PETS).map(pet => {
+        const owned = save.ownedPets.includes(pet.id);
+        const active = save.currentPet === pet.id;
+        let actionHtml;
+        if (active) actionHtml = `<button class="equipped">${icon('check', 'ic-xs')} АКТИВЕН</button>`;
+        else if (owned) actionHtml = `<button class="equip" data-pet="${pet.id}">ВЫЗВАТЬ</button>`;
+        else if (coins >= pet.price) actionHtml = `<button class="buy" data-pet="${pet.id}" data-price="${pet.price}">${pet.price} ${icon('coin', 'ic-xs')}</button>`;
+        else actionHtml = `<button class="buy locked" disabled>${pet.price} ${icon('coin', 'ic-xs')}</button>`;
+        return { def: pet, owned, active, actionHtml };
+    });
+
+    renderCosmeticList(petsListEl, entries, {
+        accent: 'rarity-rare',
+        header: `${icon('cpu', 'ic-xs')} Дроны-компаньоны · летят рядом с блоком и усиливают забег`,
+        emptyText: 'Дронов пока нет',
+    });
+    petsListEl.querySelectorAll('.cosmetic-card').forEach(card => {
+        const pet = PETS[card.dataset.cosmeticId];
+        if (!pet) return;
+        const owned = save.ownedPets.includes(pet.id);
+        if (!owned) return;
+        const level = save.petEvolution?.[pet.id] || 1;
+        const next = level < 3 ? level + 1 : null;
+        const cost = next ? getEvolutionCost(pet.price, next) : 0;
+        const evolution = document.createElement('div');
+        evolution.className = 'skin-evolution-buy';
+        evolution.innerHTML = next
+            ? `<button type="button" data-evolve-pet="${pet.id}" ${coins < cost ? 'disabled' : ''}>Ур. ${next} · ${cost} монет</button>`
+            : '<span>Макс. форма</span>';
+        card.appendChild(evolution);
+    });
+    petsListEl.querySelectorAll('button[data-evolve-pet]').forEach(btn => {
+        safeClick(btn, () => {
+            const data = buildCosmeticsSave();
+            const result = buyPetEvolution(data, btn.dataset.evolvePet);
+            if (!result.ok) { triggerHaptic('error'); return; }
+            coins = data.coins;
+            persistCosmetics(data);
+            updateCoinUI(); renderPetsTab(); playSound('buy'); triggerHaptic('success');
+            showPopup(bonusText, `${PETS[result.petId].name} → Ур. ${result.level}`, 1400, 'cpu');
+        });
+    });
+
+    petsListEl.querySelectorAll('button[data-pet]').forEach(btn => {
+        if (btn.disabled) return;
+        safeClick(btn, () => {
+            const petId = btn.dataset.pet;
+            const price = parseInt(btn.dataset.price || '0', 10) || 0;
+            const res = buyOrEquipPet(buildCosmeticsSave(), petId);
+            if (!res.ok) { triggerHaptic('error'); return; }
+            if (res.action === 'bought') {
+                coins -= price;
+                safeSetItem(STORAGE_KEYS.COINS, coins);
+                showPopup(bonusText, `${PETS[petId].name} — в строю!`, 1300, 'cpu');
+                playSound('buy');
+            } else {
+                playSound(res.currentPet ? 'perfect' : 'drop');
+            }
+            triggerHaptic('success');
+            persistCosmetics(res);
+            updateCoinUI(); renderPetsTab(); checkAchievements();
+            if (res.currentPet) updateMissionProgress(missions, 'pet_equip', 1);
+        });
+    });
+}
+
+function renderEffectsTab() {
+    const save = buildCosmeticsSave();
+    const entries = Object.values(HIT_EFFECTS).map(eff => {
+        const owned = save.ownedHitEffects.includes(eff.id);
+        const active = save.currentHitEffect === eff.id;
+        let actionHtml;
+        if (active) actionHtml = `<button class="equipped">${icon('check', 'ic-xs')} ВЫБРАНО</button>`;
+        else if (owned) actionHtml = `<button class="equip" data-effect="${eff.id}">ВЫБРАТЬ</button>`;
+        else if (coins >= eff.price) actionHtml = `<button class="buy" data-effect="${eff.id}" data-price="${eff.price}">${eff.price} ${icon('coin', 'ic-xs')}</button>`;
+        else actionHtml = `<button class="buy locked" disabled>${eff.price} ${icon('coin', 'ic-xs')}</button>`;
+        return { def: eff, owned, active, actionHtml };
+    });
+
+    renderCosmeticList(effectsListEl, entries, {
+        accent: 'rarity-epic',
+        header: `${icon('sparkles', 'ic-xs')} Эффекты попадания · вспышки и след при установке блока`,
+        emptyText: 'Эффектов пока нет',
+    });
+
+    effectsListEl.querySelectorAll('button[data-effect]').forEach(btn => {
+        if (btn.disabled) return;
+        safeClick(btn, () => {
+            const effId = btn.dataset.effect;
+            const price = parseInt(btn.dataset.price || '0', 10) || 0;
+            const res = buyOrEquipHitEffect(buildCosmeticsSave(), effId);
+            if (!res.ok) { triggerHaptic('error'); return; }
+            if (res.action === 'bought') {
+                coins -= price;
+                safeSetItem(STORAGE_KEYS.COINS, coins);
+                showPopup(bonusText, `${HIT_EFFECTS[effId].name} — включён!`, 1300, 'sparkles');
+                playSound('buy');
+            } else {
+                playSound('perfect');
+            }
+            triggerHaptic('success');
+            persistCosmetics(res);
+            updateCoinUI(); renderEffectsTab();
+            updateMissionProgress(missions, 'effect_equip', 1);
+        });
+    });
+}
+
+function renderCratesTab() {
+    if (!cratesListEl) return;
+    const save = buildCosmeticsSave();
+    cratesListEl.innerHTML = '';
+
+    const crateSep = document.createElement('div');
+    crateSep.className = 'shop-rarity-header rarity-rare';
+    crateSep.innerHTML = `${icon('box', 'ic-xs')} Контейнеры за монеты`;
+    cratesListEl.appendChild(crateSep);
+
+    for (const crate of Object.values(COIN_CRATES)) {
+        const canBuy = coins >= crate.price;
+        const card = document.createElement('div');
+        card.className = `skin-item cosmetic-card ${canBuy ? '' : 'locked'}`;
+        card.innerHTML = `
+            <div class="cosmetic-preview" style="background:radial-gradient(circle at 50% 45%, ${crate.accent}55, rgba(15,23,42,0.94));color:${crate.accent};">
+                ${renderIcon(crate.icon, 'ic-lg')}
+            </div>
+            <div class="skin-info">
+                <div class="skin-name-row"><span class="skin-name">${crate.name}</span></div>
+                <span class="cosmetic-desc">Случайный облик · дубликаты в осколки</span>
+                <div class="skin-mods"><span class="mod-pill neutral">Открыто: ${save.crateCounts?.[crate.id] || 0}</span></div>
+            </div>
+            <button class="buy ${canBuy ? '' : 'locked'}" data-crate="${crate.id}" ${canBuy ? '' : 'disabled'}>
+                ${crate.price} ${icon('coin', 'ic-xs')}
+            </button>
+        `;
+        cratesListEl.appendChild(card);
+    }
+
+    cratesListEl.querySelectorAll('button[data-crate]').forEach(btn => {
+        if (btn.disabled) return;
+        safeClick(btn, () => {
+            const crateId = btn.dataset.crate;
+            const crate = COIN_CRATES[crateId];
+            if (!crate || coins < crate.price) { triggerHaptic('error'); return; }
+            const data = buildCosmeticsSave();
+            data.coins -= crate.price;
+            data.cratesOpened = (data.cratesOpened || 0) + 1;
+            if (!data.crateCounts || typeof data.crateCounts !== 'object') data.crateCounts = {};
+            data.crateCounts[crateId] = (Math.floor(Number(data.crateCounts[crateId]) || 0) + 1);
+
+            const pool = getCrateSkinPool(crateId);
+            const [skinId, skinDef] = pool.length ? pool[Math.floor(Math.random() * pool.length)] : [null, null];
+            if (!skinId) {
+                data.coins += crate.price;
+                triggerHaptic('error');
+                return;
+            }
+
+            const isDuplicate = data.ownedSkins.includes(skinId);
+            let shardsEarned = 0, bonusCoins = 0;
+            if (isDuplicate) {
+                shardsEarned = skinDef.rarity === 'legendary' ? 4 : skinDef.rarity === 'epic' ? 3 : skinDef.rarity === 'rare' ? 2 : 1;
+                data.shards = (data.shards || 0) + shardsEarned;
+                if (!data.skinShards || typeof data.skinShards !== 'object') data.skinShards = {};
+                data.skinShards[skinId] = Math.min(10, (Math.floor(Number(data.skinShards[skinId]) || 0) + 1));
+                bonusCoins = Math.round(crate.price * 0.25);
+                data.coins += bonusCoins;
+            } else {
+                data.ownedSkins.push(skinId);
+            }
+            persistCosmetics(data);
+
+            const banner = $('crate-drop-banner');
+            if (banner) {
+                banner.style.display = 'block';
+                banner.innerHTML = isDuplicate
+                    ? `Дубликат: <b>${skinDef.name}</b> → <b>+${shardsEarned} оск.</b> и компенсация <b>+${bonusCoins}</b> ${icon('coin', 'ic-xs ic-gold')}`
+                    : `Новый облик из контейнера: <b style="color:#FBBF24;">${skinDef.name}</b>!`;
+            }
+            showSkinDropReveal(skinDef, isDuplicate, 'crate');
+            updateMissionProgress(missions, 'crate_open', 1);
+            playSound(isDuplicate ? 'chest' : 'victory');
+            triggerHaptic('success');
+            applySkinEffect(); updateCoinUI(); renderCratesTab(); renderShop(); checkAchievements();
+        });
+    });
+}
+
 function applySkinEffect() {
     document.body.classList.remove('skin-fire-active', 'skin-ice-active', 'skin-neon-active', 'skin-galaxy-active', 'skin-holographic-active');
     const skinKey = getActiveSceneSkinKey();
@@ -1330,15 +1862,33 @@ function applySkinEffect() {
 }
 
 function switchShopTab(tab) {
-    currentShopTab = tab === 'upgrades' ? 'upgrades' : 'skins';
+    const knownTabs = ['skins', 'pets', 'effects', 'crates', 'upgrades'];
+    currentShopTab = knownTabs.includes(tab) ? tab : 'skins';
     document.querySelectorAll('.shop-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === currentShopTab));
     if (skinListEl) skinListEl.style.display = currentShopTab === 'skins' ? 'flex' : 'none';
+    if (petsListEl) petsListEl.style.display = currentShopTab === 'pets' ? 'flex' : 'none';
+    if (effectsListEl) effectsListEl.style.display = currentShopTab === 'effects' ? 'flex' : 'none';
+    if (cratesListEl) cratesListEl.style.display = currentShopTab === 'crates' ? 'flex' : 'none';
     if (upgradesListEl) upgradesListEl.style.display = currentShopTab === 'upgrades' ? 'flex' : 'none';
+
+    if (currentShopTab === 'pets') renderPetsTab();
+    else if (currentShopTab === 'effects') renderEffectsTab();
+    else if (currentShopTab === 'crates') renderCratesTab();
+
     if (!shopProgressEl) return;
     if (currentShopTab === 'skins') {
         const totalVisible = Object.keys(SKINS).filter(k => k !== 'legend' && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly && (!SKINS[k].exclusiveOnly || unlockedSkins.includes(k)) && (!SKINS[k].bpOnly || unlockedSkins.includes(k))).length;
         const unlockedVisible = unlockedSkins.filter(k => SKINS[k] && k !== 'legend' && !SKINS[k].prestigeOnly && !SKINS[k].eventOnly).length;
         shopProgressEl.innerText = `Открыто: ${unlockedVisible}/${totalVisible}`;
+    } else if (currentShopTab === 'pets') {
+        const save = buildCosmeticsSave();
+        shopProgressEl.innerText = `Дроны: ${save.ownedPets.length}/${Object.keys(PETS).length}`;
+    } else if (currentShopTab === 'effects') {
+        const save = buildCosmeticsSave();
+        shopProgressEl.innerText = `Эффекты: ${save.ownedHitEffects.length}/${Object.keys(HIT_EFFECTS).length}`;
+    } else if (currentShopTab === 'crates') {
+        const save = buildCosmeticsSave();
+        shopProgressEl.innerText = `Осколки: ${Math.max(0, Math.floor(Number(save.shards) || 0))} · Открыто: ${save.cratesOpened || 0}`;
     } else {
         const p = getUpgradesProgress(); shopProgressEl.innerText = `Улучшено: ${p.current}/${p.total}`;
     }
@@ -1426,17 +1976,51 @@ function renderContractList(mode) {
     const list = getContractsForMode(mode);
     const hasPowerups = Object.values(activePowerups).some(Boolean);
     const rewardMult = getUpgradeBonuses().contractRewardMult || 0;
+    const regular = list.filter(c => !c.seasonal);
+    const seasonal = list.filter(c => c.seasonal);
+    const daily = getDailyContract();
+    const dailyDoneToday = isDailyContractDoneToday();
 
-    list.forEach(c => {
+    const appendDaily = () => {
+        if (!daily || !daily.modes.includes(mode)) return;
+        const isSelected = selectedContractId === daily.id;
+        const finalReward = getContractReward(daily, rewardMult);
+        const dailyHeader = document.createElement('div');
+        dailyHeader.className = 'contract-seasonal-header';
+        dailyHeader.textContent = dailyDoneToday ? 'Контракт дня · выполнен сегодня' : 'Контракт дня · бесплатно';
+        contractListEl.appendChild(dailyHeader);
+        const item = document.createElement('div');
+        item.className = 'contract-item daily-contract' + (isSelected ? ' active' : '') + (dailyDoneToday ? ' disabled' : '');
+        item.innerHTML = `
+            <span class="contract-icon">${renderIcon(daily.icon, 'ic-sm')}</span>
+            <div class="contract-info">
+                <span class="contract-name">${daily.name}${isSelected ? ' ' + icon('check', 'ic-xs ic-success') : ''}</span>
+                <span class="contract-desc">${daily.desc}</span>
+            </div>
+            <div class="contract-nums">
+                <span class="contract-stake">Бесплатно</span>
+                <span class="contract-reward">+${finalReward}</span>
+            </div>
+        `;
+        safeClick(item, () => {
+            if (dailyDoneToday) { triggerHaptic('error'); return; }
+            selectedContractId = isSelected ? null : daily.id;
+            renderPowerupList();
+            renderContractList(mode);
+        });
+        contractListEl.appendChild(item);
+    };
+
+    const appendContract = (c) => {
         const isSelected = selectedContractId === c.id;
         const cantAfford = coins < c.stake;
         const finalReward = getContractReward(c, rewardMult);
         const item = document.createElement('div');
-        item.className = 'contract-item' + (isSelected ? ' active' : '') + (cantAfford ? ' disabled' : '');
+        item.className = 'contract-item' + (c.seasonal ? ' seasonal-contract' : '') + (isSelected ? ' active' : '') + (cantAfford ? ' disabled' : '');
         item.innerHTML = `
             <span class="contract-icon">${renderIcon(c.icon, 'ic-sm')}</span>
             <div class="contract-info">
-                <span class="contract-name">${c.name}${isSelected ? ' ' + icon('check', 'ic-xs ic-success') : ''}</span>
+                <span class="contract-name">${c.seasonal ? 'Сезонный · ' : ''}${c.name}${isSelected ? ' ' + icon('check', 'ic-xs ic-success') : ''}</span>
                 <span class="contract-desc">${c.desc}</span>
             </div>
             <div class="contract-nums">
@@ -1458,7 +2042,16 @@ function renderContractList(mode) {
             renderContractList(mode);
         });
         contractListEl.appendChild(item);
-    });
+    };
+    appendDaily();
+    regular.forEach(appendContract);
+    if (seasonal.length > 0) {
+        const seasonalHeader = document.createElement('div');
+        seasonalHeader.className = 'contract-seasonal-header';
+        seasonalHeader.textContent = 'Сезонные контракты';
+        contractListEl.appendChild(seasonalHeader);
+        seasonal.forEach(appendContract);
+    }
 }
 
 function updateContractHUD() {
@@ -1486,10 +2079,12 @@ function startGameWithPowerups() {
 
     const contract = getContractById(selectedContractId);
     if (contract && coins >= contract.stake) {
-        coins -= contract.stake;
-        safeSetItem(STORAGE_KEYS.COINS, coins);
-        scheduleCloudSave();
-        updateCoinUI();
+        if (contract.stake > 0) {
+            coins -= contract.stake;
+            safeSetItem(STORAGE_KEYS.COINS, coins);
+            scheduleCloudSave();
+            updateCoinUI();
+        }
         activeContract = createContractTracker(contract, getUpgradeBonuses().contractRewardMult || 0);
     } else {
         activeContract = null;
@@ -1574,64 +2169,283 @@ function updateChestUI() {
     updateMissionsBadge();
 }
 
-function rollChestReward(isRare = false) {
-    const mult = isRare ? 3 : 1, r = Math.random();
-    const lockedSkins = Object.keys(SKINS).filter(s => !unlockedSkins.includes(s) && !SKINS[s].notBuyable && !SKINS[s].wheelOnly && !SKINS[s].exclusiveOnly && !SKINS[s].bpOnly);
-    if (lockedSkins.length === 0 || r < 0.55) {
-        const amount = [50, 80, 100, 150, 200][Math.floor(Math.random() * 5)] * mult;
-        return { type: 'coins', amount, text: `+${amount} монет${isRare ? ' (x3)' : ''}` };
-    } else if (r < 0.85) {
-        const puKeys = Object.keys(POWERUP_DEFS), pu = puKeys[Math.floor(Math.random() * puKeys.length)];
-        const count = (Math.random() < 0.5 ? 1 : 2) * mult;
-        return { type: 'powerup', powerup: pu, count, text: `${POWERUP_DEFS[pu].name} x${count}` };
-    } else {
-        const skin = lockedSkins[Math.floor(Math.random() * lockedSkins.length)];
-        return { type: 'skin', skin, text: `Облик «${SKINS[skin].name}»` };
+// ============ CHESTS: ЗВЁЗДЫ, УДАРЫ И НАГРАДЫ ============
+const CHEST_TAPS_REQUIRED = 3;
+// Шансы на уровень сундука (1★..4★), сумма = 100. Редкий сундук сдвигает шансы в сторону больших звёзд
+const CHEST_STAR_CHANCES = {
+    normal: [55, 27, 13, 5],
+    rare:   [30, 35, 22, 13],
+};
+// Содержимое сундука по звёздам: падает что-то одно — монеты, опыт или скин
+const CHEST_STAR_REWARDS = {
+    1: { coins: [60, 150],    xp: [25, 60],    rarity: 'common',    title: 'Обычный сундук',     icon: 'gift' },
+    2: { coins: [200, 400],   xp: [100, 160],  rarity: 'rare',      title: 'Редкий сундук',      icon: 'star' },
+    3: { coins: [500, 800],   xp: [250, 350],  rarity: 'epic',      title: 'Эпический сундук',   icon: 'sparkles' },
+    4: { coins: [1200, 2000], xp: [600, 900],  rarity: 'legendary', title: 'Легендарный сундук', icon: 'crown' },
+};
+
+let chestTaps = 0;
+let chestOpening = false;
+let chestPhase = 'idle'; // 'idle' | 'opened'
+let chestOpenTimeout = null;
+let chestSparksTimeout = null;
+
+function randInt(min, max) {
+    return Math.floor(min + Math.random() * (max - min + 1));
+}
+
+function rollChestStars(isRare = false) {
+    const chances = isRare ? CHEST_STAR_CHANCES.rare : CHEST_STAR_CHANCES.normal;
+    let roll = Math.random() * 100;
+    for (let i = 0; i < chances.length; i++) {
+        roll -= chances[i];
+        if (roll < 0) return i + 1;
     }
+    return 1;
+}
+
+// Пул скинов для сундука: нужная редкость, без эксклюзивов колеса/БП/событий.
+// Для легендарных скинов из колеса (midas, phoenix) исключены — как и просили.
+function getChestSkinPool(rarity) {
+    const pool = Object.keys(SKINS).filter(id => {
+        const s = SKINS[id];
+        if (!s || (s.rarity || 'common') !== rarity) return false;
+        if (s.notBuyable || s.wheelOnly || s.exclusiveOnly || s.bpOnly) return false;
+        if (id === 'default') return false;
+        return true;
+    });
+    if (pool.length > 0) return pool;
+    return Object.keys(SKINS).filter(id => SKINS[id] && (SKINS[id].rarity || 'common') === rarity && !SKINS[id].wheelOnly);
+}
+
+// Шансы типа награды (монеты/опыт/скин) по звёздам: чем выше сундук, тем чаще скин
+const CHEST_REWARD_CHANCES = {
+    1: { coins: 0.60, xp: 0.30, skin: 0.10 },
+    2: { coins: 0.50, xp: 0.30, skin: 0.20 },
+    3: { coins: 0.40, xp: 0.30, skin: 0.30 },
+    4: { coins: 0.30, xp: 0.25, skin: 0.45 },
+};
+
+function rollChestReward(stars = 1) {
+    const cfg = CHEST_STAR_REWARDS[stars] || CHEST_STAR_REWARDS[1];
+    const chances = CHEST_REWARD_CHANCES[stars] || CHEST_REWARD_CHANCES[1];
+    const roll = Math.random();
+    let type = 'coins';
+    if (roll >= chances.coins + chances.xp) type = 'skin';
+    else if (roll >= chances.coins) type = 'xp';
+
+    if (type === 'skin') {
+        const pool = getChestSkinPool(cfg.rarity);
+        if (pool.length > 0) {
+            const skin = pool[Math.floor(Math.random() * pool.length)];
+            const isDuplicate = unlockedSkins.includes(skin);
+            return {
+                stars, type, skin, isDuplicate,
+                text: isDuplicate ? `Дубликат «${SKINS[skin].name}» +осколок` : `Облик «${SKINS[skin].name}»`,
+            };
+        }
+        type = 'coins'; // если пул скинов пуст — падают монеты
+    }
+
+    if (type === 'xp') {
+        const xp = randInt(cfg.xp[0], cfg.xp[1]);
+        return { stars, type, xp, text: `+${xp} опыта` };
+    }
+    const coins = randInt(cfg.coins[0], cfg.coins[1]);
+    return { stars, type, coins, text: `+${coins} монет` };
+}
+
+function updateChestTapProgress() {
+    const progress = $('chest-tap-progress');
+    if (!progress) return;
+    if (chestPhase === 'opened') { progress.innerHTML = ''; return; }
+    let html = '';
+    for (let i = 0; i < CHEST_TAPS_REQUIRED; i++) {
+        html += `<span class="chest-tap-dot${i < chestTaps ? ' filled' : ''}"></span>`;
+    }
+    progress.innerHTML = html;
+}
+
+function spawnChestSparks(count = 8) {
+    const container = $('chest-sparks');
+    if (!container) return;
+    container.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+        const spark = document.createElement('span');
+        spark.className = 'chest-spark';
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const dist = 34 + Math.random() * 30;
+        spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        spark.style.setProperty('--dy', `${Math.sin(angle) * dist - 12}px`);
+        spark.style.setProperty('--rot', `${(Math.random() - 0.5) * 180}deg`);
+        spark.style.left = '50%';
+        spark.style.top = '50%';
+        container.appendChild(spark);
+    }
+    if (chestSparksTimeout) clearTimeout(chestSparksTimeout);
+    chestSparksTimeout = setTimeout(() => { container.innerHTML = ''; chestSparksTimeout = null; }, 520);
+}
+
+function renderChestStars(stars) {
+    const starsEl = $('chest-stars');
+    if (!starsEl) return;
+    starsEl.className = `chest-stars show stars-${stars}`;
+    let html = '';
+    for (let i = 0; i < stars; i++) {
+        html += `<span class="chest-star" style="animation-delay:${0.12 * i}s">${icon('star', 'ic-md')}</span>`;
+    }
+    starsEl.innerHTML = html;
+}
+
+function resetChestState() {
+    if (chestOpenTimeout) { clearTimeout(chestOpenTimeout); chestOpenTimeout = null; }
+    if (chestSparksTimeout) { clearTimeout(chestSparksTimeout); chestSparksTimeout = null; }
+    chestTaps = 0;
+    chestOpening = false;
+    chestPhase = 'idle';
+    const sparks = $('chest-sparks');
+    if (sparks) sparks.innerHTML = '';
+}
+
+function prepareChestStage() {
+    resetChestState();
+    const chest = chests[0];
+    if (!chest) return;
+
+    const iconEl = $('chest-icon');
+    if (iconEl) { iconEl.innerHTML = icon('chest', 'ic-2xl'); iconEl.className = 'chest-icon shaking'; }
+    const rays = $('chest-rays');
+    if (rays) rays.className = 'chest-rays';
+    const starsEl = $('chest-stars');
+    if (starsEl) { starsEl.className = 'chest-stars'; starsEl.innerHTML = ''; }
+    const rewardEl = $('chest-reward');
+    if (rewardEl) { rewardEl.innerText = ''; rewardEl.className = 'chest-reward'; }
+    const openBtn = $('open-chest-btn');
+    if (openBtn) { openBtn.style.display = 'inline-flex'; openBtn.disabled = false; openBtn.innerText = 'УДАРИТЬ'; }
+    const closeBtn = $('close-chest');
+    if (closeBtn) closeBtn.style.display = 'none';
+    const titleEl = $('chest-title');
+    if (titleEl) titleEl.innerText = 'Сундук с наградой';
+    const subEl = $('chest-sub');
+    if (subEl) subEl.innerText = chest.isRare
+        ? `РЕДКИЙ СУНДУК! Шанс на звёзды выше · нажми ${CHEST_TAPS_REQUIRED} раза`
+        : `Нажми на сундук ${CHEST_TAPS_REQUIRED} раза · осталось: ${chests.length}`;
+    updateChestTapProgress();
 }
 
 function showChestOpening() {
     if (chests.length === 0) return;
     startScreen.style.display = 'none';
     showModal(chestScreen);
-    $('chest-icon').innerHTML = icon('chest', 'ic-2xl');
-    $('chest-icon').className = 'chest-icon shaking';
-    $('chest-rays').className = 'chest-rays';
-    $('chest-reward').innerText = '';
-    $('chest-reward').className = 'chest-reward';
-    $('open-chest-btn').style.display = 'inline-flex';
-    $('open-chest-btn').innerText = 'ОТКРЫТЬ';
-    $('close-chest').style.display = 'none';
-    $('chest-title').innerText = 'Сундук с наградой';
-    $('chest-sub').innerText = chests[0].isRare ? 'РЕДКИЙ СУНДУК! Награда x3' : `Осталось сундуков: ${chests.length}`;
+    prepareChestStage();
+}
+
+function tapChest() {
+    if (chestOpening || chestPhase === 'opened' || chests.length === 0) return;
+    chestTaps++;
+    const iconEl = $('chest-icon');
+    if (iconEl) {
+        iconEl.classList.remove('hit-1', 'hit-2', 'hit-3');
+        void iconEl.offsetWidth; // перезапуск CSS-анимации удара
+        iconEl.classList.add(`hit-${Math.min(chestTaps, 3)}`);
+    }
+    spawnChestSparks(6 + chestTaps * 3);
+    playSound('drop');
+    triggerHaptic('light');
+    updateChestTapProgress();
+
+    const openBtn = $('open-chest-btn');
+    const subEl = $('chest-sub');
+    if (chestTaps >= CHEST_TAPS_REQUIRED) {
+        if (openBtn) openBtn.innerText = 'ОТКРЫТЬ!';
+        openChest();
+    } else {
+        if (openBtn) openBtn.innerText = `УДАРИТЬ (${chestTaps}/${CHEST_TAPS_REQUIRED})`;
+        if (subEl) subEl.innerText = `Ударов: ${chestTaps}/${CHEST_TAPS_REQUIRED}`;
+    }
 }
 
 function openChest() {
-    if (chests.length === 0) return;
+    if (chestOpening || chestPhase === 'opened' || chests.length === 0) return;
+    chestOpening = true;
     const chest = chests.shift();
-    saveChests(); updateChestUI();
-    const reward = rollChestReward(chest.isRare);
-    $('chest-icon').className = 'chest-icon opening';
-    $('open-chest-btn').style.display = 'none';
-    $('chest-rays').className = 'chest-rays show';
-    setTimeout(() => {
-        if (reward.type === 'coins') addCoins(reward.amount);
-        else if (reward.type === 'powerup') { ownedPowerups[reward.powerup] = (ownedPowerups[reward.powerup] || 0) + reward.count; savePowerups(); }
-        else if (reward.type === 'skin') { unlockedSkins.push(reward.skin); safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins); scheduleCloudSave(); checkAchievements(); }
-        $('chest-icon').innerHTML = icon(chest.isRare ? 'sparkles' : 'gift', 'ic-2xl');
-        $('chest-icon').className = 'chest-icon';
-        $('chest-reward').innerText = reward.text;
-        $('chest-reward').className = 'chest-reward show';
-        playSound('chest'); triggerHaptic('success');
-        if (chests.length > 0) {
-            $('chest-sub').innerText = chests[0].isRare ? 'Ещё редкий сундук!' : `Осталось: ${chests.length}`;
-            $('open-chest-btn').innerText = 'ОТКРЫТЬ ЕЩЁ';
-            $('open-chest-btn').style.display = 'inline-flex';
+    saveChests();
+    updateChestUI();
+
+    const stars = rollChestStars(chest.isRare);
+    const reward = rollChestReward(stars);
+    const cfg = CHEST_STAR_REWARDS[stars];
+
+    // Награду начисляем сразу: даже если окно закрыть во время анимации, добыча не потеряется
+    if (reward.type === 'coins') {
+        addCoins(reward.coins);
+    } else if (reward.type === 'xp') {
+        addXP(reward.xp);
+    } else if (reward.type === 'skin') {
+        if (reward.isDuplicate) {
+            const data = buildCosmeticsSave();
+            if (!data.skinShards || typeof data.skinShards !== 'object') data.skinShards = {};
+            data.skinShards[reward.skin] = Math.min(10, (Math.floor(Number(data.skinShards[reward.skin]) || 0) + 1));
+            persistCosmetics(data);
         } else {
-            $('chest-sub').innerText = 'Все сундуки открыты';
-            $('close-chest').style.display = 'inline-flex';
+            unlockedSkins.push(reward.skin);
+            safeSetItem(STORAGE_KEYS.SKINS, unlockedSkins);
+            scheduleCloudSave();
         }
-    }, 1000);
+        checkAchievements();
+    }
+
+    const iconEl = $('chest-icon');
+    const raysEl = $('chest-rays');
+    const openBtn = $('open-chest-btn');
+    if (openBtn) openBtn.style.display = 'none';
+    if (raysEl) raysEl.className = `chest-rays show stars-${stars}`;
+    if (iconEl) {
+        iconEl.classList.remove('hit-1', 'hit-2', 'hit-3');
+        iconEl.className = `chest-icon opening stars-${stars}`;
+    }
+    playSound('chest');
+    triggerHaptic('medium');
+
+    chestOpenTimeout = setTimeout(() => {
+        chestOpenTimeout = null;
+        if (!chestScreen.classList.contains('open')) { chestOpening = false; return; }
+        chestOpening = false;
+        chestPhase = 'opened';
+        updateChestTapProgress();
+
+        if (iconEl) {
+            iconEl.className = `chest-icon opened stars-${stars}`;
+            iconEl.innerHTML = icon(cfg.icon, 'ic-2xl');
+        }
+        renderChestStars(stars);
+        const titleEl = $('chest-title');
+        if (titleEl) titleEl.innerText = cfg.title;
+        const rewardEl = $('chest-reward');
+        if (rewardEl) { rewardEl.innerText = reward.text; rewardEl.className = `chest-reward show stars-${stars}`; }
+        playSound(stars >= 3 ? 'victory' : 'chest');
+        triggerHaptic(stars >= 3 ? 'success' : 'light');
+
+        if (reward.skin) showSkinDropReveal(SKINS[reward.skin], reward.isDuplicate, 'chest');
+
+        const subEl = $('chest-sub');
+        if (subEl) subEl.innerText = chests.length > 0 ? `Осталось сундуков: ${chests.length}` : 'Все сундуки открыты';
+        if (chests.length > 0) {
+            if (openBtn) { openBtn.innerText = 'ОТКРЫТЬ ЕЩЁ'; openBtn.style.display = 'inline-flex'; }
+        } else {
+            const closeBtn = $('close-chest');
+            if (closeBtn) closeBtn.style.display = 'inline-flex';
+        }
+    }, 950);
+}
+
+function handleChestButton() {
+    if (chestOpening) return;
+    if (chestPhase === 'opened') {
+        if (chests.length > 0) prepareChestStage();
+        return;
+    }
+    tapChest();
 }
 
 // ============ МИССИИ ============
@@ -1730,7 +2544,7 @@ function startMissionsTimer() {
 // ============ ПРЕСТИЖ, ТИТУЛЫ И СТАТИСТИКА ПРОФИЛЯ ============
 function updatePrestigeUI() {
     const count = getPrestigeCount(), bonus = getPrestigeBonus(), progress = getPrestigeProgress(level), available = canPrestige(level);
-    if (prestigeSectionEl) prestigeSectionEl.style.display = level >= 50 || count > 0 ? 'flex' : 'none';
+    if (prestigeSectionEl) prestigeSectionEl.style.display = level >= PRESTIGE_CONFIG.REQUIRED_LEVEL || count > 0 ? 'flex' : 'none';
     if (prestigeProfileBadgeEl && prestigeCountBadgeEl) {
         prestigeProfileBadgeEl.style.display = count > 0 ? 'inline-flex' : 'none';
         prestigeCountBadgeEl.textContent = count;
@@ -1747,6 +2561,16 @@ function updatePrestigeUI() {
         prestigeActivateBtnEl.innerHTML = available
             ? `${icon('star', 'ic-sm')} АКТИВИРОВАТЬ ПРЕСТИЖ`
             : `${icon('lock', 'ic-sm')} ДОСТУПНО С ${PRESTIGE_CONFIG.REQUIRED_LEVEL} УРОВНЯ`;
+    }
+    const trophiesEl = $('prestige-trophies');
+    if (trophiesEl) {
+        const unlocked = getUnlockedPrestigeTrophies(count);
+        trophiesEl.innerHTML = PRESTIGE_TROPHIES.map(trophy => {
+            const active = unlocked.includes(trophy);
+            return `<div class="prestige-trophy ${active ? 'unlocked' : ''}" title="${trophy.desc}">
+                ${renderIcon(trophy.icon, 'ic-sm')}<span>${trophy.name}</span>
+            </div>`;
+        }).join('');
     }
 }
 
@@ -1842,6 +2666,8 @@ function activatePrestige() {
     level = 1; xpTotal = 0; highScore = 0; bestHeight = 0; totalScoreAllTime = 0; recentScores = [];
     safeSetItem('towerBestHeight', '0');
     stats.maxScore = 0; stats.maxCombo = 0; stats.maxTimeScore = 0;
+    stats.modeMax = {}; stats.modeGames = {};
+    leaderboard = []; saveLeaderboard();
     saveLevelProgress(); saveStats(); saveTotalScore(); saveRecentScores(); flushCloudSave();
     updateLevelUI(); updatePrestigeUI(); renderProfileStats();
     if (highScoreEl) highScoreEl.innerText = `РЕКОРД: ${highScore}`;
@@ -2228,7 +3054,6 @@ function disposeDuelLine() {
 
 function createDuelLine() {
     disposeDuelLine();
-    disposeCompanionDrone();
     clearHitEffectParticles();
     duelLinePassed = false;
     if (!activeDuel) return;
@@ -2331,25 +3156,67 @@ function syncCompanionDroneMesh() {
         transparent: true,
         opacity: 0.25,
         depthWrite: false,
+        depthTest: false,
     });
-    const glowMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), glowMat);
+    const glowMesh = new THREE.Mesh(new THREE.SphereGeometry(1.55, 18, 18), glowMat);
+    glowMesh.renderOrder = 1000;
     group.add(glowMesh);
 
     const bodyMat = new THREE.MeshStandardMaterial({
         color: hexColor,
         emissive: hexColor,
-        emissiveIntensity: 0.35,
-        roughness: 0.25,
-        metalness: 0.4,
+        emissiveIntensity: 2.2,
+        roughness: 0.18,
+        metalness: 0.55,
+        depthTest: false,
+        depthWrite: false,
     });
-    const bodyMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 1), bodyMat);
+    const bodyMesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 2), bodyMat);
+    bodyMesh.renderOrder = 1001;
     group.add(bodyMesh);
 
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeMat);
-    eyeMesh.position.set(0.14, 0.05, 0.14);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false });
+    const eyeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), eyeMat);
+    eyeMesh.position.set(0.55, 0.18, 0.55);
+    eyeMesh.renderOrder = 1002;
     group.add(eyeMesh);
 
+    const cockpitMat = new THREE.MeshBasicMaterial({
+        color: 0xDFF7FF,
+        transparent: true,
+        opacity: 0.95,
+        depthTest: false,
+        depthWrite: false,
+    });
+    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), cockpitMat);
+    cockpit.position.set(0, 0.52, 0);
+    cockpit.renderOrder = 1002;
+    group.add(cockpit);
+
+    const ringMat = new THREE.MeshBasicMaterial({
+        color: hexColor,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.075, 10, 32), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.renderOrder = 1000;
+    group.add(ring);
+
+    const antennaMat = new THREE.MeshBasicMaterial({ color: hexColor, depthTest: false, depthWrite: false });
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 1.05, 8), antennaMat);
+    antenna.position.set(0, 1.18, 0);
+    antenna.renderOrder = 1001;
+    group.add(antenna);
+    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), eyeMat);
+    antennaTip.position.set(0, 1.72, 0);
+    antennaTip.renderOrder = 1002;
+    group.add(antennaTip);
+
+    group.traverse(obj => { obj.renderOrder = Math.max(obj.renderOrder || 0, 1000); });
     group.visible = false;
     scene.add(group);
     companionDroneGroup = group;
@@ -2357,33 +3224,35 @@ function syncCompanionDroneMesh() {
 
 function updateCompanionDrone3D(timeSec) {
     if (!companionDroneGroup || !currentPet || !PETS[currentPet]) return;
-    if (gameState !== GAME_STATES.PLAYING || !currentBlock || !currentBlock.userData?.moving) {
+    if (gameState !== GAME_STATES.PLAYING) {
         companionDroneGroup.visible = false;
         return;
     }
     companionDroneGroup.visible = true;
-    const w = currentBlock.userData.w || BLOCK_SIZE;
-    const d = currentBlock.userData.d || BLOCK_SIZE;
+    const anchor = currentBlock?.position;
+    const w = currentBlock?.userData?.w || BLOCK_SIZE;
+    const d = currentBlock?.userData?.d || BLOCK_SIZE;
     const bobY = Math.sin(timeSec * 4.2) * 0.18;
     const orbitAngle = timeSec * 2.4;
-    const radius = Math.max(w, d) * 0.5 + 0.95;
+    const radius = Math.max(3.2, Math.max(w, d) * 0.5 + 1.45);
 
     companionDroneGroup.position.set(
-        currentBlock.position.x + Math.cos(orbitAngle) * radius,
-        currentBlock.position.y + BLOCK_HEIGHT * 0.5 + bobY,
-        currentBlock.position.z + Math.sin(orbitAngle) * radius
+        (anchor?.x || 0) + Math.cos(orbitAngle) * radius,
+        (anchor?.y ?? BLOCK_HEIGHT) + 2.8 + bobY,
+        (anchor?.z || 0) + Math.sin(orbitAngle) * radius
     );
-    companionDroneGroup.rotation.y += 0.05;
+    companionDroneGroup.rotation.y += 0.08;
+    companionDroneGroup.scale.setScalar(0.9);
 }
 
 function spawn3DHitEffect(x, y, z, w, d, isPerfect) {
-    if (lowPerfMode || !scene) return;
+    if (!scene) return;
     const eff = HIT_EFFECTS[currentHitEffect] || HIT_EFFECTS.none;
     if (!eff || eff.id === 'none') return;
 
     const color = new THREE.Color(eff.color || '#FFFFFF');
-    const count = isPerfect ? 14 : 7;
-    const maxCount = lowPerfMode ? 12 : 48;
+    const count = lowPerfMode ? (isPerfect ? 6 : 3) : (isPerfect ? 14 : 7);
+    const maxCount = lowPerfMode ? 24 : 48;
 
     for (let i = 0; i < count; i++) {
         if (hitEffectParticles.length >= maxCount) {
@@ -2434,6 +3303,7 @@ function clearScene() {
     confetti.forEach(m => disposeMesh(m, scene));
     perfectWaves.forEach(w => { if (w.material) w.material.dispose(); scene.remove(w); });
     seamFlashes.forEach(f => { if (f.material) f.material.dispose(); scene.remove(f); });
+    clearHitEffectParticles();
     disposeRecordLine();
     disposeDuelLine();
     try { disposeAtmosphereLayers(scene); } catch (e) {}
@@ -2613,7 +3483,7 @@ function startGame(mode = gameMode) {
 
     score = 0; combo = 0; runPerfects = 0;
     runStartPerfects = 0; runStartBroken = false;
-    runFury = 0; runRotations = 0;
+    runFury = 0; runRotations = 0; runGoalDone = false;
     sessionCoins = 0; sessionXP = 0;
     direction = 1; isFury = false; furyBlocksLeft = 0;
     secondChanceUsed = false; secondChanceActive = false;
@@ -2636,8 +3506,10 @@ function startGame(mode = gameMode) {
     if (gameMode === GAME_MODES.MIRROR || gameMode === MODE_ANTIGRAVITY) startSpeed *= 1.12;
     if (dailyModifiers.speedMult) startSpeed *= dailyModifiers.speedMult;
     if (!activeDuel && skinMods.speedMult) startSpeed *= skinMods.speedMult;
-    currentSpeed = startSpeed * (activeDuel ? 1 : getSmartDifficultyMultiplier());
-    dynamicMaxSpeed = CFG.DEFAULT_MAX_SPEED;
+    const smartDiff = activeDuel ? 1 : getSmartDifficultyMultiplier();
+    currentSpeed = startSpeed * smartDiff;
+    // Потолок скорости тоже подстраивается под игрока: слабым достается ниже, сильным — выше
+    dynamicMaxSpeed = CFG.DEFAULT_MAX_SPEED * smartDiff;
 
     const bgColors = getBgColors();
     targetBgColor.set(bgColors[0]);
@@ -2676,6 +3548,7 @@ function startGame(mode = gameMode) {
     createBaseBlock();
     createRecordLine();
     createDuelLine();
+    syncCompanionDroneMesh();
     try { initAtmosphereLayers(scene, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
     try { initHeightProps(scene, BLOCK_HEIGHT, lowPerfMode); } catch (e) {}
     nextBlockData = generateNextBlockData();
@@ -2703,15 +3576,29 @@ function createDebris(diff, origSize, newSize, axis, top) {
     mesh.position.set(px, currentBlock.position.y, pz);
     mesh.userData = { sharedGeometry: true, sharedMaterial: true, vel: new THREE.Vector3(axis === 'x' ? (diff > 0 ? 0.15 : -0.15) : 0, 0.1, axis === 'z' ? (diff > 0 ? 0.15 : -0.15) : 0), rotSpeed: new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3) };
     scene.add(mesh); debris.push(mesh);
-    enforceParticleLimits(debris, lowPerfMode ? 12 : PARTICLE_LIMITS.MAX_DEBRIS, m => disposeMesh(m, scene));
+    enforceParticleLimits(scene, debris, m => disposeMesh(m, scene), lowPerfMode ? 12 : PARTICLE_LIMITS.MAX_DEBRIS);
 }
 
 function spawnPerfectWave(x, y, z, w, d, color = '#FFFFFF') {
     if (lowPerfMode) return;
-    const wave = new THREE.Mesh(PARTICLE_GEOS.wave, new THREE.MeshBasicMaterial({ map: perfectWaveTexture, color: unlockedFeatures.goldenTrail ? '#FFD700' : color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
-    wave.rotation.x = -Math.PI / 2; wave.position.set(x, y - BLOCK_HEIGHT * 0.45, z); wave.scale.set(w * 1.05, d * 1.05, 1);
-    wave.userData = { age: 0, baseW: w, baseD: d };
+    const wave = new THREE.Mesh(PARTICLE_GEOS.wave, new THREE.MeshBasicMaterial({
+        map: perfectWaveTexture,
+        color: unlockedFeatures.goldenTrail ? '#FFD700' : color,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+    }));
+    wave.rotation.x = -Math.PI / 2;
+    wave.position.set(x, y - BLOCK_HEIGHT * 0.45, z);
+    wave.scale.set(w * 1.28, d * 1.28, 1);
+    wave.userData = { age: 0, baseW: w * 1.28, baseD: d * 1.28 };
     scene.add(wave); perfectWaves.push(wave);
+    if (sceneLights?.key) {
+        sceneLights.key.intensity = Math.min(5.5, sceneLights.key.intensity + 1.25);
+        setTimeout(() => { if (sceneLights?.key) sceneLights.key.intensity = Math.max(2.2, sceneLights.key.intensity - 1.25); }, 90);
+    }
 }
 
 function spawnSeamFlash(x, y, z, w, d) {
@@ -2771,7 +3658,7 @@ function spawnConfetti(count = 16, originPos = null) {
         m.userData = { sharedGeometry: true, sharedMaterial: true, vel: new THREE.Vector3((Math.random() - 0.5) * 0.28, 0.18 + Math.random() * 0.25, (Math.random() - 0.5) * 0.28), rot: new THREE.Vector3(Math.random() * 0.3, Math.random() * 0.3, Math.random() * 0.3), life: 1.0 };
         scene.add(m); confetti.push(m);
     }
-    enforceParticleLimits(confetti, lowPerfMode ? 24 : PARTICLE_LIMITS.MAX_CONFETTI, m => disposeMesh(m, scene));
+    enforceParticleLimits(scene, confetti, m => disposeMesh(m, scene), lowPerfMode ? 24 : PARTICLE_LIMITS.MAX_CONFETTI);
 }
 
 function spawnBombParticles() {
@@ -2784,7 +3671,7 @@ function spawnBombParticles() {
         scene.add(m); confetti.push(m);
     }
     shakeIntensity = Math.max(shakeIntensity, 0.65); triggerScreenFlash(160);
-    enforceParticleLimits(confetti, lowPerfMode ? 24 : PARTICLE_LIMITS.MAX_CONFETTI, m => disposeMesh(m, scene));
+    enforceParticleLimits(scene, confetti, m => disposeMesh(m, scene), lowPerfMode ? 24 : PARTICLE_LIMITS.MAX_CONFETTI);
 }
 
 function activateFury() {
@@ -2802,10 +3689,28 @@ function activateFury() {
 
 function triggerMilestone(points) {
     const bgColors = getBgColors(), newBiome = Math.floor(points / 10) % bgColors.length;
+    stats.biomesReached = Math.max(stats.biomesReached || 0, newBiome + 1);
+    saveStats();
     if (newBiome !== currentBiomeIndex) {
+        updateMissionProgress(missions, 'biome_reach', 1);
         currentBiomeIndex = newBiome; targetBgColor.set(bgColors[newBiome]);
         document.body.style.background = bgColors[newBiome]; syncTelegramTheme(bgColors[newBiome]);
         if (newBiome >= 4 && !bgStarsGroup) createStars();
+    }
+    const biome = BIOME_DETAILS[newBiome] || BIOME_DETAILS[0];
+    const cinematic = $('milestone-cinematic');
+    if (cinematic) {
+        cinematic.classList.remove('show');
+        void cinematic.offsetWidth;
+        const heightEl = cinematic.querySelector('.milestone-cinematic-height');
+        const titleEl = cinematic.querySelector('.milestone-cinematic-title');
+        const subtitleEl = cinematic.querySelector('.milestone-cinematic-subtitle');
+        if (heightEl) heightEl.textContent = `${points}`;
+        if (titleEl) titleEl.textContent = `${biome.name} · ${points} этажей`;
+        if (subtitleEl) subtitleEl.textContent = biome.subtitle;
+        cinematic.style.setProperty('--milestone-accent', biome.accent);
+        cinematic.classList.add('show');
+        setTimeout(() => cinematic.classList.remove('show'), 2200);
     }
     showPopup(milestoneText, `${points} ЭТАЖЕЙ!`, 1200, 'sparkles');
     playSound('milestone'); spawnConfetti(22); triggerHaptic('success');
@@ -3003,6 +3908,18 @@ function handleGamble() {
 
 function triggerGameOver() {
     if (gameState === GAME_STATES.GAMEOVER) return;
+    if (dailyHeightDuelActive) {
+        const won = score >= dailyHeightDuelTarget;
+        updateMissionProgress(missions, 'daily_duel', 1);
+        if (won) {
+            addCoins(500, { raw: true });
+            showPopup(bonusText, 'ДУЭЛЬ ДНЯ ПРОЙДЕНА! +500', 1800, 'trophy');
+        } else {
+            showPopup(bonusText, `Цель дуэли: ${dailyHeightDuelTarget}`, 1800, 'clock');
+        }
+        safeSetItem(`towerDailyHeightDuel_${new Date().toDateString()}`, won ? 'won' : 'played');
+    }
+    dailyHeightDuelActive = false;
     gameState = GAME_STATES.GAMEOVER;
     document.body.classList.remove('in-game', 'fury-active');
     stopMusic(); stopWindSystem();
@@ -3105,9 +4022,34 @@ function triggerGameOver() {
 }
 
 // ============ DROP BLOCK ============
+// Восстановление ширины блока к базовому: вызывается на идеалах, чтобы умелый игрок мог «выправить» башню
+function recoverBlockWidth(amount) {
+    if (!currentBlock) return false;
+    const curW = currentBlock.userData.w, curD = currentBlock.userData.d;
+    if (curW >= currentBaseSize - 0.01 && curD >= currentBaseSize - 0.01) return false;
+    const nw = Math.min(currentBaseSize, curW + amount);
+    const nd = Math.min(currentBaseSize, curD + amount);
+    if (nw <= curW && nd <= curD) return false;
+    const pos = currentBlock.position.clone();
+    const { color, blockType } = currentBlock.userData;
+    disposeMesh(currentBlock, scene);
+    const grown = makeBlock(nw, BLOCK_HEIGHT, nd, color, blockType);
+    grown.position.copy(pos);
+    Object.assign(grown.userData, { w: nw, d: nd, color, blockType, squash: 0 });
+    scene.add(grown);
+    currentBlock = grown;
+    return true;
+}
+
 function dropBlock() {
     if (gameState !== GAME_STATES.PLAYING || !currentBlock || !currentBlock.userData.moving) return;
-    if (showTutorialHint) { showTutorialHint = false; safeSetItem(STORAGE_KEYS.TUTORIAL_SHOWN, true); if (tutorialEl) tutorialEl.style.display = 'none'; }
+    if (showTutorialHint && !tutorialHasDropped) {
+        tutorialHasDropped = true;
+        if (tutorialEl) {
+            tutorialEl.textContent = 'Теперь останови блок так, чтобы края совпали';
+            tutorialEl.style.display = 'block';
+        }
+    }
 
     currentBlock.userData.moving = false;
     const top = blocks[blocks.length - 1];
@@ -3125,7 +4067,9 @@ function dropBlock() {
         ? { perfectMult: 0, comboScoreMult: 0, bombDefuseChance: 0, furyScoreBonus: 0, goldenExtraCoins: 0 }
         : getUpgradeBonuses();
 
-    let perfectThreshold = dailyModifiers.tightThreshold || CFG.PERFECT_THRESHOLD;
+    // Относительный порог идеала: на сузившемся блоке зона идеала сжимается пропорционально (с нижним порогом)
+    let perfectThreshold = dailyModifiers.tightThreshold
+        || Math.max(0.08, CFG.PERFECT_THRESHOLD * ((movingAxis === 'x' ? sizeX : sizeZ) / BLOCK_SIZE));
     if (activePowerups.focus) perfectThreshold = Math.min(Math.max(perfectThreshold * 3.5, 0.55), (movingAxis === 'x' ? sizeX : sizeZ) * 0.45);
     perfectThreshold *= (1 + upg.perfectMult);
 
@@ -3138,12 +4082,25 @@ function dropBlock() {
     if (noCutActive && !isDiamondAuto && maxDiff >= perfectThreshold) { currentBlock.userData.falling = true; triggerGameOver(); return; }
 
     const isPerfect = isDiamondAuto || maxDiff < perfectThreshold;
+    // Tight-perfect: крайне точное попадание внутри зоны идеала — даёт бонус монет
+    const isTightPerfect = isPerfect && !isDiamondAuto && maxDiff < CFG.TIGHT_THRESHOLD;
     const skinMods = getSkinModifiers(), prestigeBonus = getPrestigeBonus();
     let basePoints = 1;
 
     if (isPerfect) {
+        if (showTutorialHint && tutorialHasDropped) {
+            showTutorialHint = false;
+            safeSetItem(STORAGE_KEYS.TUTORIAL_SHOWN, true);
+            if (tutorialEl) {
+                tutorialEl.textContent = 'Идеал! Повтори совпадение края за краем';
+                tutorialEl.style.display = 'block';
+            }
+            setTimeout(() => { if (tutorialEl) tutorialEl.style.display = 'none'; }, 2200);
+        }
         currentBlock.position.x = top.position.x; currentBlock.position.z = top.position.z; currentBlock.userData.squash = 0;
         runPerfects++;
+        // «Дыхание»: каждые 10 идеалов подряд — лёгкий спад скорости как передышка (в дуэлях выключено)
+        if (!activeDuel && runPerfects % 10 === 0) currentSpeed = Math.max(BASE_SPEED, currentSpeed - 0.015);
         addBPStars(bpState, BP_STARS_PER_PERFECT);
         updateBPSeasonTasks(bpState, 'perfects', 1);
         updateBPBannerUI();
@@ -3160,17 +4117,19 @@ function dropBlock() {
             if (combo > (stats.maxCombo || 0)) stats.maxCombo = combo;
             updateBPSeasonTasks(bpState, 'maxCombo', combo, true);
             const upgrade = checkTierUpgrade(oldCombo, combo);
-            if (upgrade) { playSound(upgrade.sound); showPopup(comboText, `${upgrade.name}! x${upgrade.multiplier}`, 1100, 'zap'); }
+            if (upgrade) { playSound(upgrade.sound); showPopup(comboText, `${upgrade.name}! x${upgrade.mult}`, 1100, 'zap'); }
             if (combo >= 5) cameraZoomPulse = Math.min(0.055, 0.025 + (combo - 5) * 0.004);
         }
-        if (combo > 0 && combo % 5 === 0 && (sizeX < currentBaseSize - 0.05 || sizeZ < currentBaseSize - 0.05)) {
-            const nw = Math.min(currentBaseSize, sizeX + 0.35), nd = Math.min(currentBaseSize, sizeZ + 0.35), pos = currentBlock.position.clone();
-            disposeMesh(currentBlock, scene);
-            const grown = makeBlock(nw, BLOCK_HEIGHT, nd, prevColor, bType);
-            grown.position.copy(pos); Object.assign(grown.userData, { w: nw, d: nd, color: prevColor, blockType: bType, squash: 0 });
-            scene.add(grown); currentBlock = grown; showPopup(bonusText, 'ШИРИНА +', 900, 'sparkles');
-            updateQuest('width_grow', 1);
-            updateMissionProgress(missions, 'width_grow', 1);
+        if (combo > 0 && combo % 5 === 0) {
+            // Крупное восстановление ширины на каждые 5 комбо + праздничный попап
+            if (recoverBlockWidth(0.35)) {
+                showPopup(bonusText, 'ШИРИНА +', 900, 'sparkles');
+                updateQuest('width_grow', 1);
+                updateMissionProgress(missions, 'width_grow', 1);
+            }
+        } else {
+            // Тихое восстановление на обычных идеалах: умелый игрок постепенно выравнивает башню
+            recoverBlockWidth(0.1);
         }
         if (combo === CFG.FURY_THRESHOLD && !isFury) activateFury();
 
@@ -3181,15 +4140,18 @@ function dropBlock() {
         else if (bType === BLOCK_TYPES.DIAMOND) { basePoints = 5; addCoins(8); playSound('secret'); stats.totalSecret = (stats.totalSecret || 0) + 1; updateQuest('secret', 1); updateMissionProgress(missions, 'secret', 1); }
         else addCoins(2);
 
-        if (gameMode === GAME_MODES.TIME && timerEl) { timeLeft += 2; timerEl.innerHTML = `${icon('clock', 'ic-xs')} ${timeLeft}`; }
+        // Бонус за крайне точный идеал (в пределах TIGHT_THRESHOLD)
+        if (isTightPerfect) { addCoins(3); updateQuest('tight_perfect', 1); updateMissionProgress(missions, 'tight_perfect', 1); }
+
+        if (gameMode === GAME_MODES.TIME && timerEl && !dailyHeightDuelActive) { timeLeft += 2; timerEl.innerHTML = `${icon('clock', 'ic-xs')} ${timeLeft}`; }
         if (gameMode === GAME_MODES.STORM) { windStrength = Math.max(0.01, windStrength * 0.72); updateWindUI(); }
 
         blocks.push(currentBlock);
         spawnPerfectWave(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d, prevColor);
         spawn3DHitEffect(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d, true);
         spawnSeamFlash(currentBlock.position.x, currentBlock.position.y, currentBlock.position.z, currentBlock.userData.w, currentBlock.userData.d);
-        playSound('perfect', combo); triggerHaptic('medium');
-        showPopup(perfectText, combo > 1 ? `ИДЕАЛЬНО x${combo}` : 'ИДЕАЛЬНО!', 750);
+        playSound('perfect', combo + (isTightPerfect ? 5 : 0)); triggerHaptic(isTightPerfect ? 'heavy' : 'medium');
+        showPopup(perfectText, isTightPerfect ? `В ЯБЛОЧКО! x${combo}` : (combo > 1 ? `ИДЕАЛЬНО x${combo}` : 'ИДЕАЛЬНО!'), 750);
         stats.totalPerfect = (stats.totalPerfect || 0) + 1;
         updateQuest('perfect', 1); updateQuest('combo', combo, true);
         updateMissionProgress(missions, 'perfect', 1); updateMissionProgress(missions, 'combo', combo, true);
@@ -3225,6 +4187,8 @@ function dropBlock() {
             }
         } else {
             playSound('drop'); triggerHaptic('light'); shakeIntensity = Math.max(shakeIntensity, 0.14); addCoins(1);
+            // Сильный срез (за пределами SOFT_THRESHOLD) — более заметная тряска как отклик
+            if (maxDiff >= CFG.SOFT_THRESHOLD) shakeIntensity = Math.max(shakeIntensity, 0.3);
         }
         spawn3DHitEffect(nm.position.x, nm.position.y, nm.position.z, newW, newD, false);
         updateQuest('cut', 1);
@@ -3281,6 +4245,24 @@ function dropBlock() {
         updateMissionProgress(missions, 'antigrav_rot', 1);
     }
 
+    // Цель-победа мини-режима: при достижении — гарантированная награда и праздничный отклик
+    const modeGoal = MODE_GOALS[gameMode];
+    if (modeGoal && !runGoalDone) {
+        let goalValue = 0;
+        if (modeGoal.metric === 'score') goalValue = score;
+        else if (modeGoal.metric === 'perfects') goalValue = runPerfects;
+        else if (modeGoal.metric === 'floors') goalValue = floors;
+        if (goalValue >= modeGoal.target) {
+            runGoalDone = true;
+            addCoins(modeGoal.reward, { raw: true });
+            playSound('victory'); triggerHaptic('success');
+            spawnConfetti(26);
+            showPopup(milestoneText, `ЦЕЛЬ ВЫПОЛНЕНА: ${modeGoal.label}! +${modeGoal.reward}`, 1800, modeGoal.icon);
+            updateMissionProgress(missions, 'mode_goal', 1);
+            checkAchievements();
+        }
+    }
+
     if (activeContract) {
         const cRes = updateContractTracker(activeContract, {
             score,
@@ -3301,6 +4283,11 @@ function dropBlock() {
             showPopup(milestoneText, `КОНТРАКТ +${cRes.reward}`, 1700, 'scroll');
             updateQuest('contract_win', 1);
             updateMissionProgress(missions, 'contract_win', 1);
+            // Контракт дня выполняется один раз в сутки
+            if (activeContract.contract.daily) {
+                dailyContractState = { date: new Date().toDateString(), completedId: activeContract.contract.id };
+                safeSetItem(STORAGE_KEYS.DAILY_CONTRACT, dailyContractState);
+            }
             checkAchievements();
         }
         updateContractHUD();
@@ -3329,7 +4316,7 @@ function dropBlock() {
         }
     }
 
-    if (isFury) { furyBlocksLeft--; if (furyBlocksLeft <= 0) { isFury = false; document.body.classList.remove('fury-active'); } }
+    if (isFury) { furyBlocksLeft--; if (furyBlocksLeft <= 0) { isFury = false; document.body.classList.remove('fury-active'); if (!activeDuel) currentSpeed = Math.max(BASE_SPEED, currentSpeed * 0.94); } }
     if (Math.floor(score / 10) > Math.floor(prevScore / 10) && score >= 10) triggerMilestone(Math.floor(score / 10) * 10);
 
     updateComboIndicator();
@@ -3711,6 +4698,9 @@ function bindEvents() {
     document.querySelectorAll('.lb-mode-tab').forEach(t => safeClick(t, () => { currentLbMode = t.dataset.mode; renderLeaderboard(); }));
     document.querySelectorAll('.ach-tab').forEach(t => safeClick(t, () => { currentAchCategory = t.dataset.achCat; renderAchievements(); }));
     document.querySelectorAll('.bp-subtab').forEach(t => safeClick(t, () => switchBPTab(t.dataset.bpTab)));
+    safeClick($('skin-drop-close'), hideSkinDropReveal);
+    safeClick($('skin-drop-reveal')?.querySelector('.skin-drop-backdrop'), hideSkinDropReveal);
+    safeClick(dailyHeightDuelBtn, startDailyHeightDuel);
 
     safeClick(bpOpenBtn, openBattlePassModal);
     safeClick($('close-battlepass'), () => hideModal(battlepassScreen));
@@ -3723,7 +4713,7 @@ function bindEvents() {
         coins -= BP_PREMIUM_PRICE;
         safeSetItem(STORAGE_KEYS.COINS, coins);
         bpState.premiumUnlocked = true;
-        import('./battle-pass.js?v=41').then(({ saveBPState }) => saveBPState(bpState)).catch(() => {});
+        import('./battle-pass.js?v=43').then(({ saveBPState }) => saveBPState(bpState)).catch(() => {});
         scheduleCloudSave();
         playSound('buy');
         triggerHaptic('success');
@@ -3823,8 +4813,9 @@ function bindEvents() {
     safeClick($('cloud-sync-btn'), async () => { const s = $('cloud-sync-status'); if (s) s.textContent = 'Синхронизация...'; await flushCloudSave(); updateCloudStatusUI(); triggerHaptic('success'); });
     safeClick($('claim-daily'), () => { if (dailyRewardPending) { dailyRewardPending = false; addCoins(dailyRewardAmount); playSound('quest'); triggerHaptic('success'); } hideModal(dailyScreen); });
     safeClick($('chest-btn'), showChestOpening);
-    safeClick($('open-chest-btn'), openChest);
-    safeClick($('close-chest'), () => hideModal(chestScreen));
+    safeClick($('open-chest-btn'), handleChestButton);
+    safeClick($('chest-stage'), tapChest);
+    safeClick($('close-chest'), () => { resetChestState(); hideModal(chestScreen); });
     safeClick(prestigeActivateBtnEl, showPrestigeConfirm);
     safeClick(prestigeConfirmBtn, activatePrestige);
     safeClick(prestigeCancelBtn, () => hideModal(prestigeConfirmScreen));
@@ -3847,6 +4838,13 @@ function bindEvents() {
     safeClick($('admin-fill-self'), () => {
         const myId = getTelegramUserId(tg);
         if (myId && adminTgIdInput) adminTgIdInput.value = String(myId);
+    });
+    safeClick($('admin-add-100k-btn'), () => {
+        if (!isAdmin(tg)) { triggerHaptic('error'); return; }
+        addCoins(100000, { raw: true });
+        if (adminErrorEl) adminErrorEl.textContent = 'Тестовые 100 000 монет выданы.';
+        playSound('buy');
+        triggerHaptic('success');
     });
     safeClick($('admin-generate-btn'), handleAdminGenerateLink);
     safeClick($('admin-copy-btn'), async () => {
@@ -3872,7 +4870,7 @@ function bindEvents() {
 function init() {
     hydrateIcons();
     initThree(); applyGraphicsMode(); loadUpgrades(); bindEvents(); initSeason(); loadQuests(); initMissions(); initEvents(); updateBPBannerUI();
-    checkDailyStreak(); renderDailyChallenge();
+    checkDailyStreak(); renderDailyChallenge(); renderDailyHeightDuel();
     updateCoinUI(); updateLevelUI(); updateStreakUI(); updateChestUI(); updateWheelUI(); updateSettingsUI(); setupAdminVisibility(); renderProfileStats();
     normalizeFontSizes(); syncTelegramTheme(DARK_THEME_HEX);
     buildMenuShowcase();
