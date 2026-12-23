@@ -1,7 +1,7 @@
 // battle-pass.js — 12 сезонов БП (с 01.12.2026), 50 уровней, базовая и премиум ветки, сезонные задачи
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
-import { SKINS, POWERUP_DEFS } from './game-data.js?v=40';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
+import { SKINS, POWERUP_DEFS } from './game-data.js?v=43';
 
 export const BP_MAX_LEVEL = 50;
 export const BP_XP_PER_LEVEL = 100;
@@ -67,7 +67,7 @@ export function buildSeasonRewards(season) {
     for (let lvl = 1; lvl <= BP_MAX_LEVEL; lvl++) {
         // Базовая ветка
         let baseReward;
-        if (lvl === 10 || lvl === 25 || lvl === 40) {
+        if (lvl === 10 || lvl === 25) {
             baseReward = { type: 'skin', skinId: season.baseSkin };
         } else if (lvl === 20 || lvl === 40) {
             baseReward = { type: 'chest', rare: true };
