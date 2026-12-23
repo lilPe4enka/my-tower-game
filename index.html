@@ -14,7 +14,7 @@
       rel="stylesheet"
     />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="style.css?v=47" />
+    <link rel="stylesheet" href="style.css?v=48" />
     <script type="importmap">
       {
         "imports": {
@@ -1119,6 +1119,39 @@
             <i data-icon="coin" data-icon-class="ic-sm"></i> ВЫДАТЬ СЕБЕ 100 000
             МОНЕТ
           </button>
+
+          <div class="admin-grant-row">
+            <label class="admin-label">
+              Количество
+              <input
+                id="admin-grant-count"
+                class="admin-input"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="99"
+                value="1"
+              />
+            </label>
+          </div>
+          <div class="admin-grant-actions">
+            <button
+              id="admin-grant-chests-btn"
+              class="btn-secondary"
+              type="button"
+            >
+              <i data-icon="chest" data-icon-class="ic-sm"></i> ВЫДАТЬ СУНДУКИ
+            </button>
+            <button
+              id="admin-grant-spins-btn"
+              class="btn-secondary"
+              type="button"
+            >
+              <i data-icon="wheel" data-icon-class="ic-sm"></i> ВЫДАТЬ КРУТКИ
+              КОЛЕСА
+            </button>
+          </div>
+          <div id="admin-grant-status" class="admin-grant-status"></div>
         </div>
 
         <div id="admin-error" class="admin-error"></div>
@@ -1351,6 +1384,6 @@
       </div>
     </div>
 
-    <script type="module" src="game.js?v=47"></script>
+    <script type="module" src="game.js?v=48"></script>
   </body>
 </html>
