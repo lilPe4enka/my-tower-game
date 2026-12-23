@@ -30,12 +30,28 @@ export function clearTextureCache() {
 // ============ THROTTLE И DEBOUNCE ============
 export function throttle(fn, delay) {
     let lastCall = 0;
+    let timer = null;
+    let lastArgs = null;
+    let lastThis = null;
     return function(...args) {
         const now = performance.now();
-        if (now - lastCall >= delay) {
+        lastArgs = args;
+        lastThis = this;
+        const remaining = delay - (now - lastCall);
+        if (remaining <= 0) {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
             lastCall = now;
             return fn.apply(this, args);
         }
+        if (timer) return;
+        timer = setTimeout(() => {
+            timer = null;
+            lastCall = performance.now();
+            fn.apply(lastThis, lastArgs);
+        }, remaining);
     };
 }
 
