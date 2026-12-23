@@ -1,6 +1,6 @@
 // storage.js — сохранение состояния, питомцы, эффекты, рамки, титулы, контейнеры, перековка и офлайн-стройка
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
 import {
     SKINS,
     PETS,
@@ -12,11 +12,68 @@ import {
     getOfflineCapUpgradeCost,
     getOfflineRatePerHour,
     getOfflineRateUpgradeCost,
-} from './game-data.js?v=43';
+} from './game-data.js?v=44';
 
 const STORAGE_KEY = 'towerHypeSave';
-export const FORGE_SHARDS_NEEDED = 5;
-export const FORGE_COINS_COST = 15000;
+export const SKIN_FORGE_SHARDS_NEEDED = 10;
+
+export function normalizeSkinShards(raw) {
+    if (!raw || typeof raw !== 'object') return {};
+    const normalized = {};
+    for (const [skinId, count] of Object.entries(raw)) {
+        if (!SKINS[skinId]) continue;
+        normalized[skinId] = Math.max(0, Math.min(10, Math.floor(Number(count) || 0)));
+    }
+    return normalized;
+}
+
+export function normalizeEvolutionLevels(raw, catalog) {
+    if (!raw || typeof raw !== 'object') return {};
+    const normalized = {};
+    for (const [id, level] of Object.entries(raw)) {
+        if (!catalog[id]) continue;
+        normalized[id] = Math.max(1, Math.min(3, Math.floor(Number(level) || 1)));
+    }
+    return normalized;
+}
+
+export function getEvolutionCost(basePrice, targetLevel) {
+    if (targetLevel === 2) return Math.round((Number(basePrice) || 0) * 0.30);
+    if (targetLevel === 3) return Math.round((Number(basePrice) || 0) * 0.70);
+    return 0;
+}
+
+export function buySkinEvolution(data, skinId) {
+    const skin = SKINS[skinId];
+    if (!skin) return { ok: false, reason: 'unknown_skin' };
+    if (!data.ownedSkins.includes(skinId)) return { ok: false, reason: 'not_owned' };
+    if (!data.skinEvolution || typeof data.skinEvolution !== 'object') data.skinEvolution = {};
+    const current = Math.max(1, Math.min(3, Number(data.skinEvolution[skinId]) || 1));
+    if (current >= 3) return { ok: false, reason: 'max_level', level: current };
+    const target = current + 1;
+    const cost = getEvolutionCost(skin.price, target);
+    if ((Number(data.coins) || 0) < cost) return { ok: false, reason: 'no_coins', cost };
+    data.coins -= cost;
+    data.skinEvolution[skinId] = target;
+    saveGame(data);
+    return { ok: true, skinId, level: target, cost };
+}
+
+export function buyPetEvolution(data, petId) {
+    const pet = PETS[petId];
+    if (!pet) return { ok: false, reason: 'unknown_pet' };
+    if (!data.ownedPets.includes(petId)) return { ok: false, reason: 'not_owned' };
+    if (!data.petEvolution || typeof data.petEvolution !== 'object') data.petEvolution = {};
+    const current = Math.max(1, Math.min(3, Number(data.petEvolution[petId]) || 1));
+    if (current >= 3) return { ok: false, reason: 'max_level', level: current };
+    const target = current + 1;
+    const cost = getEvolutionCost(pet.price, target);
+    if ((Number(data.coins) || 0) < cost) return { ok: false, reason: 'no_coins', cost };
+    data.coins -= cost;
+    data.petEvolution[petId] = target;
+    saveGame(data);
+    return { ok: true, petId, level: target, cost };
+}
 
 export const DEFAULT_SAVE = {
     coins: 0,
@@ -32,10 +89,12 @@ export const DEFAULT_SAVE = {
     },
     currentSkin: 'default',
     ownedSkins: ['default'],
+    skinEvolution: {},
 
     // Питомцы / дроны-компаньоны
     currentPet: null,
     ownedPets: [],
+    petEvolution: {},
 
     // Следы и эффекты попадания
     currentHitEffect: 'none',
@@ -49,7 +108,9 @@ export const DEFAULT_SAVE = {
 
     // Контейнеры и перековка дубликатов
     shards: 0,
+    skinShards: {},
     cratesOpened: 0,
+    crateCounts: {},
     forgedCount: 0,
 
     // Офлайн-стройка (базовый лимит 60 мин = 1 час)
@@ -108,6 +169,8 @@ export function normalizeSave(raw) {
     base.ownedPets = Array.from(new Set(
         Array.isArray(base.ownedPets) ? base.ownedPets : []
     )).filter(id => Boolean(PETS[id]));
+    base.skinEvolution = normalizeEvolutionLevels(base.skinEvolution, SKINS);
+    base.petEvolution = normalizeEvolutionLevels(base.petEvolution, PETS);
     if (base.currentPet && !base.ownedPets.includes(base.currentPet)) {
         base.currentPet = base.ownedPets[0] || null;
     }
@@ -137,7 +200,15 @@ export function normalizeSave(raw) {
     }
 
     base.shards = Math.max(0, Math.floor(Number(base.shards) || 0));
+    base.skinShards = normalizeSkinShards(base.skinShards);
     base.cratesOpened = Math.max(0, Math.floor(Number(base.cratesOpened) || 0));
+    const rawCrateCounts = base.crateCounts && typeof base.crateCounts === 'object' ? base.crateCounts : {};
+    base.crateCounts = {};
+    for (const [crateId, count] of Object.entries(rawCrateCounts)) {
+        if (COIN_CRATES[crateId]) {
+            base.crateCounts[crateId] = Math.max(0, Math.floor(Number(count) || 0));
+        }
+    }
     base.forgedCount = Math.max(0, Math.floor(Number(base.forgedCount) || 0));
 
     base.offlineCapLevel = Math.max(0, Math.min(10, Math.floor(Number(base.offlineCapLevel) || 0)));
@@ -164,7 +235,31 @@ export function normalizeSave(raw) {
 
 export function loadGame() {
     const raw = safeGetItem(STORAGE_KEY, null);
-    const data = normalizeSave(raw);
+    let migratedRaw = raw;
+    if (!raw || typeof raw !== 'object') {
+        const legacyCoins = safeGetItem('towerCoins', 0);
+        const legacySkins = safeGetItem('towerSkins', ['default']);
+        const legacySkin = safeGetItem('towerSkin', 'default');
+        const legacyPet = safeGetItem('towerCurrentPet', null);
+        const legacyEffect = safeGetItem('towerCurrentHitEffect', 'none');
+        if (Number(legacyCoins) > 0 || (Array.isArray(legacySkins) && legacySkins.length > 1) ||
+            legacyPet || legacyEffect !== 'none') {
+            migratedRaw = {
+                ...DEFAULT_SAVE,
+                coins: Number(legacyCoins) || 0,
+                ownedSkins: Array.isArray(legacySkins) ? legacySkins : ['default'],
+                currentSkin: typeof legacySkin === 'string' ? legacySkin : 'default',
+                currentPet: typeof legacyPet === 'string' ? legacyPet : null,
+                ownedPets: typeof legacyPet === 'string' && legacyPet ? [legacyPet] : [],
+                currentHitEffect: typeof legacyEffect === 'string' ? legacyEffect : 'none',
+                ownedHitEffects: typeof legacyEffect === 'string' && legacyEffect !== 'none'
+                    ? ['none', legacyEffect]
+                    : ['none'],
+            };
+        }
+    }
+    const data = normalizeSave(migratedRaw);
+    if (migratedRaw !== raw) saveGame(data);
     syncOfflineProgress(data, Date.now());
     return data;
 }
@@ -175,7 +270,98 @@ export function saveGame(data) {
         lastSeenTs: Date.now(),
     });
     safeSetItem(STORAGE_KEY, normalized);
+    safeSetItem('towerCurrentPet', normalized.currentPet);
+    safeSetItem('towerCurrentHitEffect', normalized.currentHitEffect);
     return normalized;
+}
+
+export function addSkinShards(data, skinId, amount = 1) {
+    if (!SKINS[skinId]) return 0;
+    if (!data.skinShards || typeof data.skinShards !== 'object') data.skinShards = {};
+    const added = Math.max(0, Math.floor(Number(amount) || 0));
+    data.skinShards[skinId] = Math.min(10, (Math.floor(Number(data.skinShards[skinId]) || 0) + added));
+    saveGame(data);
+    return data.skinShards[skinId];
+}
+
+function weightedPick(weights) {
+    const entries = Object.entries(weights).filter(([, weight]) => weight > 0);
+    const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+    let roll = Math.random() * total;
+    for (const [key, weight] of entries) {
+        roll -= weight;
+        if (roll <= 0) return key;
+    }
+    return entries[entries.length - 1]?.[0] || 'common';
+}
+
+export function getSkinForgeChances(sourceSkin) {
+    const base = {
+        common:    { common: 58, rare: 30, epic: 9, legendary: 3 },
+        rare:      { common: 32, rare: 43, epic: 19, legendary: 6 },
+        epic:      { common: 15, rare: 32, epic: 38, legendary: 15 },
+        legendary: { common: 5, rare: 18, epic: 35, legendary: 42 },
+    };
+    const sourceRarity = base[sourceSkin?.rarity] ? sourceSkin.rarity : 'common';
+    const weights = { ...base[sourceRarity] };
+    const sourceValue = Math.max(0, Math.min(1, ((sourceSkin?.price || 0) - 250) / 3250));
+    const shift = Math.round(sourceValue * 10);
+    if (shift > 0) {
+        weights.common = Math.max(2, weights.common - shift);
+        weights.rare = Math.max(8, weights.rare - Math.floor(shift / 2));
+        weights.epic += Math.floor(shift * 0.7);
+        weights.legendary += shift - Math.floor(shift * 0.7);
+    }
+    const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+    if (total === 100) return weights;
+    const normalized = {};
+    let assigned = 0;
+    const entries = Object.entries(weights);
+    for (let i = 0; i < entries.length; i++) {
+        const [rarity, weight] = entries[i];
+        const value = i === entries.length - 1
+            ? 100 - assigned
+            : Math.max(1, Math.round(weight * 100 / total));
+        normalized[rarity] = value;
+        assigned += value;
+    }
+    return normalized;
+}
+
+export function forgeSkinFromShards(data, sourceId) {
+    const source = SKINS[sourceId];
+    if (!source) return { ok: false, reason: 'unknown_skin' };
+    if (!data.skinShards || typeof data.skinShards !== 'object') data.skinShards = {};
+    const current = Math.floor(Number(data.skinShards[sourceId]) || 0);
+    if (current < SKIN_FORGE_SHARDS_NEEDED) {
+        return { ok: false, reason: 'no_shards', needed: SKIN_FORGE_SHARDS_NEEDED, current };
+    }
+
+    const targetRarity = weightedPick(getSkinForgeChances(source));
+    let pool = Object.entries(SKINS).filter(([id, skin]) =>
+        id !== sourceId &&
+        (skin.rarity || 'common') === targetRarity &&
+        !skin.notBuyable && !skin.wheelOnly && !skin.exclusiveOnly && !skin.bpOnly &&
+        !skin.eventOnly && !skin.prestigeOnly && !skin.forgeOnly
+    );
+    if (pool.length === 0) {
+        pool = Object.entries(SKINS).filter(([id, skin]) =>
+            id !== sourceId && !skin.notBuyable && !skin.wheelOnly && !skin.exclusiveOnly &&
+            !skin.bpOnly && !skin.eventOnly && !skin.prestigeOnly && !skin.forgeOnly
+        );
+    }
+    if (pool.length === 0) return { ok: false, reason: 'no_pool' };
+
+    const unowned = pool.filter(([id]) => !data.ownedSkins.includes(id));
+    const [skinId, skinDef] = (unowned.length ? unowned : pool)[Math.floor(Math.random() * (unowned.length ? unowned.length : pool.length))];
+    const isDuplicate = data.ownedSkins.includes(skinId);
+    data.skinShards[sourceId] -= SKIN_FORGE_SHARDS_NEEDED;
+    if (data.skinShards[sourceId] <= 0) delete data.skinShards[sourceId];
+    if (isDuplicate) addSkinShards(data, skinId, 1);
+    else data.ownedSkins.push(skinId);
+    data.currentSkin = skinId;
+    saveGame(data);
+    return { ok: true, sourceId, skinId, skinDef, isDuplicate };
 }
 
 export function resetGame() {
@@ -283,6 +469,8 @@ export function openCoinCrate(data, crateId) {
 
     data.coins -= crate.price;
     data.cratesOpened += 1;
+    if (!data.crateCounts || typeof data.crateCounts !== 'object') data.crateCounts = {};
+    data.crateCounts[crateId] = (Math.floor(Number(data.crateCounts[crateId]) || 0) + 1);
 
     const pool = getSkinPoolForCrate(crateId);
     const [skinId, skinDef] = pool[Math.floor(Math.random() * pool.length)];
@@ -296,6 +484,7 @@ export function openCoinCrate(data, crateId) {
     } else {
         shardsEarned = getDuplicateShardsValue(skinDef.rarity);
         data.shards += shardsEarned;
+        addSkinShards(data, skinId, 1);
         bonusCoins = Math.round(crate.price * 0.25);
         data.coins += bonusCoins;
     }
@@ -310,35 +499,6 @@ export function openCoinCrate(data, crateId) {
         shardsEarned,
         bonusCoins,
     };
-}
-
-export function canForgeMythic(data) {
-    return (
-        !data.ownedSkins.includes('forged_mythic') &&
-        data.shards >= FORGE_SHARDS_NEEDED &&
-        data.coins >= FORGE_COINS_COST
-    );
-}
-
-export function forgeMythicSkin(data) {
-    if (data.ownedSkins.includes('forged_mythic')) {
-        return { ok: false, reason: 'already_owned' };
-    }
-    if (data.shards < FORGE_SHARDS_NEEDED) {
-        return { ok: false, reason: 'no_shards', needed: FORGE_SHARDS_NEEDED, current: data.shards };
-    }
-    if (data.coins < FORGE_COINS_COST) {
-        return { ok: false, reason: 'no_coins', cost: FORGE_COINS_COST };
-    }
-
-    data.shards -= FORGE_SHARDS_NEEDED;
-    data.coins -= FORGE_COINS_COST;
-    data.ownedSkins.push('forged_mythic');
-    data.currentSkin = 'forged_mythic';
-    data.forgedCount += 1;
-    saveGame(data);
-
-    return { ok: true, skinId: 'forged_mythic', skinDef: SKINS.forged_mythic };
 }
 
 // ================= ПОКУПКА И ЭКИПИРОВКА КОСМЕТИКИ =================
