@@ -1,7 +1,7 @@
 // minigames.js — 6 мини-игр в стиле Neo-Glass Arcade
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
-import { icon } from './icons.js?v=36';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
+import { icon } from './icons.js?v=43';
 
 const MG_STORAGE_KEY = 'towerMinigamesState';
 const DAILY_LIMIT = 10;
