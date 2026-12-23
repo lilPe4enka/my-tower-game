@@ -3186,6 +3186,23 @@ body.in-game #hud {
     grid-template-columns: 1.2fr 0.8fr;
     gap: 8px;
 }
+.admin-grant-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+.admin-grant-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.admin-grant-status {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--success, #10B981);
+    text-align: center;
+    min-height: 16px;
+}
 .admin-error {
     font-size: 12px;
     font-weight: 700;
@@ -3236,15 +3253,10 @@ body.in-game #hud {
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
 }
 .chest-icon {
     color: var(--gold);
     transition: transform 0.3s ease;
-    position: relative;
-    z-index: 2;
 }
 .chest-icon.shaking {
     animation: chestShake 0.45s ease-in-out infinite;
@@ -3253,153 +3265,6 @@ body.in-game #hud {
     0%, 100% { transform: rotate(0deg) scale(1); }
     25% { transform: rotate(-8deg) scale(1.05); }
     75% { transform: rotate(8deg) scale(1.05); }
-}
-
-/* Лучи за сундуком */
-.chest-rays {
-    position: absolute;
-    width: 160px;
-    height: 160px;
-    left: 50%;
-    top: 50%;
-    border-radius: 50%;
-    transform: translate(-50%, -50%) scale(0.6);
-    background: repeating-conic-gradient(from 0deg, rgba(255, 215, 61, 0.32) 0 10deg, transparent 10deg 22deg);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease, transform 0.4s ease;
-}
-.chest-rays.show {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-    animation: chestRaysSpin 6s linear infinite;
-}
-.chest-rays.stars-1 { background: repeating-conic-gradient(from 0deg, rgba(226, 232, 240, 0.3) 0 10deg, transparent 10deg 22deg); }
-.chest-rays.stars-2 { background: repeating-conic-gradient(from 0deg, rgba(56, 189, 248, 0.36) 0 10deg, transparent 10deg 22deg); }
-.chest-rays.stars-3 { background: repeating-conic-gradient(from 0deg, rgba(192, 132, 252, 0.42) 0 10deg, transparent 10deg 22deg); }
-.chest-rays.stars-4 { background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.5) 0 10deg, transparent 10deg 22deg); }
-@keyframes chestRaysSpin {
-    from { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-    to { transform: translate(-50%, -50%) scale(1) rotate(360deg); }
-}
-
-/* Искры при ударе по сундуку */
-.chest-sparks {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: visible;
-    z-index: 3;
-}
-.chest-spark {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--gold);
-    box-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
-    transform: translate(-50%, -50%);
-    animation: chestSparkFly 0.5s ease-out forwards;
-}
-@keyframes chestSparkFly {
-    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.4) rotate(var(--rot)); }
-}
-
-/* Звёзды, выпавшие из сундука */
-.chest-stars {
-    position: absolute;
-    left: 50%;
-    top: -6px;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 4px;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 4;
-}
-.chest-stars.show { opacity: 1; }
-.chest-star {
-    display: inline-flex;
-    color: #E2E8F0;
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.55));
-    transform: scale(0);
-    animation: chestStarPop 0.45s cubic-bezier(0.16, 1.3, 0.3, 1) forwards;
-}
-.chest-stars.stars-1 .chest-star { color: #E2E8F0; }
-.chest-stars.stars-2 .chest-star { color: #38BDF8; filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.7)); }
-.chest-stars.stars-3 .chest-star { color: #C084FC; filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.75)); }
-.chest-stars.stars-4 .chest-star { color: #FBBF24; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.85)); }
-@keyframes chestStarPop {
-    0% { transform: scale(0) rotate(-40deg); opacity: 0; }
-    70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
-    100% { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-
-/* Удары по сундуку: с каждым нажатием амплитуда растёт */
-.chest-icon.hit-1 { animation: chestHit1 0.32s ease; }
-.chest-icon.hit-2 { animation: chestHit2 0.36s ease; }
-.chest-icon.hit-3 { animation: chestHit3 0.42s ease; }
-@keyframes chestHit1 {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    30% { transform: rotate(-10deg) scale(1.06); }
-    70% { transform: rotate(8deg) scale(1.06); }
-}
-@keyframes chestHit2 {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    25% { transform: rotate(-14deg) scale(1.1); }
-    65% { transform: rotate(12deg) scale(1.1); }
-}
-@keyframes chestHit3 {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    20% { transform: rotate(-18deg) scale(1.16); }
-    55% { transform: rotate(16deg) scale(1.16); }
-    80% { transform: rotate(-6deg) scale(1.08); }
-}
-
-/* Открытие и появление награды */
-.chest-icon.opening { animation: chestOpen 0.9s ease-in forwards; }
-@keyframes chestOpen {
-    0% { transform: scale(1) rotate(0deg); opacity: 1; }
-    35% { transform: scale(1.25) rotate(-8deg); }
-    60% { transform: scale(1.35) rotate(8deg); }
-    100% { transform: scale(0.2) rotate(0deg); opacity: 0; }
-}
-.chest-icon.opened { animation: chestOpenedPop 0.5s cubic-bezier(0.16, 1.3, 0.3, 1); }
-@keyframes chestOpenedPop {
-    0% { transform: scale(0.3); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-}
-.chest-icon.stars-1 { color: #E2E8F0; }
-.chest-icon.stars-2 { color: #38BDF8; }
-.chest-icon.stars-3 { color: #C084FC; }
-.chest-icon.stars-4 { color: #FBBF24; }
-.chest-reward.show { animation: chestRewardIn 0.45s cubic-bezier(0.16, 1.3, 0.3, 1); }
-@keyframes chestRewardIn {
-    from { opacity: 0; transform: translateY(8px) scale(0.92); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* Прогресс нажатий (удары по сундуку) */
-.chest-tap-progress {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    min-height: 12px;
-}
-.chest-tap-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-.chest-tap-dot.filled {
-    background: var(--gold);
-    border-color: var(--gold);
-    box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
-    transform: scale(1.15);
 }
 
 .wheel-wrap {
