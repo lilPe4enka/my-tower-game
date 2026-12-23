@@ -1,6 +1,6 @@
 // prestige.js — система престижа и редких сундуков за уровни
 
-import { safeGetItem, safeSetItem } from './utils.js';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
 
 // ============ КОНФИГУРАЦИЯ ПРЕСТИЖА ============
 export const PRESTIGE_CONFIG = {
@@ -16,6 +16,17 @@ export const PRESTIGE_CONFIG = {
     },
     MAX_PRESTIGE: 50,
 };
+
+export const PRESTIGE_TROPHIES = [
+    { count: 1, id: 'first_ascent', name: 'Первый новый горизонт', icon: 'star', desc: 'Первый престиж' },
+    { count: 3, id: 'triple_crown', name: 'Три короны', icon: 'crown', desc: '3 престижа' },
+    { count: 5, id: 'architect', name: 'Вневременный архитектор', icon: 'tower', desc: '5 престижей' },
+    { count: 10, id: 'cosmos', name: 'Мастер орбиты', icon: 'orbit', desc: '10 престижей' },
+];
+
+export function getUnlockedPrestigeTrophies(prestigeCount) {
+    return PRESTIGE_TROPHIES.filter(trophy => prestigeCount >= trophy.count);
+}
 
 // ============ ДРОП ПРЕСТИЖ-СУНДУКОВ ============
 export const PRESTIGE_CHEST_REWARDS = [
@@ -140,6 +151,8 @@ export function resetProgressForPrestige() {
     stats.maxScore = 0;
     stats.maxCombo = 0;
     stats.maxTimeScore = 0;
+    stats.modeMax = {};
+    stats.modeGames = {};
     safeSetItem('towerStats', stats);
 }
 
