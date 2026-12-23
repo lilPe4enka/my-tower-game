@@ -5,7 +5,6 @@ const MODE_TO_CODE = {
     time: 't',
     precision: 'p',
     storm: 's',
-    endless: 'e',
     mirror: 'm',
     antigravity: 'a',
 };
@@ -19,7 +18,6 @@ const MODE_LABELS = {
     time: 'На время',
     precision: 'Точность',
     storm: 'Шторм',
-    endless: 'Бесконечный',
     mirror: 'Зеркальный',
     antigravity: 'Антигравитация',
 };
