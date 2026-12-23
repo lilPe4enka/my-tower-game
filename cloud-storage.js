@@ -1,12 +1,15 @@
 // cloud-storage.js — синхронизация с Telegram.WebApp.CloudStorage и встроенный глобальный вайп
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
-import { STORAGE_KEYS } from './constants.js?v=18';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
+import { STORAGE_KEYS } from './constants.js?v=43';
 
 export const WIPE_VERSION = '2026_11_first_wipe_v1';
 const WIPE_LOCAL_KEY = 'towerWipeVersion';
 const CLOUD_WIPE_KEY = 'tower_wipe_ver';
 const CLOUD_SNAPSHOT_KEY = 'tower_save_v2';
+const CLOUD_SNAPSHOT_COUNT_KEY = 'tower_save_v2_count';
+const CLOUD_SNAPSHOT_CHUNK_PREFIX = 'tower_save_v2_chunk_';
+const CLOUD_SNAPSHOT_CHUNK_SIZE = 3500;
 
 // Дедлайн выдачи эксклюзивного скина: 27.11.2026 23:59:59 МСК (UTC+3)
 const FIRST_WIPE_SKIN_ID = 'first_wipe_leg';
@@ -37,6 +40,14 @@ const SYNCED_KEYS = [
     'towerLastWheelSpinDate',
     'towerEquippedTitle',
     'towerClaimedGifts',
+    'towerHypeSave',
+    'towerCurrentPet',
+    'towerCurrentHitEffect',
+    'towerLeaderboard',
+    'towerDailyMissions',
+    'towerMissionsRerolls',
+    'towerMinigamesState',
+    'towerEventRewardsClaimed',
 ];
 
 let saveTimer = null;
@@ -88,7 +99,12 @@ export function runGlobalWipeIfNeeded() {
 
 function buildLocalSnapshot() {
     const data = {};
-    for (const key of SYNCED_KEYS) {
+    const keys = new Set(SYNCED_KEYS);
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('towerBP_v1_')) keys.add(key);
+    }
+    for (const key of keys) {
         if (!key) continue;
         const raw = localStorage.getItem(key);
         if (raw !== null) data[key] = raw;
@@ -147,14 +163,25 @@ export async function flushCloudSave() {
         return false;
     }
     try {
+        const oldCountItems = await cloudGetItems(cs, [CLOUD_SNAPSHOT_COUNT_KEY]);
+        const oldCount = Math.max(0, parseInt(oldCountItems?.[CLOUD_SNAPSHOT_COUNT_KEY] || '0', 10) || 0);
         const payload = buildLocalSnapshot();
-        if (payload.length > 4000) {
-            cloudStatusText = 'Слишком большой сейв';
-            return false;
+        const chunks = [];
+        for (let i = 0; i < payload.length; i += CLOUD_SNAPSHOT_CHUNK_SIZE) {
+            chunks.push(payload.slice(i, i + CLOUD_SNAPSHOT_CHUNK_SIZE));
         }
+        if (chunks.length === 0) chunks.push('');
+
         const ok1 = await cloudSetItem(cs, CLOUD_WIPE_KEY, WIPE_VERSION);
-        const ok2 = await cloudSetItem(cs, CLOUD_SNAPSHOT_KEY, payload);
-        if (ok1 && ok2) {
+        const chunkResults = await Promise.all(chunks.map((chunk, i) =>
+            cloudSetItem(cs, `${CLOUD_SNAPSHOT_CHUNK_PREFIX}${i}`, chunk)
+        ));
+        const okCount = await cloudSetItem(cs, CLOUD_SNAPSHOT_COUNT_KEY, String(chunks.length));
+        const obsolete = [];
+        for (let i = chunks.length; i < oldCount; i++) obsolete.push(`${CLOUD_SNAPSHOT_CHUNK_PREFIX}${i}`);
+        await cloudRemoveItems(cs, obsolete);
+        if (ok1 && okCount && chunkResults.every(Boolean)) {
+            await cloudRemoveItems(cs, [CLOUD_SNAPSHOT_KEY]);
             const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
             cloudStatusText = `Сохранено в ${t}`;
             return true;
@@ -184,9 +211,18 @@ export async function initCloudSync(onMerge) {
     }
 
     cloudStatusText = 'Синхронизация...';
-    const items = await cloudGetItems(cs, [CLOUD_WIPE_KEY, CLOUD_SNAPSHOT_KEY]);
+    const items = await cloudGetItems(cs, [CLOUD_WIPE_KEY, CLOUD_SNAPSHOT_KEY, CLOUD_SNAPSHOT_COUNT_KEY]);
     const cloudWipeVer = items?.[CLOUD_WIPE_KEY] || '';
-    const cloudSnap = items?.[CLOUD_SNAPSHOT_KEY] || '';
+    const chunkCount = Math.max(0, parseInt(items?.[CLOUD_SNAPSHOT_COUNT_KEY] || '0', 10) || 0);
+    let cloudSnap = '';
+    if (chunkCount > 0) {
+        const chunkKeys = Array.from({ length: chunkCount }, (_, i) => `${CLOUD_SNAPSHOT_CHUNK_PREFIX}${i}`);
+        const chunkItems = await cloudGetItems(cs, chunkKeys);
+        const missingChunk = chunkKeys.some(key => !Object.prototype.hasOwnProperty.call(chunkItems || {}, key));
+        if (!missingChunk) cloudSnap = chunkKeys.map(key => chunkItems[key] || '').join('');
+    } else {
+        cloudSnap = items?.[CLOUD_SNAPSHOT_KEY] || '';
+    }
 
     // В облаке старые данные (до вайпа) — вычищаем все ключи и пишем чистый профиль
     if (cloudWipeVer !== WIPE_VERSION) {
