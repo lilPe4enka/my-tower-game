@@ -1,6 +1,6 @@
 // gifts.js — персональные подарочные ссылки (startapp=gift_...) и проверка прав админа
 
-import { safeGetItem, safeSetItem, validateArray } from './utils.js?v=18';
+import { safeGetItem, safeSetItem, validateArray } from './utils.js?v=43';
 
 // ВПИШИ СЮДА СВОЙ TELEGRAM ID (можно несколько через запятую)
 export const ADMIN_TG_IDS = [756722940];
