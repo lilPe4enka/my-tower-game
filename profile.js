@@ -19,9 +19,28 @@ import {
     buyOrEquipFrame,
     buyOrEquipTitle,
 } from './storage.js?v=43';
-import { ACHIEVEMENTS, getAchievementReward } from './achievements.js?v=36';
-import { getLevelInfo } from './progression.js?v=36';
-import { icon } from './icons.js?v=36';
+import { icon } from './icons.js?v=43';
+import { xpForNextLevel } from './constants.js?v=43';
+
+// Этот standalone-модуль не является точкой входа основной игры.
+// Локальные заглушки позволяют его импортировать без отсутствующих модулей.
+const ACHIEVEMENTS = [];
+const getAchievementReward = () => 0;
+
+function getLevelInfo(xp) {
+    let level = 1;
+    let remaining = Math.max(0, Math.floor(Number(xp) || 0));
+    while (remaining >= xpForNextLevel(level)) {
+        remaining -= xpForNextLevel(level);
+        level++;
+    }
+    const needed = xpForNextLevel(level);
+    return {
+        level,
+        title: `Уровень ${level}`,
+        progress: needed > 0 ? remaining / needed : 0,
+    };
+}
 
 let activeAchCategory = 'all';
 
@@ -210,7 +229,7 @@ export function renderProfile(container, saveData, callbacks = {}) {
         });
     });
 
-    const achList = document.getElementById('achievements-list');
+    const achList = document.getElementById('ach-list');
     if (achList && Array.isArray(ACHIEVEMENTS)) {
         const filtered = activeAchCategory === 'all'
             ? ACHIEVEMENTS
