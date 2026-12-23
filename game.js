@@ -92,15 +92,30 @@ function getDuelTargetScore(duel = activeDuel) {
 
 // ============ TELEGRAM & HAPTICS ============
 const TELEGRAM_APP_URL = 'https://t.me/TowerGameeee_bot';
-const tg = window.Telegram?.WebApp;
+let tg = window.Telegram?.WebApp;
 
-if (tg) {
+function initTelegramWebApp() {
+    if (!tg) tg = window.Telegram?.WebApp;
+    syncTelegramSafeAreas();
+    if (!tg) return;
     try {
         tg.ready();
         tg.expand();
         if (tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes();
         tg.onEvent('viewportChanged', () => { if (typeof onResize === 'function') onResize(); });
     } catch (err) {}
+    if (tg.onEvent) {
+        tg.onEvent('safeAreaChanged', syncTelegramSafeAreas);
+        tg.onEvent('contentSafeAreaChanged', syncTelegramSafeAreas);
+        tg.onEvent('viewportChanged', syncTelegramSafeAreas);
+    }
+}
+
+initTelegramWebApp();
+// Скрипт Telegram грузится асинхронно: если он пришёл позже инициализации — инициализируем повторно
+if (!tg) {
+    const tgScript = document.querySelector('script[src*="telegram-web-app"]');
+    if (tgScript) tgScript.addEventListener('load', () => initTelegramWebApp(), { once: true });
 }
 
 function syncTelegramSafeAreas() {
@@ -122,13 +137,6 @@ function syncTelegramTheme(hexColor) {
         if (typeof tg.setBackgroundColor === 'function' && tg.isVersionAtLeast('6.1')) tg.setBackgroundColor(hexColor);
         if (typeof tg.setBottomBarColor === 'function' && tg.isVersionAtLeast('7.10')) tg.setBottomBarColor(hexColor);
     } catch (e) {}
-}
-
-syncTelegramSafeAreas();
-if (tg?.onEvent) {
-    tg.onEvent('safeAreaChanged', syncTelegramSafeAreas);
-    tg.onEvent('contentSafeAreaChanged', syncTelegramSafeAreas);
-    tg.onEvent('viewportChanged', syncTelegramSafeAreas);
 }
 
 function updateTelegramBackButton() {
