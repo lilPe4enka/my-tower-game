@@ -1,6 +1,6 @@
 // missions.js — ежедневные миссии с таймером обновления и рероллом
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
 
 const MISSIONS_STORAGE_KEY = 'towerDailyMissions';
 const MISSIONS_REROLL_KEY = 'towerMissionsRerolls';
@@ -29,6 +29,11 @@ const MISSION_TEMPLATES = [
     { type: 'powerup_use',   icon: 'zap',     text: 'Активируй {target} бустов перед забегами',   targets: [2, 4, 7, 10],         rewards: [{ coins: 45, xp: 30 }, { coins: 85, xp: 55 }, { coins: 135, xp: 90 }, { coins: 185, xp: 125 }] },
     { type: 'contract_win',  icon: 'scroll',  text: 'Выполни {target} контрактов за день',         targets: [1, 2, 4, 6],          rewards: [{ coins: 75, xp: 55 }, { coins: 130, xp: 90 }, { chest: true, rare: true }, { chest: true, rare: true }] },
     { type: 'minigame_play', icon: 'dice',    text: 'Сыграй {target} мини-игр',                    targets: [1, 3, 5, 8],          rewards: [{ coins: 50, xp: 35 }, { coins: 90, xp: 65 }, { coins: 140, xp: 100 }, { chest: true, rare: false }] },
+    { type: 'daily_duel',    icon: 'swords', text: 'Пройди дневную дуэль {target} раз',            targets: [1, 1, 2, 3],          rewards: [{ coins: 90, xp: 60 }, { coins: 140, xp: 90 }, { coins: 220, xp: 150 }, { chest: true, rare: true }] },
+    { type: 'crate_open',    icon: 'box',    text: 'Открой {target} контейнеров',                 targets: [1, 2, 3, 5],          rewards: [{ coins: 55, xp: 40 }, { coins: 100, xp: 70 }, { coins: 160, xp: 110 }, { chest: true, rare: true }] },
+    { type: 'pet_equip',     icon: 'cpu',    text: 'Используй дрона-компаньона {target} раз',    targets: [1, 2, 3, 5],          rewards: [{ coins: 45, xp: 35 }, { coins: 85, xp: 60 }, { coins: 140, xp: 95 }, { coins: 190, xp: 130 }] },
+    { type: 'effect_equip',  icon: 'sparkles',text:'Используй эффект попадания {target} раз',     targets: [1, 2, 3, 5],          rewards: [{ coins: 45, xp: 35 }, { coins: 85, xp: 60 }, { coins: 140, xp: 95 }, { coins: 190, xp: 130 }] },
+    { type: 'biome_reach',   icon: 'orbit',  text: 'Достигни нового биома {target} раз',          targets: [1, 2, 3, 4],          rewards: [{ coins: 70, xp: 50 }, { coins: 120, xp: 85 }, { coins: 190, xp: 130 }, { chest: true, rare: true }] },
 ];
 
 function createMissionFromTemplate(tpl, diffIdx, salt = '') {
