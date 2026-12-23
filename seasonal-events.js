@@ -1,6 +1,6 @@
 // seasonal-events.js — сезонные (награды каждые 5 дней) и праздничные события
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
 
 const EVENTS_CLAIMED_KEY = 'towerEventRewardsClaimed';
 const EVENTS_START_DATE = new Date(2026, 10, 1); // 1 ноября 2026
