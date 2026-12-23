@@ -48,7 +48,8 @@ html, body {
     width: 100%;
     height: 100%;
     height: 100dvh;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
     font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--bg-deep);
     color: var(--text);
@@ -414,6 +415,20 @@ body.in-game #hud {
     border-radius: 99px;
     transition: width 0.2s ease;
 }
+.fury-charge-text {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #FBBF24;
+    white-space: nowrap;
+}
+.fury-charge-text:empty {
+    display: none;
+}
+.fury-charge-text.fury-ready {
+    color: #F43F5E;
+    animation: furyPulse 0.8s ease-in-out infinite alternate;
+}
 
 #wind-indicator {
     position: fixed;
@@ -619,6 +634,87 @@ body.in-game #hud {
     text-align: center;
     white-space: nowrap;
     z-index: 20;
+}
+
+.milestone-cinematic {
+    --milestone-accent: #38BDF8;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 4px;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--milestone-accent) 22%, transparent), transparent 38%);
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.7);
+}
+.milestone-cinematic.show {
+    visibility: visible;
+    animation: milestoneCinematic 2.2s ease both;
+}
+.milestone-cinematic-rays {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--milestone-accent) 48%, transparent) 0 7deg, transparent 7deg 15deg);
+    opacity: 0.28;
+    animation: dropRaysSpin 6s linear infinite;
+}
+.milestone-cinematic-height {
+    position: relative;
+    color: #FFFFFF;
+    font-size: clamp(72px, 18vw, 112px);
+    line-height: 0.82;
+    font-weight: 900;
+    letter-spacing: -4px;
+    -webkit-text-stroke: 3px var(--milestone-accent);
+}
+.milestone-cinematic-title {
+    position: relative;
+    margin-top: 12px;
+    font-size: clamp(16px, 4.6vw, 22px);
+    font-weight: 900;
+    color: #FFFFFF;
+}
+.milestone-cinematic-subtitle {
+    position: relative;
+    color: rgba(248, 250, 252, 0.78);
+    font-size: 12px;
+    font-weight: 700;
+}
+.prestige-trophies {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+.prestige-trophy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.04);
+    color: var(--text-muted);
+    opacity: 0.48;
+    font-size: 9px;
+    font-weight: 800;
+}
+.prestige-trophy.unlocked {
+    opacity: 1;
+    color: #FDE68A;
+    border-color: rgba(251,191,36,.48);
+    background: rgba(251,191,36,.12);
+}
+@keyframes milestoneCinematic {
+    0% { opacity: 0; transform: scale(0.78); }
+    18%, 72% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.08); }
 }
 
 /* Всплывающие попапы */
@@ -957,6 +1053,44 @@ body.in-game #hud {
 .daily-challenge-banner.played {
     opacity: 0.72;
 }
+.daily-height-duel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(139, 92, 246, 0.14));
+}
+.daily-height-duel-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.daily-height-duel-label {
+    color: #7DD3FC;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+}
+.daily-height-duel-target {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 800;
+}
+.daily-height-duel-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 7px 11px;
+    background: linear-gradient(135deg, #38BDF8, #8B5CF6);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+}
 .daily-icon {
     width: 36px;
     height: 36px;
@@ -1257,6 +1391,142 @@ body.in-game #hud {
     gap: 8px;
 }
 
+.skin-shard-counter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-top: 5px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+}
+.skin-shard-counter.ready {
+    color: #FDE68A;
+    animation: shardReadyPulse 1.2s ease-in-out infinite;
+}
+.skin-forge-btn {
+    padding: 7px 11px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--gold), var(--orange));
+    color: #0B0D17;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.skin-drop-reveal {
+    position: fixed;
+    inset: 0;
+    z-index: 10040;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+.skin-drop-reveal.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.skin-drop-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 23, .78);
+    backdrop-filter: blur(8px);
+}
+.skin-drop-card {
+    position: relative;
+    width: min(310px, calc(100vw - 32px));
+    max-height: min(88dvh, 620px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.25) transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    padding: clamp(16px, 4vw, 20px) clamp(14px, 3.8vw, 18px);
+    text-align: center;
+    background: radial-gradient(circle at 50% 20%, rgba(168,85,247,.28), transparent 55%), var(--surface-solid);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    transform: scale(.72) rotateX(14deg);
+}
+.skin-drop-reveal.open .skin-drop-card {
+    animation: skinDropIn .72s cubic-bezier(.16,1.25,.3,1) forwards;
+}
+.skin-drop-reveal.closing .skin-drop-card {
+    animation: skinDropOut .32s ease forwards;
+}
+.skin-drop-rays {
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, rgba(255,215,61,.32) 0 8deg, transparent 8deg 18deg);
+    opacity: .65;
+    animation: dropRaysSpin 10s linear infinite;
+    pointer-events: none;
+}
+.skin-drop-preview {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 8px auto 14px;
+    border: 3px solid rgba(255,255,255,.5);
+    border-radius: 28px;
+    box-shadow: 0 0 35px rgba(255,255,255,.22), inset 0 0 30px rgba(255,255,255,.16);
+    animation: skinPreviewFloat 2.2s ease-in-out infinite;
+}
+.skin-drop-rarity {
+    display: inline-block;
+    margin-bottom: 5px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+}
+.skin-drop-title {
+    margin: 2px 0 5px;
+    font-size: clamp(17px, 4.6vw, 19px);
+    font-weight: 900;
+}
+.skin-drop-meta {
+    min-height: 18px;
+    margin-bottom: 14px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+@keyframes shardReadyPulse {
+    50% { filter: brightness(1.35); transform: translateY(-1px); }
+}
+@keyframes skinDropIn {
+    0% { opacity: 0; transform: scale(.72) rotateX(14deg) translateY(35px); }
+    65% { opacity: 1; transform: scale(1.06) rotateX(0) translateY(-4px); }
+    100% { opacity: 1; transform: scale(1) rotateX(0) translateY(0); }
+}
+@keyframes skinDropOut {
+    to { opacity: 0; transform: scale(.86) translateY(25px); }
+}
+@keyframes dropRaysSpin { to { transform: translateX(-50%) rotate(360deg); } }
+@keyframes skinPreviewFloat {
+    50% { transform: translateY(-8px) rotate(2deg); }
+}
+
+.skin-item, .cosmetic-card, .shop-tab {
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.skin-item:hover, .cosmetic-card:hover { transform: translateY(-2px); }
+.shop-tab:active { transform: scale(.96); }
+
 .shop-rarity-header {
     display: inline-flex;
     align-items: center;
@@ -1347,6 +1617,90 @@ body.in-game #hud {
     min-width: 0;
     flex: 1;
 }
+.cosmetic-card {
+    align-items: center;
+}
+.cosmetic-card > .cosmetic-preview {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+}
+.cosmetic-card > .skin-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+}
+.cosmetic-card .skin-name-row {
+    min-width: 0;
+}
+.cosmetic-card .skin-name {
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.15;
+    font-weight: 800;
+}
+.cosmetic-card .cosmetic-desc {
+    display: block;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.35;
+    font-weight: 500;
+}
+.cosmetic-card .rarity-pill {
+    font-family: inherit;
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 800;
+}
+.cosmetic-card .skin-mods,
+.cosmetic-card .skin-mod-chip {
+    font-family: inherit;
+}
+.cosmetic-evolution,
+.skin-evolution {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    color: #A78BFA;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+.skin-evolution span.unlocked,
+.cosmetic-evolution span.unlocked {
+    color: #FDE68A;
+}
+.skin-evolution-buy {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 5px;
+}
+.skin-evolution-buy button {
+    border: 1px solid rgba(251,191,36,.55);
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(251,191,36,.28), rgba(168,85,247,.20));
+    color: #FFF7CC;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 6px 8px;
+}
+.skin-evolution-buy button:disabled {
+    opacity: .45;
+}
+.skin-evolution-buy span {
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+}
 .skin-preview {
     position: relative;
     width: 40px;
@@ -1410,6 +1764,7 @@ body.in-game #hud {
     border: none;
     font-family: inherit;
     font-size: 11px;
+    line-height: 1.15;
     font-weight: 800;
     cursor: pointer;
     display: inline-flex;
@@ -1489,6 +1844,17 @@ body.in-game #hud {
 }
 .upgrade-pip.filled {
     background: var(--gold);
+}
+.upgrade-tree-node {
+    position: relative;
+    padding-left: 26px;
+}
+.upgrade-tree-link {
+    position: absolute;
+    left: 8px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 900;
 }
 
 /* Баннер Боевого пропуска */
@@ -2504,6 +2870,22 @@ body.in-game #hud {
 .powerup-item.disabled, .contract-item.disabled {
     opacity: 0.45;
 }
+.contract-seasonal-header {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    background: rgba(251, 191, 36, 0.10);
+    color: #FDE68A;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+.contract-item.seasonal-contract {
+    border-color: rgba(251, 191, 36, 0.32);
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.10), rgba(255,255,255,.04));
+}
 .pw-icon, .contract-icon, .ach-icon {
     width: 34px;
     height: 34px;
@@ -2854,10 +3236,15 @@ body.in-game #hud {
     display: flex;
     align-items: center;
     justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
 }
 .chest-icon {
     color: var(--gold);
     transition: transform 0.3s ease;
+    position: relative;
+    z-index: 2;
 }
 .chest-icon.shaking {
     animation: chestShake 0.45s ease-in-out infinite;
@@ -2866,6 +3253,153 @@ body.in-game #hud {
     0%, 100% { transform: rotate(0deg) scale(1); }
     25% { transform: rotate(-8deg) scale(1.05); }
     75% { transform: rotate(8deg) scale(1.05); }
+}
+
+/* Лучи за сундуком */
+.chest-rays {
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.6);
+    background: repeating-conic-gradient(from 0deg, rgba(255, 215, 61, 0.32) 0 10deg, transparent 10deg 22deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.4s ease;
+}
+.chest-rays.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    animation: chestRaysSpin 6s linear infinite;
+}
+.chest-rays.stars-1 { background: repeating-conic-gradient(from 0deg, rgba(226, 232, 240, 0.3) 0 10deg, transparent 10deg 22deg); }
+.chest-rays.stars-2 { background: repeating-conic-gradient(from 0deg, rgba(56, 189, 248, 0.36) 0 10deg, transparent 10deg 22deg); }
+.chest-rays.stars-3 { background: repeating-conic-gradient(from 0deg, rgba(192, 132, 252, 0.42) 0 10deg, transparent 10deg 22deg); }
+.chest-rays.stars-4 { background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.5) 0 10deg, transparent 10deg 22deg); }
+@keyframes chestRaysSpin {
+    from { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    to { transform: translate(-50%, -50%) scale(1) rotate(360deg); }
+}
+
+/* Искры при ударе по сундуку */
+.chest-sparks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 3;
+}
+.chest-spark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
+    transform: translate(-50%, -50%);
+    animation: chestSparkFly 0.5s ease-out forwards;
+}
+@keyframes chestSparkFly {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.4) rotate(var(--rot)); }
+}
+
+/* Звёзды, выпавшие из сундука */
+.chest-stars {
+    position: absolute;
+    left: 50%;
+    top: -6px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 4;
+}
+.chest-stars.show { opacity: 1; }
+.chest-star {
+    display: inline-flex;
+    color: #E2E8F0;
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.55));
+    transform: scale(0);
+    animation: chestStarPop 0.45s cubic-bezier(0.16, 1.3, 0.3, 1) forwards;
+}
+.chest-stars.stars-1 .chest-star { color: #E2E8F0; }
+.chest-stars.stars-2 .chest-star { color: #38BDF8; filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.7)); }
+.chest-stars.stars-3 .chest-star { color: #C084FC; filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.75)); }
+.chest-stars.stars-4 .chest-star { color: #FBBF24; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.85)); }
+@keyframes chestStarPop {
+    0% { transform: scale(0) rotate(-40deg); opacity: 0; }
+    70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Удары по сундуку: с каждым нажатием амплитуда растёт */
+.chest-icon.hit-1 { animation: chestHit1 0.32s ease; }
+.chest-icon.hit-2 { animation: chestHit2 0.36s ease; }
+.chest-icon.hit-3 { animation: chestHit3 0.42s ease; }
+@keyframes chestHit1 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    30% { transform: rotate(-10deg) scale(1.06); }
+    70% { transform: rotate(8deg) scale(1.06); }
+}
+@keyframes chestHit2 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-14deg) scale(1.1); }
+    65% { transform: rotate(12deg) scale(1.1); }
+}
+@keyframes chestHit3 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-18deg) scale(1.16); }
+    55% { transform: rotate(16deg) scale(1.16); }
+    80% { transform: rotate(-6deg) scale(1.08); }
+}
+
+/* Открытие и появление награды */
+.chest-icon.opening { animation: chestOpen 0.9s ease-in forwards; }
+@keyframes chestOpen {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; }
+    35% { transform: scale(1.25) rotate(-8deg); }
+    60% { transform: scale(1.35) rotate(8deg); }
+    100% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+}
+.chest-icon.opened { animation: chestOpenedPop 0.5s cubic-bezier(0.16, 1.3, 0.3, 1); }
+@keyframes chestOpenedPop {
+    0% { transform: scale(0.3); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.chest-icon.stars-1 { color: #E2E8F0; }
+.chest-icon.stars-2 { color: #38BDF8; }
+.chest-icon.stars-3 { color: #C084FC; }
+.chest-icon.stars-4 { color: #FBBF24; }
+.chest-reward.show { animation: chestRewardIn 0.45s cubic-bezier(0.16, 1.3, 0.3, 1); }
+@keyframes chestRewardIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.92); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Прогресс нажатий (удары по сундуку) */
+.chest-tap-progress {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    min-height: 12px;
+}
+.chest-tap-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.chest-tap-dot.filled {
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+    transform: scale(1.15);
 }
 
 .wheel-wrap {
@@ -3077,7 +3611,7 @@ body.in-game #hud {
     max-width: calc(100vw - 24px);
     opacity: 0;
     transition: opacity 0.3s ease, transform 0.3s ease;
-    z-index: 95;
+    z-index: 55;
 }
 .milestone-notification.show {
     opacity: 1;
