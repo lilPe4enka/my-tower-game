@@ -6,7 +6,6 @@ export const GAME_CONFIG = {
     BLOCK_HEIGHT: 1,
     BASE_SPEED: 0.16,
     DEFAULT_MAX_SPEED: 0.45,
-    ENDLESS_MAX_SPEED: 0.7,
     SPEED_ACCELERATION: 0.004,
     MOVE_RANGE: 15,
     PERFECT_THRESHOLD: 0.15,
@@ -42,8 +41,8 @@ export const GAME_CONFIG = {
 
     DEFAULT_TIME_LIMIT: 60,
     TIME_BONUS_PERFECT: 2,
-    WIND_GUST_MIN_INTERVAL: 7000,
-    WIND_GUST_MAX_INTERVAL: 4000,
+    WIND_GUST_MIN_INTERVAL: 4000,
+    WIND_GUST_MAX_INTERVAL: 7000,
 
     FURY_COMBO_REQUIRED: 5,
     WIDTH_RECOVERY_COMBO: 5,
@@ -96,7 +95,6 @@ export const GAME_MODES = {
     TIME: 'time',
     PRECISION: 'precision',
     STORM: 'storm',
-    ENDLESS: 'endless',
     MIRROR: 'mirror',
 };
 
@@ -112,7 +110,6 @@ export const GAME_MODE_NAMES = {
     [GAME_MODES.TIME]: 'НА ВРЕМЯ',
     [GAME_MODES.PRECISION]: '🎯 ТОЧНОСТЬ',
     [GAME_MODES.STORM]: '🌪 ШТОРМ',
-    [GAME_MODES.ENDLESS]: '♾️ БЕСКОНЕЧНЫЙ',
     [GAME_MODES.MIRROR]: '🪞 ЗЕРКАЛЬНЫЙ',
 };
 
@@ -172,6 +169,7 @@ export const STORAGE_KEYS = {
     TUTORIAL_SHOWN: 'towerTutorialShown',
     DAILY_CHALLENGE_DATE: 'towerDailyChallengeDate',
     DAILY_GAME_CHEST: 'towerDailyGameChest',
+    DAILY_CONTRACT: 'towerDailyContract',
 };
 
 export const DEFAULTS = {
