@@ -1,6 +1,6 @@
 // titles.js — система титулов игрока и расчёт глубокой статистики профиля
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
 
 export const TITLE_STORAGE_KEY = 'towerEquippedTitle';
 
