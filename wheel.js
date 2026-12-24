@@ -1,6 +1,6 @@
 // wheel.js — Колесо удачи (ежедневный бесплатный спин + бонусные спины из БП)
 
-import { safeGetItem, safeSetItem } from './utils.js?v=18';
+import { safeGetItem, safeSetItem } from './utils.js?v=43';
 
 const WHEEL_STORAGE_KEY = 'towerWheelLastSpin';
 const WHEEL_BONUS_SPINS_KEY = 'towerWheelBonusSpins';

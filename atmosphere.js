@@ -1,6 +1,6 @@
 // atmosphere.js — 3D-слои атмосферы за башней по мере роста высоты
 
-import * as THREE from 'three';
+import { THREE } from './three-loader.js?v=49';
 
 let atmosphereGroup = null;
 let clouds = [];

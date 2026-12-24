@@ -1,6 +1,6 @@
 // textures.js — процедурные текстуры, MeshStandardMaterial с бликами и анимация Эпических/Легендарных скинов
 
-import * as THREE from 'three';
+import { THREE } from './three-loader.js?v=49';
 import { BLOCK_TYPES, BLOCK_GLOW_COLORS } from './constants.js?v=43';
 
 export const SHARED_UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);

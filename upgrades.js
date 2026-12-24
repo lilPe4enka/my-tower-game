@@ -1,9 +1,41 @@
 // upgrades.js — постоянные улучшения за монеты (5 уровней каждое, векторные иконки)
 
-import { safeGetItem, safeSetItem, validateObject } from './utils.js?v=18';
+import { safeGetItem, safeSetItem, validateObject } from './utils.js?v=43';
 
 export const UPGRADES_STORAGE_KEY = 'towerUpgrades';
 export const MAX_UPGRADE_LEVEL = 5;
+
+export const PERK_NODES = [
+    { id: 'steady_hand', name: 'Твёрдая рука', icon: 'target', desc: 'Идеальная зона шире на 4%, независимо от апгрейдов.', cost: 1200, parent: null },
+    { id: 'fortune_sign', name: 'Знак удачи', icon: 'sparkles', desc: 'Шанс редких блоков выше на 8%.', cost: 1800, parent: 'steady_hand' },
+    { id: 'second_wind', name: 'Второе дыхание', icon: 'heart', desc: 'Первый Второй шанс в забеге стоит на 20% меньше.', cost: 2200, parent: 'steady_hand' },
+    { id: 'merchant', name: 'Складчик', icon: 'coin', desc: 'Все монеты за забег +12%.', cost: 2600, parent: 'fortune_sign' },
+    { id: 'momentum', name: 'Инерция', icon: 'zap', desc: 'Комбо-добавка к очкам выше на 10%.', cost: 3000, parent: 'second_wind' },
+];
+
+export const UPGRADE_BRANCHES = [
+    { id: 'economy', name: 'Экономика и опыт', ids: ['greed', 'experienced', 'lucky_dealer'] },
+    { id: 'control', name: 'Контроль башни', ids: ['wide_base', 'safety_margin', 'sharp_eye', 'combo_master'] },
+    { id: 'world', name: 'Мир и стихии', ids: ['fortune', 'windbreaker', 'sapper', 'blazing_fury', 'gold_vein'] },
+];
+
+export function loadPerks() {
+    const raw = safeGetItem('towerPerks', []);
+    return Array.isArray(raw) ? raw : [];
+}
+
+export function buyPerk(perkId) {
+    const perk = PERK_NODES.find(item => item.id === perkId);
+    if (!perk) return { ok: false, reason: 'unknown' };
+    const owned = loadPerks();
+    if (owned.includes(perkId)) return { ok: false, reason: 'owned' };
+    if (perk.parent && !owned.includes(perk.parent)) return { ok: false, reason: 'locked' };
+    const coins = Number(safeGetItem(STORAGE_KEYS_FOR_PERKS.COINS, 0)) || 0;
+    if (coins < perk.cost) return { ok: false, reason: 'no_coins', cost: perk.cost };
+    return { ok: true, perk, cost: perk.cost };
+}
+
+const STORAGE_KEYS_FOR_PERKS = { COINS: 'towerCoins' };
 
 export const UPGRADES = [
     // === БАЗОВЫЕ АПГРЕЙДЫ ===
@@ -176,23 +208,29 @@ export function getUpgradeBonuses() {
     const fury = getUpgradeLevel('blazing_fury');
     const vein = getUpgradeLevel('gold_vein');
     const dealer = getUpgradeLevel('lucky_dealer');
+    const perks = loadPerks();
+    const steadyHand = perks.includes('steady_hand') ? 0.04 : 0;
+    const secondWind = perks.includes('second_wind') ? 0.20 : 0;
+    const merchant = perks.includes('merchant') ? 0.12 : 0;
+    const momentum = perks.includes('momentum') ? 0.10 : 0;
+    const fortuneSign = perks.includes('fortune_sign') ? 0.08 : 0;
 
     return {
-        coinMult: greed * 0.08,
+        coinMult: greed * 0.08 + merchant,
         xpMult: exp * 0.10,
         baseSizeMult: wide * 0.04,
-        secondChanceDiscount: Math.min(0.60, safety * 0.12),
+        secondChanceDiscount: Math.min(0.60, safety * 0.12 + secondWind),
         extraTime: safety * 3,
-        perfectMult: eye * 0.06,
-        comboScoreMult: combo * 0.08,
+        perfectMult: eye * 0.06 + steadyHand,
+        comboScoreMult: combo * 0.08 + momentum,
         luckMult: luck * 0.12,
+        secretLuckBonus: vein * 0.10 + fortuneSign,
         windResist: Math.min(0.50, wind * 0.10),
 
         bombDefuseChance: Math.min(0.75, sapper * 0.15),
         furyScoreBonus: fury * 0.20,
         furyExtraBlocks: fury >= MAX_UPGRADE_LEVEL ? 1 : 0,
         goldenExtraCoins: vein * 2,
-        secretLuckBonus: vein * 0.10,
         gambleWinBonus: Math.min(0.15, dealer * 0.03),
         contractRewardMult: dealer * 0.06,
     };

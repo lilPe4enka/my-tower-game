@@ -1,7 +1,7 @@
 // environment-particles.js
 // Частицы окружения: снег, листья, сакура, звёздная пыль, пузыри, огонь и т.д.
 
-import * as THREE from 'three';
+import { THREE } from './three-loader.js?v=49';
 
 export const ENVIRONMENT_PARTICLES = {
     snow: {

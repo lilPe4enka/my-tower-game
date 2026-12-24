@@ -1,6 +1,6 @@
 // height-props.js — 3D-ориентиры высоты на фоне (облака, дирижабль, планета, спутники, звёздные врата)
 
-import * as THREE from 'three';
+import { THREE } from './three-loader.js?v=49';
 
 let propsGroup = null;
 let propItems = [];

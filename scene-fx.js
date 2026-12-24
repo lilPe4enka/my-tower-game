@@ -1,6 +1,6 @@
 // scene-fx.js — стартовый 3D-пьедестал под скин и динамическое освещение по высоте
 
-import * as THREE from 'three';
+import { THREE } from './three-loader.js?v=49';
 
 let pedestalGroup = null;
 let pedestalAnimParts = [];

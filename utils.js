@@ -57,16 +57,11 @@ export const PARTICLE_LIMITS = {
     MAX_PARTICLES_PER_SPAWN: 50
 };
 
-export function enforceParticleLimits(scene, debris, confetti, disposeMesh) {
-    while (debris.length > PARTICLE_LIMITS.MAX_DEBRIS) {
-        const old = debris.shift();
-        if (old && old.parent) {
-            scene.remove(old);
-            if (disposeMesh) disposeMesh(old);
-        }
-    }
-    while (confetti.length > PARTICLE_LIMITS.MAX_CONFETTI) {
-        const old = confetti.shift();
+export function enforceParticleLimits(scene, list, disposeMesh, maxCount = PARTICLE_LIMITS.MAX_DEBRIS) {
+    if (!Array.isArray(list)) return;
+    const limit = Number.isFinite(maxCount) && maxCount > 0 ? maxCount : PARTICLE_LIMITS.MAX_DEBRIS;
+    while (list.length > limit) {
+        const old = list.shift();
         if (old && old.parent) {
             scene.remove(old);
             if (disposeMesh) disposeMesh(old);
