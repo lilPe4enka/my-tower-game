@@ -2180,11 +2180,14 @@ function updateChestUI() {
 }
 
 // ============ CHESTS: ЗВЁЗДЫ, УДАРЫ И НАГРАДЫ ============
-const CHEST_TAPS_REQUIRED = 3;
-// Шансы на уровень сундука (1★..4★), сумма = 100. Редкий сундук сдвигает шансы в сторону больших звёзд
-const CHEST_STAR_CHANCES = {
-    normal: [55, 27, 13, 5],
-    rare:   [30, 35, 22, 13],
+const CHEST_TAPS_REQUIRED = 4;
+const CHEST_STAR_SLOTS = 4;
+// Пошаговые шансы выпадения звезды на каждом ударе: [1-я, 2-я, 3-я, 4-я].
+// 1-я звезда гарантирована; если звезда не выпала, следующие уже не выпадут.
+// Итоговое распределение: обычный 55/27/13/5, редкий 30/35/22/13
+const CHEST_STAR_STEP_CHANCES = {
+    normal: [1, 0.45, 0.40, 0.2778],
+    rare:   [1, 0.70, 0.50, 0.37143],
 };
 // Содержимое сундука по звёздам: падает что-то одно — монеты, опыт или скин
 const CHEST_STAR_REWARDS = {
@@ -2195,23 +2198,23 @@ const CHEST_STAR_REWARDS = {
 };
 
 let chestTaps = 0;
+let chestStars = 0;
+let chestStarsLocked = false;
 let chestOpening = false;
 let chestPhase = 'idle'; // 'idle' | 'opened'
 let chestOpenTimeout = null;
+let chestFinalizeTimeout = null;
 let chestSparksTimeout = null;
+let chestHitTimeout = null;
 
 function randInt(min, max) {
     return Math.floor(min + Math.random() * (max - min + 1));
 }
 
-function rollChestStars(isRare = false) {
-    const chances = isRare ? CHEST_STAR_CHANCES.rare : CHEST_STAR_CHANCES.normal;
-    let roll = Math.random() * 100;
-    for (let i = 0; i < chances.length; i++) {
-        roll -= chances[i];
-        if (roll < 0) return i + 1;
-    }
-    return 1;
+function rollChestStarStep(step, isRare = false) {
+    const chances = isRare ? CHEST_STAR_STEP_CHANCES.rare : CHEST_STAR_STEP_CHANCES.normal;
+    const chance = chances[step] ?? 0;
+    return Math.random() < chance;
 }
 
 // Пул скинов для сундука: нужная редкость, без эксклюзивов колеса/БП/событий.
@@ -2265,15 +2268,29 @@ function rollChestReward(stars = 1) {
     return { stars, type, coins, text: `+${coins} монет` };
 }
 
-function updateChestTapProgress() {
-    const progress = $('chest-tap-progress');
-    if (!progress) return;
-    if (chestPhase === 'opened') { progress.innerHTML = ''; return; }
+function buildChestStarSlots() {
+    const starsEl = $('chest-stars');
+    if (!starsEl) return;
     let html = '';
-    for (let i = 0; i < CHEST_TAPS_REQUIRED; i++) {
-        html += `<span class="chest-tap-dot${i < chestTaps ? ' filled' : ''}"></span>`;
+    for (let i = 0; i < CHEST_STAR_SLOTS; i++) {
+        html += `<span class="chest-star-slot" data-slot="${i}">${icon('star', 'ic-md')}</span>`;
     }
-    progress.innerHTML = html;
+    starsEl.innerHTML = html;
+    starsEl.className = 'chest-stars';
+}
+
+function lightChestStar(index) {
+    const starsEl = $('chest-stars');
+    if (!starsEl) return;
+    const slot = starsEl.querySelector(`[data-slot="${index}"]`);
+    if (slot) slot.classList.add('lit');
+}
+
+function markChestStarLost(index) {
+    const starsEl = $('chest-stars');
+    if (!starsEl) return;
+    const slot = starsEl.querySelector(`[data-slot="${index}"]`);
+    if (slot) slot.classList.add('lost');
 }
 
 function spawnChestSparks(count = 8) {
@@ -2296,21 +2313,14 @@ function spawnChestSparks(count = 8) {
     chestSparksTimeout = setTimeout(() => { container.innerHTML = ''; chestSparksTimeout = null; }, 520);
 }
 
-function renderChestStars(stars) {
-    const starsEl = $('chest-stars');
-    if (!starsEl) return;
-    starsEl.className = `chest-stars show stars-${stars}`;
-    let html = '';
-    for (let i = 0; i < stars; i++) {
-        html += `<span class="chest-star" style="animation-delay:${0.12 * i}s">${icon('star', 'ic-md')}</span>`;
-    }
-    starsEl.innerHTML = html;
-}
-
 function resetChestState() {
     if (chestOpenTimeout) { clearTimeout(chestOpenTimeout); chestOpenTimeout = null; }
+    if (chestFinalizeTimeout) { clearTimeout(chestFinalizeTimeout); chestFinalizeTimeout = null; }
     if (chestSparksTimeout) { clearTimeout(chestSparksTimeout); chestSparksTimeout = null; }
+    if (chestHitTimeout) { clearTimeout(chestHitTimeout); chestHitTimeout = null; }
     chestTaps = 0;
+    chestStars = 0;
+    chestStarsLocked = false;
     chestOpening = false;
     chestPhase = 'idle';
     const sparks = $('chest-sparks');
@@ -2326,8 +2336,7 @@ function prepareChestStage() {
     if (iconEl) { iconEl.innerHTML = icon('chest', 'ic-2xl'); iconEl.className = 'chest-icon shaking'; }
     const rays = $('chest-rays');
     if (rays) rays.className = 'chest-rays';
-    const starsEl = $('chest-stars');
-    if (starsEl) { starsEl.className = 'chest-stars'; starsEl.innerHTML = ''; }
+    buildChestStarSlots();
     const rewardEl = $('chest-reward');
     if (rewardEl) { rewardEl.innerText = ''; rewardEl.className = 'chest-reward'; }
     const openBtn = $('open-chest-btn');
@@ -2338,9 +2347,8 @@ function prepareChestStage() {
     if (titleEl) titleEl.innerText = 'Сундук с наградой';
     const subEl = $('chest-sub');
     if (subEl) subEl.innerText = chest.isRare
-        ? `РЕДКИЙ СУНДУК! Шанс на звёзды выше · нажми ${CHEST_TAPS_REQUIRED} раза`
+        ? `РЕДКИЙ СУНДУК! Шанс на звёзды выше · осталось: ${chests.length}`
         : `Нажми на сундук ${CHEST_TAPS_REQUIRED} раза · осталось: ${chests.length}`;
-    updateChestTapProgress();
 }
 
 function showChestOpening() {
@@ -2352,39 +2360,74 @@ function showChestOpening() {
 
 function tapChest() {
     if (chestOpening || chestPhase === 'opened' || chests.length === 0) return;
+    const chest = chests[0];
     chestTaps++;
+    const tapNumber = chestTaps;
+
+    // Анимация удара: с каждым нажатием сильнее
     const iconEl = $('chest-icon');
+    if (chestHitTimeout) { clearTimeout(chestHitTimeout); chestHitTimeout = null; }
     if (iconEl) {
-        iconEl.classList.remove('hit-1', 'hit-2', 'hit-3');
+        iconEl.classList.remove('shaking', 'hit-1', 'hit-2', 'hit-3', 'hit-4');
         void iconEl.offsetWidth; // перезапуск CSS-анимации удара
-        iconEl.classList.add(`hit-${Math.min(chestTaps, 3)}`);
+        const hitCls = `hit-${Math.min(tapNumber, 4)}`;
+        iconEl.classList.add(hitCls);
+        chestHitTimeout = setTimeout(() => {
+            chestHitTimeout = null;
+            if (chestPhase === 'idle' && !chestOpening && iconEl.classList.contains(hitCls)) {
+                iconEl.classList.remove(hitCls);
+                iconEl.classList.add('shaking');
+            }
+        }, 440);
     }
-    spawnChestSparks(6 + chestTaps * 3);
-    playSound('drop');
-    triggerHaptic('light');
-    updateChestTapProgress();
+    spawnChestSparks(6 + tapNumber * 3);
+
+    // Постепенное определение звезды на этом ударе
+    let starLit = false;
+    if (!chestStarsLocked) {
+        const stepIndex = tapNumber - 1;
+        if (rollChestStarStep(stepIndex, chest?.isRare)) {
+            lightChestStar(stepIndex);
+            chestStars = stepIndex + 1;
+            starLit = true;
+        } else {
+            chestStarsLocked = true;
+            markChestStarLost(stepIndex);
+        }
+    }
+
+    if (starLit) { playSound('perfect', 3 + tapNumber * 2); triggerHaptic('medium'); }
+    else { playSound('drop'); triggerHaptic('light'); }
 
     const openBtn = $('open-chest-btn');
     const subEl = $('chest-sub');
-    if (chestTaps >= CHEST_TAPS_REQUIRED) {
-        if (openBtn) openBtn.innerText = 'ОТКРЫТЬ!';
-        openChest();
+    if (tapNumber >= CHEST_TAPS_REQUIRED) {
+        if (openBtn) { openBtn.innerText = 'ОТКРЫТЬ!'; openBtn.disabled = true; }
+        if (subEl) subEl.innerText = 'Сундук открывается...';
+        if (chestHitTimeout) { clearTimeout(chestHitTimeout); chestHitTimeout = null; }
+        chestOpening = true;
+        // Короткая пауза, чтобы последняя звезда успела появиться перед открытием
+        chestFinalizeTimeout = setTimeout(() => {
+            chestFinalizeTimeout = null;
+            chestOpening = false;
+            openChest(chestStars);
+        }, starLit ? 420 : 180);
     } else {
-        if (openBtn) openBtn.innerText = `УДАРИТЬ (${chestTaps}/${CHEST_TAPS_REQUIRED})`;
-        if (subEl) subEl.innerText = `Ударов: ${chestTaps}/${CHEST_TAPS_REQUIRED}`;
+        if (openBtn) openBtn.innerText = `УДАРИТЬ (${tapNumber}/${CHEST_TAPS_REQUIRED})`;
+        if (subEl) subEl.innerText = `Ударов: ${tapNumber}/${CHEST_TAPS_REQUIRED}`;
     }
 }
 
-function openChest() {
+function openChest(stars = 1) {
     if (chestOpening || chestPhase === 'opened' || chests.length === 0) return;
     chestOpening = true;
     const chest = chests.shift();
     saveChests();
     updateChestUI();
 
-    const stars = rollChestStars(chest.isRare);
-    const reward = rollChestReward(stars);
-    const cfg = CHEST_STAR_REWARDS[stars];
+    const finalStars = Math.max(1, Math.min(CHEST_STAR_SLOTS, Number(stars) || 1));
+    const reward = rollChestReward(finalStars);
+    const cfg = CHEST_STAR_REWARDS[finalStars];
 
     // Награду начисляем сразу: даже если окно закрыть во время анимации, добыча не потеряется
     if (reward.type === 'coins') {
@@ -2409,10 +2452,10 @@ function openChest() {
     const raysEl = $('chest-rays');
     const openBtn = $('open-chest-btn');
     if (openBtn) openBtn.style.display = 'none';
-    if (raysEl) raysEl.className = `chest-rays show stars-${stars}`;
+    if (raysEl) raysEl.className = `chest-rays show stars-${finalStars}`;
     if (iconEl) {
-        iconEl.classList.remove('hit-1', 'hit-2', 'hit-3');
-        iconEl.className = `chest-icon opening stars-${stars}`;
+        iconEl.classList.remove('hit-1', 'hit-2', 'hit-3', 'hit-4');
+        iconEl.className = `chest-icon opening stars-${finalStars}`;
     }
     playSound('chest');
     triggerHaptic('medium');
@@ -2422,19 +2465,21 @@ function openChest() {
         if (!chestScreen.classList.contains('open')) { chestOpening = false; return; }
         chestOpening = false;
         chestPhase = 'opened';
-        updateChestTapProgress();
+
+        for (let i = 0; i < finalStars; i++) lightChestStar(i);
+        const starsEl = $('chest-stars');
+        if (starsEl) starsEl.classList.add('revealed');
 
         if (iconEl) {
-            iconEl.className = `chest-icon opened stars-${stars}`;
+            iconEl.className = `chest-icon opened stars-${finalStars}`;
             iconEl.innerHTML = icon(cfg.icon, 'ic-2xl');
         }
-        renderChestStars(stars);
         const titleEl = $('chest-title');
         if (titleEl) titleEl.innerText = cfg.title;
         const rewardEl = $('chest-reward');
-        if (rewardEl) { rewardEl.innerText = reward.text; rewardEl.className = `chest-reward show stars-${stars}`; }
-        playSound(stars >= 3 ? 'victory' : 'chest');
-        triggerHaptic(stars >= 3 ? 'success' : 'light');
+        if (rewardEl) { rewardEl.innerText = reward.text; rewardEl.className = `chest-reward show stars-${finalStars}`; }
+        playSound(finalStars >= 3 ? 'victory' : 'chest');
+        triggerHaptic(finalStars >= 3 ? 'success' : 'light');
 
         if (reward.skin) showSkinDropReveal(SKINS[reward.skin], reward.isDuplicate, 'chest');
 
@@ -3242,17 +3287,17 @@ function updateCompanionDrone3D(timeSec) {
     const anchor = currentBlock?.position;
     const w = currentBlock?.userData?.w || BLOCK_SIZE;
     const d = currentBlock?.userData?.d || BLOCK_SIZE;
-    const bobY = Math.sin(timeSec * 4.2) * 0.18;
-    const orbitAngle = timeSec * 2.4;
-    const radius = Math.max(3.2, Math.max(w, d) * 0.5 + 1.45);
+    const bobY = Math.sin(timeSec * 3.0) * 0.14;
+    const orbitAngle = timeSec * 1.6;
+    const radius = Math.max(2.8, Math.max(w, d) * 0.5 + 1.15);
 
     companionDroneGroup.position.set(
         (anchor?.x || 0) + Math.cos(orbitAngle) * radius,
         (anchor?.y ?? BLOCK_HEIGHT) + 2.8 + bobY,
         (anchor?.z || 0) + Math.sin(orbitAngle) * radius
     );
-    companionDroneGroup.rotation.y += 0.08;
-    companionDroneGroup.scale.setScalar(0.9);
+    companionDroneGroup.rotation.y += 0.05;
+    companionDroneGroup.scale.setScalar(0.7);
 }
 
 function spawn3DHitEffect(x, y, z, w, d, isPerfect) {
@@ -3716,14 +3761,13 @@ function triggerMilestone(points) {
         const titleEl = cinematic.querySelector('.milestone-cinematic-title');
         const subtitleEl = cinematic.querySelector('.milestone-cinematic-subtitle');
         if (heightEl) heightEl.textContent = `${points}`;
-        if (titleEl) titleEl.textContent = `${biome.name} · ${points} этажей`;
+        if (titleEl) titleEl.textContent = biome.name;
         if (subtitleEl) subtitleEl.textContent = biome.subtitle;
         cinematic.style.setProperty('--milestone-accent', biome.accent);
         cinematic.classList.add('show');
-        setTimeout(() => cinematic.classList.remove('show'), 2200);
+        setTimeout(() => cinematic.classList.remove('show'), 1500);
     }
-    showPopup(milestoneText, `${points} ЭТАЖЕЙ!`, 1200, 'sparkles');
-    playSound('milestone'); spawnConfetti(22); triggerHaptic('success');
+    playSound('milestone'); spawnConfetti(14); triggerHaptic('success');
 }
 
 // ============ ВТОРОЙ ШАНС, HIT-STOP, ОДОМЕТР, РИСК И GAME OVER ============

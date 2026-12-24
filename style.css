@@ -639,52 +639,49 @@ body.in-game #hud {
 .milestone-cinematic {
     --milestone-accent: #38BDF8;
     position: fixed;
-    inset: 0;
+    left: 50%;
+    bottom: calc(var(--safe-bottom, 0px) + clamp(64px, 12vh, 110px));
     z-index: 35;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--surface-dark-hud);
+    border: 1px solid color-mix(in srgb, var(--milestone-accent) 45%, transparent);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-    background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--milestone-accent) 22%, transparent), transparent 38%);
-    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.7);
+    transform: translateX(-50%) translateY(12px);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
 }
 .milestone-cinematic.show {
     visibility: visible;
-    animation: milestoneCinematic 2.2s ease both;
+    animation: milestoneToast 1.5s ease both;
 }
 .milestone-cinematic-rays {
-    position: absolute;
-    width: 260px;
-    height: 260px;
-    border-radius: 50%;
-    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--milestone-accent) 48%, transparent) 0 7deg, transparent 7deg 15deg);
-    opacity: 0.28;
-    animation: dropRaysSpin 6s linear infinite;
+    display: none;
 }
 .milestone-cinematic-height {
     position: relative;
-    color: #FFFFFF;
-    font-size: clamp(72px, 18vw, 112px);
-    line-height: 0.82;
+    color: var(--milestone-accent);
+    font-size: 15px;
+    line-height: 1;
     font-weight: 900;
-    letter-spacing: -4px;
-    -webkit-text-stroke: 3px var(--milestone-accent);
+    letter-spacing: 0;
 }
 .milestone-cinematic-title {
     position: relative;
-    margin-top: 12px;
-    font-size: clamp(16px, 4.6vw, 22px);
-    font-weight: 900;
+    margin-top: 0;
+    font-size: 13px;
+    font-weight: 800;
     color: #FFFFFF;
 }
 .milestone-cinematic-subtitle {
-    position: relative;
-    color: rgba(248, 250, 252, 0.78);
-    font-size: 12px;
-    font-weight: 700;
+    display: none;
 }
 .prestige-trophies {
     display: grid;
@@ -711,10 +708,10 @@ body.in-game #hud {
     border-color: rgba(251,191,36,.48);
     background: rgba(251,191,36,.12);
 }
-@keyframes milestoneCinematic {
-    0% { opacity: 0; transform: scale(0.78); }
-    18%, 72% { opacity: 1; transform: scale(1); }
-    100% { opacity: 0; transform: scale(1.08); }
+@keyframes milestoneToast {
+    0% { opacity: 0; transform: translateX(-50%) translateY(12px); }
+    12%, 78% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
 }
 
 /* Всплывающие попапы */
@@ -3247,25 +3244,218 @@ body.in-game #hud {
     justify-content: center;
     gap: 6px;
 }
+/* Сундук: открытие со звёздами */
+.chest-card {
+    gap: 8px;
+    background: linear-gradient(180deg, #1B2138 0%, var(--surface-solid) 55%);
+    border: 1px solid var(--border-strong);
+}
+.chest-card h2, .chest-card p {
+    position: relative;
+    z-index: 3;
+}
+.chest-card h2 {
+    font-size: 20px;
+}
+#chest-sub {
+    margin: 0;
+    min-height: 16px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.chest-stars {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+}
+.chest-stars.revealed {
+    animation: chestStarsBurst 0.6s cubic-bezier(0.16, 1.3, 0.3, 1);
+}
+@keyframes chestStarsBurst {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+.chest-star-slot {
+    display: inline-flex;
+    color: rgba(255, 255, 255, 0.16);
+    transform: scale(0.92);
+    transition: color 0.25s ease, transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+}
+.chest-star-slot .ic {
+    width: 28px;
+    height: 28px;
+}
+.chest-star-slot.lit {
+    transform: scale(1);
+    animation: chestStarPop 0.5s cubic-bezier(0.16, 1.3, 0.3, 1) both;
+}
+.chest-star-slot.lit[data-slot="0"] { color: #E2E8F0; filter: drop-shadow(0 0 8px rgba(226, 232, 240, 0.6)); }
+.chest-star-slot.lit[data-slot="1"] { color: #38BDF8; filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.7)); }
+.chest-star-slot.lit[data-slot="2"] { color: #C084FC; filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.75)); }
+.chest-star-slot.lit[data-slot="3"] { color: #FBBF24; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.85)); }
+.chest-star-slot.lost {
+    opacity: 0.35;
+    transform: scale(0.8);
+    animation: chestStarLost 0.35s ease;
+}
+@keyframes chestStarPop {
+    0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+    65% { transform: scale(1.4) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes chestStarLost {
+    0%, 100% { transform: scale(0.8); }
+    30% { transform: scale(0.8) translateX(-3px); }
+    60% { transform: scale(0.8) translateX(3px); }
+}
 .chest-stage {
     position: relative;
-    height: 96px;
+    height: 128px;
     display: flex;
     align-items: center;
     justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 .chest-icon {
+    position: relative;
+    z-index: 2;
     color: var(--gold);
-    transition: transform 0.3s ease;
+    transition: color 0.3s ease;
+    will-change: transform;
+}
+.chest-icon .ic {
+    width: 78px;
+    height: 78px;
+    filter: drop-shadow(0 6px 16px rgba(251, 191, 36, 0.35));
 }
 .chest-icon.shaking {
-    animation: chestShake 0.45s ease-in-out infinite;
+    animation: chestShake 0.5s ease-in-out infinite;
 }
 @keyframes chestShake {
     0%, 100% { transform: rotate(0deg) scale(1); }
-    25% { transform: rotate(-8deg) scale(1.05); }
-    75% { transform: rotate(8deg) scale(1.05); }
+    25% { transform: rotate(-7deg) scale(1.04); }
+    75% { transform: rotate(7deg) scale(1.04); }
 }
+/* Лучи за сундуком */
+.chest-rays {
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.6);
+    background: repeating-conic-gradient(from 0deg, rgba(255, 215, 61, 0.3) 0 10deg, transparent 10deg 22deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.4s ease;
+}
+.chest-rays.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    animation: chestRaysSpin 7s linear infinite;
+}
+.chest-rays.stars-1 { background: repeating-conic-gradient(from 0deg, rgba(226, 232, 240, 0.28) 0 10deg, transparent 10deg 22deg); }
+.chest-rays.stars-2 { background: repeating-conic-gradient(from 0deg, rgba(56, 189, 248, 0.34) 0 10deg, transparent 10deg 22deg); }
+.chest-rays.stars-3 { background: repeating-conic-gradient(from 0deg, rgba(192, 132, 252, 0.4) 0 10deg, transparent 10deg 22deg); }
+.chest-rays.stars-4 { background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.5) 0 10deg, transparent 10deg 22deg); }
+@keyframes chestRaysSpin {
+    from { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    to { transform: translate(-50%, -50%) scale(1) rotate(360deg); }
+}
+/* Искры при ударе */
+.chest-sparks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+}
+.chest-spark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
+    transform: translate(-50%, -50%);
+    animation: chestSparkFly 0.5s ease-out forwards;
+}
+@keyframes chestSparkFly {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.4) rotate(var(--rot)); }
+}
+/* Удары: с каждым нажатием амплитуда растёт */
+.chest-icon.hit-1 { animation: chestHit1 0.32s ease; }
+.chest-icon.hit-2 { animation: chestHit2 0.34s ease; }
+.chest-icon.hit-3 { animation: chestHit3 0.38s ease; }
+.chest-icon.hit-4 { animation: chestHit4 0.42s ease; }
+@keyframes chestHit1 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    30% { transform: rotate(-8deg) scale(1.06); }
+    70% { transform: rotate(6deg) scale(1.06); }
+}
+@keyframes chestHit2 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-12deg) scale(1.1); }
+    65% { transform: rotate(10deg) scale(1.1); }
+}
+@keyframes chestHit3 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-16deg) scale(1.14); }
+    55% { transform: rotate(14deg) scale(1.14); }
+    80% { transform: rotate(-5deg) scale(1.06); }
+}
+@keyframes chestHit4 {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    18% { transform: rotate(-20deg) scale(1.2); }
+    50% { transform: rotate(18deg) scale(1.2); }
+    75% { transform: rotate(-8deg) scale(1.1); }
+}
+/* Открытие и награда */
+.chest-icon.opening { animation: chestOpen 0.9s ease-in forwards; }
+@keyframes chestOpen {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; }
+    35% { transform: scale(1.25) rotate(-8deg); }
+    60% { transform: scale(1.38) rotate(8deg); }
+    100% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+}
+.chest-icon.opened { animation: chestOpenedPop 0.5s cubic-bezier(0.16, 1.3, 0.3, 1); }
+@keyframes chestOpenedPop {
+    0% { transform: scale(0.3); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.chest-icon.stars-1 { color: #E2E8F0; }
+.chest-icon.stars-2 { color: #38BDF8; }
+.chest-icon.stars-3 { color: #C084FC; }
+.chest-icon.stars-4 { color: #FBBF24; }
+.chest-icon.stars-1 .ic { filter: drop-shadow(0 6px 16px rgba(226, 232, 240, 0.35)); }
+.chest-icon.stars-2 .ic { filter: drop-shadow(0 6px 16px rgba(56, 189, 248, 0.4)); }
+.chest-icon.stars-3 .ic { filter: drop-shadow(0 6px 16px rgba(192, 132, 252, 0.45)); }
+.chest-icon.stars-4 .ic { filter: drop-shadow(0 6px 16px rgba(251, 191, 36, 0.5)); }
+.chest-reward {
+    min-height: 28px;
+    padding: 0 12px;
+}
+.chest-reward.show {
+    animation: chestRewardIn 0.45s cubic-bezier(0.16, 1.3, 0.3, 1);
+}
+@keyframes chestRewardIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.92); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.chest-reward.stars-2 { color: #7DD3FC; }
+.chest-reward.stars-3 { color: #D8B4FE; }
+.chest-reward.stars-4 { color: #FDE68A; }
 
 .wheel-wrap {
     position: relative;
