@@ -14,7 +14,7 @@ import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesFor
 import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=43';
 import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=43';
 import { UPGRADES, MAX_UPGRADE_LEVEL, PERK_NODES, UPGRADE_BRANCHES, loadPerks, buyPerk, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=45';
-import { canSpinWheel, isDailyWheelSpinAvailable, getBonusWheelSpins, addBonusWheelSpins, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=43';
+import { canSpinWheel, isDailyWheelSpinAvailable, getBonusWheelSpins, addBonusWheelSpins, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=50';
 import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=49';
 import {
     BP_MAX_LEVEL, BP_PREMIUM_PRICE, BP_STARS_PER_PERFECT,
@@ -1393,7 +1393,30 @@ function openWheelModal() {
                 } else if (seg.type === 'powerup') {
                     const keys = Object.keys(POWERUP_DEFS), pk = keys[Math.floor(Math.random() * keys.length)];
                     ownedPowerups[pk] = (ownedPowerups[pk] || 0) + seg.value; savePowerups();
-                    if (wheelResultEl) wheelResultEl.textContent = `Выигрыш: ${POWERUP_DEFS[pk].name}`;
+                    if (wheelResultEl) wheelResultEl.textContent = seg.value > 1
+                        ? `Выигрыш: ${POWERUP_DEFS[pk].name} x${seg.value}`
+                        : `Выигрыш: ${POWERUP_DEFS[pk].name}`;
+                } else if (seg.type === 'shard') {
+                    const data = buildCosmeticsSave();
+                    if (!data.skinShards || typeof data.skinShards !== 'object') data.skinShards = {};
+                    const pool = Object.keys(SKINS).filter(id => {
+                        const s = SKINS[id];
+                        if (!s || id === 'default') return false;
+                        if (s.notBuyable || s.wheelOnly || s.exclusiveOnly || s.bpOnly || s.eventOnly || s.prestigeOnly || s.forgeOnly) return false;
+                        return (Math.floor(Number(data.skinShards[id]) || 0)) < 10;
+                    });
+                    if (pool.length > 0) {
+                        const pick = pool[Math.floor(Math.random() * pool.length)];
+                        data.skinShards[pick] = Math.min(10, (Math.floor(Number(data.skinShards[pick]) || 0) + (seg.value || 1)));
+                        persistCosmetics(data);
+                        if (wheelResultEl) wheelResultEl.textContent = `Выигрыш: осколок «${SKINS[pick].name}» +${seg.value || 1}`;
+                    } else {
+                        addCoins(100, { raw: true });
+                        if (wheelResultEl) wheelResultEl.textContent = 'Осколки собраны! Взамен +100 монет';
+                    }
+                } else if (seg.type === 'spin') {
+                    addBonusWheelSpins(seg.value || 1);
+                    if (wheelResultEl) wheelResultEl.textContent = 'БОНУС! Ещё один спин — крути снова';
                 } else if (seg.type === 'chest') {
                     addChest('wheel', { rare: Boolean(seg.rare) });
                     if (wheelResultEl) wheelResultEl.textContent = seg.rare ? 'Выигрыш: РЕДКИЙ СУНДУК' : 'Выигрыш: СУНДУК';

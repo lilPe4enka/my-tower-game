@@ -5,15 +5,21 @@ import { safeGetItem, safeSetItem } from './utils.js?v=43';
 const WHEEL_STORAGE_KEY = 'towerWheelLastSpin';
 const WHEEL_BONUS_SPINS_KEY = 'towerWheelBonusSpins';
 
+// 13 секторов, сумма весов = 100. Легендарный облик остаётся главным джекпотом (2%)
 export const WHEEL_SEGMENTS = [
-    { label: '+40',     sub: 'монет',   type: 'coins',          value: 40,  weight: 24, color: '#3B82F6' },
-    { label: '+90',     sub: 'монет',   type: 'coins',          value: 90,  weight: 20, color: '#8B5CF6' },
-    { label: '+60 XP',  sub: 'опыта',   type: 'xp',             value: 60,  weight: 18, color: '#06B6D4' },
-    { label: 'Буст',    sub: 'набор',   type: 'powerup',        value: 1,   weight: 16, color: '#10B981' },
-    { label: 'Сундук',  sub: 'награда', type: 'chest',          value: 1,   weight: 10, color: '#F59E0B' },
-    { label: '+250',    sub: 'монет',   type: 'coins',          value: 250, weight: 6,  color: '#EC4899' },
-    { label: 'Редкий',  sub: 'сундук',  type: 'chest',          value: 1,   weight: 4,  color: '#EF4444', rare: true, jackpot: true },
-    { label: 'ЛЕГЕНДА', sub: 'облик',   type: 'legendary_skin', value: 1,   weight: 2,  color: '#D97706', rare: true, jackpot: true },
+    { label: '+25',      sub: 'монет',   type: 'coins',          value: 25,  weight: 17, color: '#3B82F6' },
+    { label: '+40 XP',   sub: 'опыта',   type: 'xp',             value: 40,  weight: 10, color: '#06B6D4' },
+    { label: '+60',      sub: 'монет',   type: 'coins',          value: 60,  weight: 15, color: '#8B5CF6' },
+    { label: 'Буст',     sub: 'набор',   type: 'powerup',        value: 1,   weight: 9,  color: '#10B981' },
+    { label: '+120',     sub: 'монет',   type: 'coins',          value: 120, weight: 8,  color: '#6366F1' },
+    { label: 'Сундук',   sub: 'награда', type: 'chest',          value: 1,   weight: 8,  color: '#F59E0B' },
+    { label: 'Осколок',  sub: 'облика',  type: 'shard',          value: 1,   weight: 7,  color: '#14B8A6' },
+    { label: '+120 XP',  sub: 'опыта',   type: 'xp',             value: 120, weight: 5,  color: '#0EA5E9' },
+    { label: 'Буст x2',  sub: 'набор',   type: 'powerup',        value: 2,   weight: 5,  color: '#22C55E' },
+    { label: '+250',     sub: 'монет',   type: 'coins',          value: 250, weight: 5,  color: '#EC4899' },
+    { label: 'Ещё спин', sub: 'бонус',   type: 'spin',           value: 1,   weight: 5,  color: '#A855F7' },
+    { label: 'Редкий',   sub: 'сундук',  type: 'chest',          value: 1,   weight: 4,  color: '#EF4444', rare: true, jackpot: true },
+    { label: 'ЛЕГЕНДА',  sub: 'облик',   type: 'legendary_skin', value: 1,   weight: 2,  color: '#D97706', rare: true, jackpot: true },
 ];
 
 export function getBonusWheelSpins() {
@@ -98,6 +104,8 @@ export function drawWheel(canvas, rotation = 0) {
     ctx.stroke();
     ctx.restore();
 
+    const labelFont = count > 10 ? 11 : 13;
+    const subFont = count > 10 ? 8 : 9;
     for (let i = 0; i < count; i++) {
         const seg = WHEEL_SEGMENTS[i];
         const start = rotation + i * arc;
@@ -119,11 +127,11 @@ export function drawWheel(canvas, rotation = 0) {
         ctx.rotate(start + arc / 2);
         ctx.textAlign = 'right';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `900 ${Math.round(13 * dpr)}px Rubik, sans-serif`;
+        ctx.font = `900 ${Math.round(labelFont * dpr)}px Rubik, sans-serif`;
         ctx.fillText(seg.label, radius - 14 * dpr, -2 * dpr);
-        ctx.font = `600 ${Math.round(9 * dpr)}px Rubik, sans-serif`;
+        ctx.font = `600 ${Math.round(subFont * dpr)}px Rubik, sans-serif`;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.fillText(seg.sub, radius - 14 * dpr, 11 * dpr);
+        ctx.fillText(seg.sub, radius - 14 * dpr, 10 * dpr);
         ctx.restore();
     }
 
