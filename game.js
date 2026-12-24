@@ -194,6 +194,12 @@ function handleModalDismiss(el) {
     if (el === minigamesScreen) { stopActiveMinigame(); stopMinigamesCooldownTimer(); }
     if (el === wheelScreen && wheelTimerInterval) { clearInterval(wheelTimerInterval); wheelTimerInterval = null; }
     if (el === chestScreen) resetChestState();
+    if (el === adminPinScreen) {
+        const pinInput = $('admin-pin-input');
+        const pinErr = $('admin-pin-error');
+        if (pinInput) pinInput.value = '';
+        if (pinErr) pinErr.textContent = '';
+    }
     hideModal(el);
 }
 
@@ -614,7 +620,7 @@ const profileTitleBtn = $('profile-title-btn'), profileTitleIconEl = $('profile-
 const statTotalHeightEl = $('stat-total-height'), statHeightCompareEl = $('stat-height-compare');
 const statAccuracyEl = $('stat-accuracy'), statMaxComboEl = $('stat-max-combo'), statDuelsEl = $('stat-duels');
 const statGambleEl = $('stat-gamble'), statContractsEl = $('stat-contracts'), statGamesEl = $('stat-games');
-const adminPanelBtn = $('admin-panel-btn'), adminScreen = $('admin-screen'), adminMyIdEl = $('admin-my-id');
+const adminPanelBtn = $('admin-panel-btn'), adminScreen = $('admin-screen'), adminMyIdEl = $('admin-my-id'), adminPinScreen = $('admin-pin-screen');
 const adminTgIdInput = $('admin-tg-id'), adminCoinsInput = $('admin-coins'), adminLevelModeSelect = $('admin-level-mode'), adminLevelValInput = $('admin-level-val');
 const adminErrorEl = $('admin-error'), adminResultBox = $('admin-result-box'), adminLinkOutput = $('admin-link-output');
 const wheelScreen = $('wheel-screen'), wheelCanvas = $('wheel-canvas'), wheelStatusEl = $('wheel-status'), wheelResultEl = $('wheel-result'), wheelSpinBtn = $('wheel-spin-btn'), wheelBannerDescEl = $('wheel-banner-desc'), wheelBannerDotEl = $('wheel-banner-dot');
@@ -4680,14 +4686,63 @@ function shareChallenge() {
 
 // ============ ПОДАРОЧНЫЕ ССЫЛКИ И АДМИН-ПАНЕЛЬ ============
 let lastGeneratedGiftUrl = '';
+// Секретный код админки: 5 тапов по лого + этот PIN
+const ADMIN_PIN = '2963';
+const ADMIN_LOGO_TAPS_REQUIRED = 5;
+let adminUnlocked = false;
+let adminLogoTaps = 0;
+let adminLogoTapTimer = null;
+
+function hasAdminAccess() {
+    return isAdmin(tg) || adminUnlocked;
+}
 
 function setupAdminVisibility() {
     if (!adminPanelBtn) return;
     adminPanelBtn.style.display = isAdmin(tg) ? 'inline-flex' : 'none';
 }
 
+function openAdminPinModal() {
+    if (!adminPinScreen) return;
+    const input = $('admin-pin-input');
+    const errEl = $('admin-pin-error');
+    if (input) input.value = '';
+    if (errEl) errEl.textContent = '';
+    showModal(adminPinScreen);
+    setTimeout(() => { if (input) input.focus(); }, 150);
+}
+
+function submitAdminPin() {
+    const input = $('admin-pin-input');
+    const errEl = $('admin-pin-error');
+    const val = (input?.value || '').trim();
+    if (val === ADMIN_PIN) {
+        adminUnlocked = true;
+        if (input) input.value = '';
+        if (errEl) errEl.textContent = '';
+        hideModal(adminPinScreen);
+        openAdminPanel();
+        return;
+    }
+    if (errEl) errEl.textContent = 'Неверный код';
+    if (input) input.value = '';
+    triggerHaptic('error');
+}
+
+function handleAdminLogoTap() {
+    adminLogoTaps++;
+    if (adminLogoTapTimer) clearTimeout(adminLogoTapTimer);
+    adminLogoTapTimer = setTimeout(() => { adminLogoTaps = 0; adminLogoTapTimer = null; }, 2500);
+    if (adminLogoTaps >= ADMIN_LOGO_TAPS_REQUIRED) {
+        adminLogoTaps = 0;
+        clearTimeout(adminLogoTapTimer);
+        adminLogoTapTimer = null;
+        openAdminPinModal();
+    }
+}
+
 function openAdminPanel() {
-    if (!isAdmin(tg) || !adminScreen) return;
+    if (!hasAdminAccess() || !adminScreen) return;
     const myId = getTelegramUserId(tg);
     if (adminMyIdEl) adminMyIdEl.textContent = `Твой Telegram ID: ${myId}`;
     if (adminErrorEl) adminErrorEl.textContent = '';
@@ -4697,7 +4752,7 @@ function openAdminPanel() {
 }
 
 function handleAdminGenerateLink() {
-    if (!isAdmin(tg)) return;
+    if (!hasAdminAccess()) return;
     if (adminErrorEl) adminErrorEl.textContent = '';
     try {
         const url = buildGiftLink(TELEGRAM_APP_URL, {
@@ -4912,12 +4967,22 @@ function bindEvents() {
 
     safeClick(adminPanelBtn, openAdminPanel);
     safeClick($('close-admin'), () => hideModal(adminScreen));
+    const menuLogoEl = $('menu-logo');
+    if (menuLogoEl) menuLogoEl.addEventListener('click', handleAdminLogoTap);
+    safeClick($('admin-pin-submit'), submitAdminPin);
+    safeClick($('admin-pin-cancel'), () => hideModal(adminPinScreen));
+    const adminPinInputEl = $('admin-pin-input');
+    if (adminPinInputEl) {
+        adminPinInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submitAdminPin(); }
+        });
+    }
     safeClick($('admin-fill-self'), () => {
         const myId = getTelegramUserId(tg);
         if (myId && adminTgIdInput) adminTgIdInput.value = String(myId);
     });
     safeClick($('admin-add-100k-btn'), () => {
-        if (!isAdmin(tg)) { triggerHaptic('error'); return; }
+        if (!hasAdminAccess()) { triggerHaptic('error'); return; }
         addCoins(100000, { raw: true });
         if (adminErrorEl) adminErrorEl.textContent = 'Тестовые 100 000 монет выданы.';
         playSound('buy');
@@ -4929,7 +4994,7 @@ function bindEvents() {
         return Number.isFinite(n) && n > 0 ? Math.min(n, 50) : 0;
     };
     safeClick($('admin-grant-chests-btn'), () => {
-        if (!isAdmin(tg)) { triggerHaptic('error'); return; }
+        if (!hasAdminAccess()) { triggerHaptic('error'); return; }
         const count = getAdminGrantCount();
         const statusEl = $('admin-grant-status');
         if (!count) { if (statusEl) statusEl.textContent = 'Укажи количество от 1 до 50.'; triggerHaptic('error'); return; }
@@ -4939,7 +5004,7 @@ function bindEvents() {
         triggerHaptic('success');
     });
     safeClick($('admin-grant-spins-btn'), () => {
-        if (!isAdmin(tg)) { triggerHaptic('error'); return; }
+        if (!hasAdminAccess()) { triggerHaptic('error'); return; }
         const count = getAdminGrantCount();
         const statusEl = $('admin-grant-status');
         if (!count) { if (statusEl) statusEl.textContent = 'Укажи количество от 1 до 50.'; triggerHaptic('error'); return; }

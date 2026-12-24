@@ -14,7 +14,7 @@
       rel="stylesheet"
     />
     <script src="https://telegram.org/js/telegram-web-app.js" async></script>
-    <link rel="stylesheet" href="style.css?v=51" />
+    <link rel="stylesheet" href="style.css?v=52" />
   </head>
   <body>
     <!-- Сплэш-экран -->
@@ -118,7 +118,7 @@
     <div id="start-screen" class="screen">
       <div class="menu-header">
         <div class="menu-brand">
-          <span class="menu-logo"
+          <span id="menu-logo" class="menu-logo"
             ><i data-icon="tower" data-icon-class="ic-md"></i
           ></span>
           <div>
@@ -1174,6 +1174,38 @@
       </div>
     </div>
 
+    <!-- Ввод секретного кода админки -->
+    <div
+      id="admin-pin-screen"
+      class="screen modal"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+    >
+      <div class="modal-content admin-pin-modal">
+        <h2>
+          <i data-icon="lock" data-icon-class="ic-md ic-gold"></i> Секретный код
+        </h2>
+        <p class="admin-pin-hint">Введи 4-значный код</p>
+        <input
+          id="admin-pin-input"
+          class="admin-input admin-pin-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="off"
+          placeholder="••••"
+        />
+        <div id="admin-pin-error" class="admin-error"></div>
+        <button id="admin-pin-submit" class="btn-primary" type="button">
+          ВОЙТИ
+        </button>
+        <button id="admin-pin-cancel" class="btn-secondary" type="button">
+          ОТМЕНА
+        </button>
+      </div>
+    </div>
+
     <!-- Ежедневная награда -->
     <div
       id="daily-screen"
@@ -1376,6 +1408,6 @@
       </div>
     </div>
 
-    <script type="module" src="game.js?v=51"></script>
+    <script type="module" src="game.js?v=52"></script>
   </body>
 </html>

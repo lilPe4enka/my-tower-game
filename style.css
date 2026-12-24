@@ -3207,6 +3207,23 @@ body.in-game #hud {
     text-align: center;
     min-height: 16px;
 }
+.admin-pin-modal {
+    gap: 10px;
+}
+.admin-pin-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.admin-pin-input {
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: 10px;
+    font-weight: 900;
+    padding: 12px 10px;
+}
 .admin-result-box {
     display: flex;
     flex-direction: column;
