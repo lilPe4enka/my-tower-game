@@ -2515,7 +2515,7 @@ function openChest(stars = 1) {
         const subEl = $('chest-sub');
         if (subEl) subEl.innerText = chests.length > 0 ? `Осталось сундуков: ${chests.length}` : 'Все сундуки открыты';
         if (chests.length > 0) {
-            if (openBtn) { openBtn.innerText = 'ОТКРЫТЬ ЕЩЁ'; openBtn.style.display = 'inline-flex'; }
+            if (openBtn) { openBtn.innerText = 'ОТКРЫТЬ ЕЩЁ'; openBtn.disabled = false; openBtn.style.display = 'inline-flex'; }
         } else {
             const closeBtn = $('close-chest');
             if (closeBtn) closeBtn.style.display = 'inline-flex';
