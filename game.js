@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { THREE } from './three-loader.js?v=49';
 
 // ============ ИМПОРТЫ МОДУЛЕЙ ============
 import { safeGetItem, safeSetItem, safeParseInt, PARTICLE_LIMITS, enforceParticleLimits, isAnyModalOpen, setupGlobalErrorHandler, validateArray, validateObject } from './utils.js?v=43';
@@ -10,12 +10,12 @@ import { getPrestigeCount, getPrestigeBonus, setPrestigeBonus, canPrestige, getP
 import { throttle, updateDOMText, updateDOMStyle, updateFpsCounter, getCurrentFps } from './performance.js?v=43';
 import { saveLastFocus, restoreLastFocus, trapFocus, releaseFocusTrap, setupEscapeKeyHandler, removeEscapeKeyHandler, updateAriaAttributes, announceToScreenReader, addDecorativeStars, normalizeFontSizes } from './accessibility.js?v=43';
 import { getCurrentEvent, getEventProgress, getAvailableRewards, claimEventReward, getEventStats, formatEventDate, isEventsSystemActive } from './seasonal-events.js?v=43';
-import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=43';
+import { createEnvironmentParticles, updateEnvironmentParticles, getParticlesForBackground, removeEnvironmentParticles } from './environment-particles.js?v=49';
 import { MINIGAMES, canPlayMinigame, recordMinigamePlay, getCooldownRemaining, getRemainingDailyPlays, formatCooldown, createMinigame, calculateMinigameReward } from './minigames.js?v=43';
 import { runGlobalWipeIfNeeded, initCloudSync, scheduleCloudSave, flushCloudSave, getCloudStatus, isCloudStorageAvailable } from './cloud-storage.js?v=43';
 import { UPGRADES, MAX_UPGRADE_LEVEL, PERK_NODES, UPGRADE_BRANCHES, loadPerks, buyPerk, loadUpgrades, getUpgradeLevel, getUpgradePrice, buyUpgrade, getUpgradeBonuses, getUpgradesProgress } from './upgrades.js?v=45';
 import { canSpinWheel, isDailyWheelSpinAvailable, getBonusWheelSpins, addBonusWheelSpins, getTimeUntilNextSpin, createWheelController } from './wheel.js?v=43';
-import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=43';
+import { initAtmosphereLayers, updateAtmosphereLayers, disposeAtmosphereLayers } from './atmosphere.js?v=49';
 import {
     BP_MAX_LEVEL, BP_PREMIUM_PRICE, BP_STARS_PER_PERFECT,
     getActiveBPSeason, buildSeasonRewards, formatBPRewardLabel,
@@ -28,10 +28,10 @@ import { BASE_COLORS, SKINS, SKIN_RARITIES, PETS, HIT_EFFECTS, COIN_CRATES, BIOM
 import { getCombinedModifiers } from './game-integration-v43.js?v=43';
 import { loadGame, saveGame, buyOrEquipPet, buyOrEquipHitEffect, buySkinEvolution, buyPetEvolution, getEvolutionCost, SKIN_FORGE_SHARDS_NEEDED, addSkinShards, forgeSkinFromShards, getSkinForgeChances } from './storage.js?v=46';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=43';
-import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=43';
+import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=49';
 import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD, getDailyContract } from './contracts.js?v=44';
-import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=43';
-import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=43';
+import { initHeightProps, updateHeightProps, disposeHeightProps } from './height-props.js?v=49';
+import { initPedestal, updatePedestal, disposePedestal, resetDynamicLighting, updateDynamicLighting } from './scene-fx.js?v=49';
 import { createSeededRng, generateRunSeed, getIncomingDuel, buildDuelShareUrl, getPlayerDisplayName } from './duels.js?v=43';
 import { TITLES, setEquippedTitleId, getUnlockedTitles, getEquippedTitle, computeAccuracy, formatTotalHeight, getCumulativeHeightComparison } from './titles.js?v=43';
 import { getTelegramUserId, isAdmin, buildGiftLink, getIncomingGift, isGiftAlreadyClaimed, markGiftClaimed } from './gifts.js?v=43';
