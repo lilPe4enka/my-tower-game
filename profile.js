@@ -10,7 +10,7 @@ import {
     getOfflineCapUpgradeCost,
     getOfflineRatePerHour,
     getOfflineRateUpgradeCost,
-} from './game-data.js?v=43';
+} from './game-data.js?v=46';
 import {
     syncOfflineProgress,
     collectOfflineCoins,
@@ -18,7 +18,7 @@ import {
     upgradeOfflineIncome,
     buyOrEquipFrame,
     buyOrEquipTitle,
-} from './storage.js?v=43';
+} from './storage.js?v=48';
 import { icon } from './icons.js?v=43';
 import { xpForNextLevel } from './constants.js?v=43';
 

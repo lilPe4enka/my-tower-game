@@ -12,7 +12,7 @@ import {
     getOfflineCapUpgradeCost,
     getOfflineRatePerHour,
     getOfflineRateUpgradeCost,
-} from './game-data.js?v=44';
+} from './game-data.js?v=46';
 
 const STORAGE_KEY = 'towerHypeSave';
 export const SKIN_FORGE_SHARDS_NEEDED = 10;
@@ -171,6 +171,10 @@ export function normalizeSave(raw) {
     )).filter(id => Boolean(PETS[id]));
     base.skinEvolution = normalizeEvolutionLevels(base.skinEvolution, SKINS);
     base.petEvolution = normalizeEvolutionLevels(base.petEvolution, PETS);
+    // Активный питомец не должен теряться, даже если его нет в ownedPets (например, после миграции старого сейва)
+    if (base.currentPet && PETS[base.currentPet] && !base.ownedPets.includes(base.currentPet)) {
+        base.ownedPets.push(base.currentPet);
+    }
     if (base.currentPet && !base.ownedPets.includes(base.currentPet)) {
         base.currentPet = base.ownedPets[0] || null;
     }
@@ -179,6 +183,9 @@ export function normalizeSave(raw) {
         'none',
         ...(Array.isArray(base.ownedHitEffects) ? base.ownedHitEffects : []),
     ])).filter(id => Boolean(HIT_EFFECTS[id]));
+    if (base.currentHitEffect && HIT_EFFECTS[base.currentHitEffect] && !base.ownedHitEffects.includes(base.currentHitEffect)) {
+        base.ownedHitEffects.push(base.currentHitEffect);
+    }
     if (!HIT_EFFECTS[base.currentHitEffect] || !base.ownedHitEffects.includes(base.currentHitEffect)) {
         base.currentHitEffect = 'none';
     }
@@ -270,8 +277,11 @@ export function saveGame(data) {
         lastSeenTs: Date.now(),
     });
     safeSetItem(STORAGE_KEY, normalized);
-    safeSetItem('towerCurrentPet', normalized.currentPet);
-    safeSetItem('towerCurrentHitEffect', normalized.currentHitEffect);
+    // Легаси-ключи не затираем пустыми значениями, иначе активный питомец/эффект теряется
+    if (normalized.currentPet) safeSetItem('towerCurrentPet', normalized.currentPet);
+    else { try { localStorage.removeItem('towerCurrentPet'); } catch (e) {} }
+    if (normalized.currentHitEffect) safeSetItem('towerCurrentHitEffect', normalized.currentHitEffect);
+    else { try { localStorage.removeItem('towerCurrentHitEffect'); } catch (e) {} }
     return normalized;
 }
 
@@ -342,12 +352,12 @@ export function forgeSkinFromShards(data, sourceId) {
         id !== sourceId &&
         (skin.rarity || 'common') === targetRarity &&
         !skin.notBuyable && !skin.wheelOnly && !skin.exclusiveOnly && !skin.bpOnly &&
-        !skin.eventOnly && !skin.prestigeOnly && !skin.forgeOnly
+        !skin.eventOnly && !skin.prestigeOnly && !skin.forgeOnly && !skin.crateExclusive
     );
     if (pool.length === 0) {
         pool = Object.entries(SKINS).filter(([id, skin]) =>
             id !== sourceId && !skin.notBuyable && !skin.wheelOnly && !skin.exclusiveOnly &&
-            !skin.bpOnly && !skin.eventOnly && !skin.prestigeOnly && !skin.forgeOnly
+            !skin.bpOnly && !skin.eventOnly && !skin.prestigeOnly && !skin.forgeOnly && !skin.crateExclusive
         );
     }
     if (pool.length === 0) return { ok: false, reason: 'no_pool' };

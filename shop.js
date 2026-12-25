@@ -7,12 +7,12 @@ import {
     PETS,
     HIT_EFFECTS,
     COIN_CRATES,
-} from './game-data.js?v=43';
+} from './game-data.js?v=46';
 import {
     openCoinCrate,
     buyOrEquipPet,
     buyOrEquipHitEffect,
-} from './storage.js?v=43';
+} from './storage.js?v=48';
 import { icon } from './icons.js?v=43';
 
 export function formatModifiers(mod) {

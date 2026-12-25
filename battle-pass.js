@@ -1,7 +1,7 @@
 // battle-pass.js — 12 сезонов БП (с 01.12.2026), 50 уровней, базовая и премиум ветки, сезонные задачи
 
 import { safeGetItem, safeSetItem } from './utils.js?v=43';
-import { SKINS, POWERUP_DEFS } from './game-data.js?v=43';
+import { SKINS, POWERUP_DEFS } from './game-data.js?v=46';
 
 export const BP_MAX_LEVEL = 50;
 export const BP_XP_PER_LEVEL = 100;

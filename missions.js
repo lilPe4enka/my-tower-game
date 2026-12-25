@@ -5,7 +5,7 @@ import { safeGetItem, safeSetItem } from './utils.js?v=43';
 const MISSIONS_STORAGE_KEY = 'towerDailyMissions';
 const MISSIONS_REROLL_KEY = 'towerMissionsRerolls';
 
-const MISSION_TEMPLATES = [
+export const MISSION_TEMPLATES = [
     { type: 'perfect',       icon: 'target',  text: 'Сделай {target} идеальных попаданий',       targets: [8, 15, 25, 35],       rewards: [{ coins: 45, xp: 30 }, { coins: 80, xp: 55 }, { coins: 130, xp: 90 }, { coins: 180, xp: 120 }] },
     { type: 'combo',         icon: 'flame',   text: 'Достигни серии комбо x{target} за забег',     targets: [4, 6, 8, 12],         rewards: [{ coins: 50, xp: 35 }, { coins: 85, xp: 60 }, { coins: 135, xp: 95 }, { coins: 195, xp: 130 }] },
     { type: 'score',         icon: 'trophy',  text: 'Набери {target} очков за один забег',         targets: [25, 45, 70, 100],     rewards: [{ coins: 55, xp: 40 }, { coins: 95, xp: 65 }, { coins: 150, xp: 105 }, { coins: 210, xp: 145 }] },
@@ -34,6 +34,28 @@ const MISSION_TEMPLATES = [
     { type: 'pet_equip',     icon: 'cpu',    text: 'Используй дрона-компаньона {target} раз',    targets: [1, 2, 3, 5],          rewards: [{ coins: 45, xp: 35 }, { coins: 85, xp: 60 }, { coins: 140, xp: 95 }, { coins: 190, xp: 130 }] },
     { type: 'effect_equip',  icon: 'sparkles',text:'Используй эффект попадания {target} раз',     targets: [1, 2, 3, 5],          rewards: [{ coins: 45, xp: 35 }, { coins: 85, xp: 60 }, { coins: 140, xp: 95 }, { coins: 190, xp: 130 }] },
     { type: 'biome_reach',   icon: 'orbit',  text: 'Достигни нового биома {target} раз',          targets: [1, 2, 3, 4],          rewards: [{ coins: 70, xp: 50 }, { coins: 120, xp: 85 }, { coins: 190, xp: 130 }, { chest: true, rare: true }] },
+    { type: 'perfect_run',   icon: 'target',  text: 'Сделай {target} идеалов за один забег',       targets: [4, 7, 11, 16],        rewards: [{ coins: 55, xp: 40 }, { coins: 95, xp: 70 }, { coins: 150, xp: 110 }, { coins: 210, xp: 145 }] },
+    { type: 'tight_perfect', icon: 'target',  text: 'Попади «в яблочко» {target} раз',             targets: [1, 2, 4, 7],          rewards: [{ coins: 70, xp: 50 }, { coins: 120, xp: 85 }, { coins: 180, xp: 125 }, { chest: true, rare: true }] },
+    { type: 'blocks',        icon: 'layers',  text: 'Возведи башню из {target} блоков за день',    targets: [60, 110, 180, 280],   rewards: [{ coins: 55, xp: 40 }, { coins: 100, xp: 70 }, { coins: 155, xp: 110 }, { coins: 220, xp: 150 }] },
+    { type: 'coins',         icon: 'coin',    text: 'Заработай {target} монет за день',            targets: [150, 300, 550, 900],  rewards: [{ coins: 55, xp: 35 }, { coins: 100, xp: 60 }, { coins: 160, xp: 100 }, { coins: 230, xp: 140 }] },
+    { type: 'xp',            icon: 'sparkles',text: 'Набери {target} опыта за день',               targets: [120, 250, 420, 650],  rewards: [{ coins: 50, xp: 45 }, { coins: 95, xp: 80 }, { coins: 150, xp: 120 }, { coins: 210, xp: 160 }] },
+    { type: 'games',         icon: 'gamepad', text: 'Проведи {target} игровых сессий',              targets: [4, 7, 10, 15],        rewards: [{ coins: 45, xp: 35 }, { coins: 85, xp: 55 }, { coins: 135, xp: 90 }, { coins: 190, xp: 125 }] },
+    { type: 'combo',         icon: 'flame',   text: 'Удержи серию комбо x{target}',                targets: [5, 8, 10, 15],        rewards: [{ coins: 55, xp: 40 }, { coins: 100, xp: 70 }, { coins: 150, xp: 105 }, { chest: true, rare: true }] },
+    { type: 'cut',           icon: 'scissors',text: 'Срежь край блока {target} раз',               targets: [15, 28, 45, 70],      rewards: [{ coins: 45, xp: 35 }, { coins: 85, xp: 55 }, { coins: 135, xp: 90 }, { coins: 190, xp: 125 }] },
+    { type: 'fury',          icon: 'zap',     text: 'Пробуди Ярость {target} раза за день',        targets: [2, 3, 5, 8],          rewards: [{ coins: 60, xp: 45 }, { coins: 105, xp: 75 }, { coins: 165, xp: 115 }, { chest: true, rare: true }] },
+    { type: 'golden',        icon: 'crown',   text: 'Собери {target} золотых блоков',              targets: [3, 5, 9, 14],         rewards: [{ coins: 65, xp: 45 }, { coins: 115, xp: 80 }, { coins: 170, xp: 120 }, { chest: true, rare: true }] },
+    { type: 'secret',        icon: 'star',    text: 'Найди {target} секретных блока',              targets: [2, 3, 5, 8],          rewards: [{ coins: 75, xp: 55 }, { coins: 130, xp: 90 }, { chest: true, rare: false }, { chest: true, rare: true }] },
+    { type: 'storm_score',   icon: 'wind',    text: 'Укроти Шторм: {target} очков',                targets: [20, 35, 60, 85],      rewards: [{ coins: 65, xp: 45 }, { coins: 115, xp: 80 }, { coins: 170, xp: 120 }, { chest: true, rare: true }] },
+    { type: 'mirror_score',  icon: 'mirror',  text: 'Отрази удар: {target} очков в «Зеркальном»',  targets: [20, 35, 60, 85],      rewards: [{ coins: 65, xp: 45 }, { coins: 115, xp: 80 }, { coins: 170, xp: 120 }, { chest: true, rare: true }] },
+    { type: 'time_score',    icon: 'clock',   text: 'Спеши: {target} очков в режиме «На время»',   targets: [25, 45, 70, 100],     rewards: [{ coins: 60, xp: 45 }, { coins: 105, xp: 75 }, { coins: 160, xp: 115 }, { coins: 220, xp: 150 }] },
+    { type: 'clean_score',   icon: 'shield',  text: 'Чистая игра: {target} очков без бустов',     targets: [25, 45, 70, 100],     rewards: [{ coins: 65, xp: 45 }, { coins: 110, xp: 80 }, { coins: 170, xp: 120 }, { coins: 230, xp: 155 }] },
+    { type: 'contract_win',  icon: 'scroll',  text: 'Закрой {target} контрактов',                  targets: [2, 3, 5, 8],          rewards: [{ coins: 80, xp: 55 }, { coins: 135, xp: 90 }, { chest: true, rare: true }, { chest: true, rare: true }] },
+    { type: 'minigame_play', icon: 'dice',    text: 'Проведи {target} мини-игр',                   targets: [2, 4, 6, 10],         rewards: [{ coins: 55, xp: 40 }, { coins: 95, xp: 65 }, { coins: 150, xp: 105 }, { chest: true, rare: false }] },
+    { type: 'daily_duel',    icon: 'swords',  text: 'Пройди дневную дуэль {target} раз',           targets: [1, 2, 3, 4],          rewards: [{ coins: 90, xp: 60 }, { coins: 145, xp: 95 }, { coins: 230, xp: 150 }, { chest: true, rare: true }] },
+    { type: 'pet_equip',     icon: 'cpu',     text: 'Полетайте с дроном {target} раз',             targets: [2, 3, 4, 6],          rewards: [{ coins: 50, xp: 35 }, { coins: 90, xp: 60 }, { coins: 145, xp: 100 }, { coins: 200, xp: 135 }] },
+    { type: 'effect_equip',  icon: 'sparkles',text: 'Покрой башню эффектом {target} раз',          targets: [2, 3, 4, 6],          rewards: [{ coins: 50, xp: 35 }, { coins: 90, xp: 60 }, { coins: 145, xp: 100 }, { coins: 200, xp: 135 }] },
+    { type: 'powerup_use',   icon: 'zap',     text: 'Запусти {target} бустов перед забегами',      targets: [3, 5, 8, 12],         rewards: [{ coins: 50, xp: 35 }, { coins: 90, xp: 60 }, { coins: 140, xp: 95 }, { coins: 195, xp: 130 }] },
+    { type: 'antigrav_score',icon: 'orbit',   text: 'Покори невесомость: {target} очков',          targets: [20, 40, 65, 95],      rewards: [{ coins: 70, xp: 50 }, { coins: 120, xp: 85 }, { coins: 180, xp: 125 }, { chest: true, rare: true }] },
 ];
 
 function createMissionFromTemplate(tpl, diffIdx, salt = '') {

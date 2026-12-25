@@ -1,9 +1,18 @@
 // game-integration-v43.js — хелперы для интеграции дронов-компаньонов, эффектов попадания и модификаторов в game.js
 
-import { SKINS, PETS, HIT_EFFECTS } from './game-data.js?v=43';
+import { SKINS, PETS, HIT_EFFECTS } from './game-data.js?v=46';
+
+// Бонус за уровень эволюции: ур.1 — базовый, ур.2 — +2%, ур.3 — +3%
+export const EVOLUTION_BUFF_BONUS = { 1: 0, 2: 0.02, 3: 0.03 };
+
+export function getEvolutionBonus(level) {
+    const lvl = Math.max(1, Math.min(3, Math.floor(Number(level) || 1)));
+    return EVOLUTION_BUFF_BONUS[lvl] || 0;
+}
 
 /**
  * Складывает модификаторы активного скина и активного дрона-компаньона.
+ * Эволюция скина и дрона усиливает баф: ур.2 — +2%, ур.3 — +3%.
  * Возвращает объект { coinMult, scoreMult, xpMult, speedMult }.
  */
 export function getCombinedModifiers(saveData = {}) {
@@ -13,10 +22,17 @@ export function getCombinedModifiers(saveData = {}) {
     const sm = skin.modifiers || {};
     const pm = pet?.modifiers || {};
 
-    const coinMult = (sm.coinMult || 1) * (pm.coinMult || 1);
-    const scoreMult = (sm.scoreMult || 1) * (pm.scoreMult || 1);
-    const xpMult = (sm.xpMult || 1) * (pm.xpMult || 1);
-    const speedMult = (sm.speedMult || 1) * (pm.speedMult || 1);
+    const skinBonus = getEvolutionBonus(saveData.skinEvolution?.[saveData.currentSkin]);
+    const petBonus = getEvolutionBonus(saveData.petEvolution?.[saveData.currentPet]);
+    const totalBonus = skinBonus + petBonus;
+    const boost = 1 + totalBonus;
+
+    const coinMult = (sm.coinMult || 1) * (pm.coinMult || 1) * boost;
+    const scoreMult = (sm.scoreMult || 1) * (pm.scoreMult || 1) * boost;
+    const xpMult = (sm.xpMult || 1) * (pm.xpMult || 1) * boost;
+    // speedMult < 1 — это баф (замедление блоков), поэтому усиливаем его в сторону уменьшения
+    const rawSpeedMult = (sm.speedMult || 1) * (pm.speedMult || 1);
+    const speedMult = rawSpeedMult < 1 ? rawSpeedMult * (1 - totalBonus) : rawSpeedMult;
 
     return { coinMult, scoreMult, xpMult, speedMult };
 }
@@ -30,8 +46,8 @@ export function drawCompanionDrone(ctx, { x, y, width, height, timeSec, saveData
     const pet = PETS[saveData.currentPet];
     if (!pet) return;
 
-    const bobY = Math.sin(timeSec * 4.2) * 5;
-    const orbitX = Math.cos(timeSec * 2.6) * 8;
+    const bobY = Math.sin(timeSec * 3.5) * 5;
+    const orbitX = Math.cos(timeSec * 2.15) * 8;
     const droneX = x + width + 22 + orbitX;
     const droneY = y + height * 0.5 + bobY;
 

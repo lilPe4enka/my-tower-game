@@ -30,47 +30,47 @@ export function getUnlockedPrestigeTrophies(prestigeCount) {
 
 // ============ ДРОП ПРЕСТИЖ-СУНДУКОВ ============
 export const PRESTIGE_CHEST_REWARDS = [
-    { type: 'coins', min: 500, max: 1500, weight: 40, text: (amt) => `+${amt} 🪙` },
-    { type: 'coins', min: 1500, max: 3000, weight: 15, text: (amt) => `+${amt} 🪙 💎`, rare: true },
-    { type: 'powerup', powerup: 'foundation', count: 3, weight: 5, text: '🧱 Фундамент x3' },
-    { type: 'powerup', powerup: 'focus', count: 3, weight: 5, text: '🎯 Точный глаз x3' },
-    { type: 'powerup', powerup: 'luck', count: 3, weight: 5, text: '🍀 Удача x3' },
-    { type: 'powerup', powerup: 'multiplier', count: 2, weight: 5, text: '💰 Множитель x2' },
-    { type: 'prestige_skin', skinId: 'prestige_bronze', weight: 4, text: '🥉 Бронзовая корона', tier: 1 },
-    { type: 'prestige_skin', skinId: 'prestige_silver', weight: 3, text: '🥈 Серебряная корона', tier: 2 },
-    { type: 'prestige_skin', skinId: 'prestige_gold', weight: 2, text: '🥇 Золотая корона', tier: 3 },
-    { type: 'prestige_skin', skinId: 'prestige_diamond', weight: 1, text: '💎 Алмазная корона', tier: 4 },
-    { type: 'permanent_buff', effect: 'coin_boost', value: 0.05, weight: 4, text: '🪙 +5% монет навсегда' },
-    { type: 'permanent_buff', effect: 'xp_boost', value: 0.05, weight: 4, text: '⭐ +5% опыта навсегда' },
-    { type: 'legendary_skin', skinId: 'prestige_crown', weight: 2, text: '👑 Корона Престижа', legendary: true },
-    { type: 'super_boost', effect: 'all_boost', value: 0.1, weight: 1, text: '✨ +10% ко всему навсегда', legendary: true },
-    { type: 'mega_chest', count: 5, weight: 2, text: '📦 5 мега-сундуков', legendary: true },
+    { type: 'coins', min: 500, max: 1500, weight: 40, icon: 'coin', text: (amt) => `+${amt} монет` },
+    { type: 'coins', min: 1500, max: 3000, weight: 15, icon: 'coin', text: (amt) => `+${amt} монет · крупный куш`, rare: true },
+    { type: 'powerup', powerup: 'foundation', count: 3, weight: 5, icon: 'layers', text: 'Фундамент x3' },
+    { type: 'powerup', powerup: 'focus', count: 3, weight: 5, icon: 'target', text: 'Точный глаз x3' },
+    { type: 'powerup', powerup: 'luck', count: 3, weight: 5, icon: 'clover', text: 'Удача x3' },
+    { type: 'powerup', powerup: 'multiplier', count: 2, weight: 5, icon: 'coin', text: 'Множитель x2' },
+    { type: 'prestige_skin', skinId: 'prestige_bronze', weight: 4, icon: 'crown', text: 'Бронзовая корона', tier: 1 },
+    { type: 'prestige_skin', skinId: 'prestige_silver', weight: 3, icon: 'crown', text: 'Серебряная корона', tier: 2 },
+    { type: 'prestige_skin', skinId: 'prestige_gold', weight: 2, icon: 'crown', text: 'Золотая корона', tier: 3 },
+    { type: 'prestige_skin', skinId: 'prestige_diamond', weight: 1, icon: 'crown', text: 'Алмазная корона', tier: 4 },
+    { type: 'permanent_buff', effect: 'coin_boost', value: 0.05, weight: 4, icon: 'coin', text: '+5% монет навсегда' },
+    { type: 'permanent_buff', effect: 'xp_boost', value: 0.05, weight: 4, icon: 'sparkles', text: '+5% опыта навсегда' },
+    { type: 'legendary_skin', skinId: 'prestige_crown', weight: 2, icon: 'crown', text: 'Корона Престижа', legendary: true },
+    { type: 'super_boost', effect: 'all_boost', value: 0.1, weight: 1, icon: 'sparkles', text: '+10% ко всему навсегда', legendary: true },
+    { type: 'mega_chest', count: 5, weight: 2, icon: 'chest', text: '5 мега-сундуков', legendary: true },
 ];
 
 // ============ ПРЕСТИЖ-СКИНЫ ============
 export const PRESTIGE_SKINS = {
     prestige_bronze: {
-        name: 'Бронзовая корона', price: 0, notBuyable: true, prestigeOnly: true, prestigeTier: 1,
+        name: 'Бронзовая корона', price: 0, rarity: 'legendary', notBuyable: true, prestigeOnly: true, prestigeTier: 1,
         colors: ['#CD7F32', '#B87333', '#A0522D', '#8B4513', '#D2691E', '#BC8F8F'],
         modifiers: { coinMult: 1.05 },
     },
     prestige_silver: {
-        name: 'Серебряная корона', price: 0, notBuyable: true, prestigeOnly: true, prestigeTier: 2,
+        name: 'Серебряная корона', price: 0, rarity: 'legendary', notBuyable: true, prestigeOnly: true, prestigeTier: 2,
         colors: ['#C0C0C0', '#A9A9A9', '#808080', '#D3D3D3', '#B0C4DE', '#778899'],
         modifiers: { coinMult: 1.1, scoreMult: 1.05 },
     },
     prestige_gold: {
-        name: 'Золотая корона', price: 0, notBuyable: true, prestigeOnly: true, prestigeTier: 3,
+        name: 'Золотая корона', price: 0, rarity: 'legendary', notBuyable: true, prestigeOnly: true, prestigeTier: 3,
         colors: ['#FFD700', '#FFA500', '#FF8C00', '#FFB347', '#FFE5B4', '#DAA520'],
         modifiers: { coinMult: 1.15, scoreMult: 1.1, xpMult: 1.05 },
     },
     prestige_diamond: {
-        name: 'Алмазная корона', price: 0, notBuyable: true, prestigeOnly: true, prestigeTier: 4,
+        name: 'Алмазная корона', price: 0, rarity: 'legendary', notBuyable: true, prestigeOnly: true, prestigeTier: 4,
         colors: ['#E0FFFF', '#AFEEEE', '#40E0D0', '#00CED1', '#008B8B', '#B0E0E6'],
         modifiers: { coinMult: 1.2, scoreMult: 1.15, xpMult: 1.1 },
     },
     prestige_crown: {
-        name: 'Корона Престижа', price: 0, notBuyable: true, prestigeOnly: true, prestigeTier: 5, legendary: true,
+        name: 'Корона Престижа', price: 0, rarity: 'legendary', notBuyable: true, prestigeOnly: true, prestigeTier: 5, legendary: true,
         colors: ['#FF00FF', '#00FFFF', '#FFFF00', '#FF0080', '#800080', '#008080'],
         modifiers: { coinMult: 1.25, scoreMult: 1.2, xpMult: 1.15 },
     },
@@ -174,7 +174,7 @@ export function rollPrestigeChestReward() {
         }
     }
     
-    return { type: 'coins', amount: 500, text: '+500 🪙' };
+    return { type: 'coins', amount: 500, icon: 'coin', text: '+500 монет' };
 }
 
 export function applyPrestigeReward(reward, callbacks) {
@@ -207,10 +207,10 @@ export function applyPrestigeReward(reward, callbacks) {
 
 export function formatPrestigeBonus(bonus) {
     const parts = [];
-    if (bonus.coinMult > 0) parts.push(`🪙 +${Math.round(bonus.coinMult * 100)}%`);
-    if (bonus.xpMult > 0) parts.push(`⭐ +${Math.round(bonus.xpMult * 100)}%`);
-    if (bonus.scoreMult > 0) parts.push(`🏗️ +${Math.round(bonus.scoreMult * 100)}%`);
-    if (bonus.allMult > 0) parts.push(`✨ +${Math.round(bonus.allMult * 100)}%`);
+    if (bonus.coinMult > 0) parts.push(`+${Math.round(bonus.coinMult * 100)}% монет`);
+    if (bonus.xpMult > 0) parts.push(`+${Math.round(bonus.xpMult * 100)}% опыта`);
+    if (bonus.scoreMult > 0) parts.push(`+${Math.round(bonus.scoreMult * 100)}% очков`);
+    if (bonus.allMult > 0) parts.push(`+${Math.round(bonus.allMult * 100)}% ко всему`);
     return parts.join('  ');
 }
 

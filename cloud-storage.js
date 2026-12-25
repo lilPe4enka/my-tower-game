@@ -194,6 +194,25 @@ export async function flushCloudSave() {
     }
 }
 
+// Полная очистка облака (используется при полном сбросе аккаунта игроком)
+export async function wipeCloudStorage() {
+    if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+    }
+    const cs = getCloudStorage();
+    if (!cs) return false;
+    try {
+        const allKeys = await cloudGetKeys(cs);
+        if (allKeys.length > 0) await cloudRemoveItems(cs, allKeys);
+        pendingCloudWipe = false;
+        cloudStatusText = 'Облако очищено';
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 export function scheduleCloudSave() {
     if (!isCloudStorageAvailable()) return;
     if (saveTimer) clearTimeout(saveTimer);
