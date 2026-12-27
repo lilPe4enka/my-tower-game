@@ -1765,6 +1765,152 @@ body.in-game #hud {
     font-size: 10px;
     font-weight: 800;
 }
+
+/* ============ РАМКИ ПРОФИЛЯ ============ */
+.profile-card.framed {
+    position: relative;
+    border: 2px solid var(--frame-border, var(--border));
+    box-shadow: 0 0 18px var(--frame-glow, transparent);
+}
+.frame-preview {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--frame-border, var(--border));
+    box-shadow: 0 0 12px var(--frame-glow, transparent);
+    background: rgba(15, 23, 42, 0.55);
+    color: var(--frame-border, #CBD5E1);
+}
+
+/* Двойная / пунктирная кромка */
+.profile-card.framed[data-pattern="double"],
+.frame-preview.frame-pattern-double {
+    border-style: double;
+    border-width: 4px;
+}
+.profile-card.framed[data-pattern="dashed"],
+.frame-preview.frame-pattern-dashed {
+    border-style: dashed;
+}
+
+/* Анимации рамок */
+@keyframes frameShift {
+    0%, 100% { border-color: var(--frame-border); }
+    50% { border-color: var(--frame-color2); }
+}
+@keyframes frameGlow {
+    0%, 100% { box-shadow: 0 0 10px var(--frame-glow); }
+    50% { box-shadow: 0 0 24px var(--frame-glow), inset 0 0 14px var(--frame-glow); }
+}
+@keyframes frameShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+@keyframes frameFlame {
+    0%, 100% { border-color: var(--frame-border); box-shadow: 0 0 12px var(--frame-glow); }
+    50% { border-color: var(--frame-color2); box-shadow: 0 0 26px var(--frame-glow), 0 0 40px var(--frame-glow); }
+}
+@keyframes frameRainbow {
+    0% { border-color: #F87171; box-shadow: 0 0 16px rgba(248, 113, 113, 0.5); }
+    20% { border-color: #FBBF24; box-shadow: 0 0 16px rgba(251, 191, 36, 0.5); }
+    40% { border-color: #4ADE80; box-shadow: 0 0 16px rgba(74, 222, 128, 0.5); }
+    60% { border-color: #22D3EE; box-shadow: 0 0 16px rgba(34, 211, 238, 0.5); }
+    80% { border-color: #A78BFA; box-shadow: 0 0 16px rgba(167, 139, 250, 0.5); }
+    100% { border-color: #F87171; box-shadow: 0 0 16px rgba(248, 113, 113, 0.5); }
+}
+@keyframes frameSparkle {
+    0%, 100% { box-shadow: 0 0 8px var(--frame-glow); border-color: var(--frame-border); }
+    25% { box-shadow: 0 0 20px var(--frame-glow); border-color: var(--frame-color2); }
+    50% { box-shadow: 0 0 10px var(--frame-glow); border-color: var(--frame-border); }
+    75% { box-shadow: 0 0 24px var(--frame-glow); border-color: var(--frame-color2); }
+}
+@keyframes frameVoid {
+    0%, 100% { box-shadow: 0 0 14px var(--frame-glow), inset 0 0 10px rgba(0, 0, 0, 0.55); }
+    50% { box-shadow: 0 0 30px var(--frame-glow), inset 0 0 26px rgba(0, 0, 0, 0.8); }
+}
+@keyframes frameIce {
+    0%, 100% { box-shadow: 0 0 8px var(--frame-glow); }
+    50% { box-shadow: 0 0 22px var(--frame-glow), 0 0 36px rgba(255, 255, 255, 0.12); }
+}
+@keyframes framePlasma {
+    0%, 100% { border-color: var(--frame-border); box-shadow: 0 0 14px var(--frame-glow); }
+    33% { border-color: var(--frame-color2); box-shadow: 0 0 28px var(--frame-glow); }
+    66% { border-color: var(--frame-border); box-shadow: 0 0 20px var(--frame-glow), 0 0 34px var(--frame-glow); }
+}
+@keyframes frameCelestial {
+    0%, 100% { border-color: var(--frame-border); box-shadow: 0 0 14px var(--frame-glow); }
+    50% { border-color: var(--frame-color2); box-shadow: 0 0 30px var(--frame-glow), 0 0 46px var(--frame-glow); }
+}
+
+/* Перелив цвета кромки */
+.profile-card.framed[data-pattern="shift"],
+.frame-preview.frame-pattern-shift {
+    animation: frameShift 4s ease-in-out infinite;
+}
+/* Бегущий блик */
+.profile-card.framed[data-pattern="shimmer"],
+.frame-preview.frame-pattern-shimmer,
+.profile-card.framed[data-pattern="royal"],
+.frame-preview.frame-pattern-royal,
+.profile-card.framed[data-pattern="celestial"],
+.frame-preview.frame-pattern-celestial {
+    background-image: linear-gradient(120deg, transparent 30%, var(--frame-shimmer, rgba(255, 255, 255, 0.18)) 50%, transparent 70%);
+    background-size: 200% 100%;
+    animation: frameShimmer 3.2s linear infinite;
+}
+/* Неоновое свечение */
+.profile-card.framed[data-pattern="neon"],
+.frame-preview.frame-pattern-neon {
+    animation: frameGlow 2.2s ease-in-out infinite;
+}
+/* Ледяная кромка */
+.profile-card.framed[data-pattern="ice"],
+.frame-preview.frame-pattern-ice {
+    border-style: double;
+    border-width: 4px;
+    animation: frameIce 3.4s ease-in-out infinite;
+}
+/* Искры */
+.profile-card.framed[data-pattern="sparkle"],
+.frame-preview.frame-pattern-sparkle {
+    animation: frameSparkle 2.6s ease-in-out infinite;
+}
+/* Пламя */
+.profile-card.framed[data-pattern="flame"],
+.frame-preview.frame-pattern-flame {
+    animation: frameFlame 1.6s ease-in-out infinite;
+}
+/* Пустота */
+.profile-card.framed[data-pattern="void"],
+.frame-preview.frame-pattern-void {
+    animation: frameVoid 3s ease-in-out infinite;
+}
+/* Плазма */
+.profile-card.framed[data-pattern="plasma"],
+.frame-preview.frame-pattern-plasma {
+    animation: framePlasma 1.8s ease-in-out infinite;
+}
+/* Радуга */
+.profile-card.framed[data-pattern="rainbow"],
+.frame-preview.frame-pattern-rainbow {
+    animation: frameRainbow 5s linear infinite;
+}
+/* Целестной */
+.profile-card.framed[data-pattern="celestial"],
+.frame-preview.frame-pattern-celestial {
+    animation: frameShimmer 3.2s linear infinite, frameCelestial 3s ease-in-out infinite;
+}
+/* Королевская: двойная кромка + блик + свечение */
+.profile-card.framed[data-pattern="royal"],
+.frame-preview.frame-pattern-royal {
+    border-style: double;
+    border-width: 4px;
+    animation: frameShimmer 3.2s linear infinite, frameGlow 3s ease-in-out infinite;
+}
 .skin-preview {
     position: relative;
     width: 40px;

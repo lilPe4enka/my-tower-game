@@ -14,7 +14,7 @@
       rel="stylesheet"
     />
     <script src="https://telegram.org/js/telegram-web-app.js" async></script>
-    <link rel="stylesheet" href="style.css?v=55" />
+    <link rel="stylesheet" href="style.css?v=56" />
   </head>
   <body>
     <!-- Сплэш-экран -->
@@ -258,10 +258,13 @@
                 <i data-icon="sparkles" data-icon-class="ic-sm"></i> Эффекты
               </button>
               <button class="shop-tab" data-tab="crates">
-                <i data-icon="box" data-icon-class="ic-sm"></i> Сундуки
+                <i data-icon="chest" data-icon-class="ic-sm"></i> Ящики
               </button>
               <button class="shop-tab" data-tab="upgrades">
                 <i data-icon="wrench" data-icon-class="ic-sm"></i> Апгрейды
+              </button>
+              <button class="shop-tab" data-tab="frames">
+                <i data-icon="award" data-icon-class="ic-sm"></i> Рамки
               </button>
             </div>
             <div
@@ -292,6 +295,7 @@
               style="display: none"
             ></div>
             <div id="crates-list" class="shop-list" style="display: none"></div>
+            <div id="frames-list" class="shop-list" style="display: none"></div>
             <div
               id="upgrades-list"
               class="shop-list"
@@ -395,7 +399,7 @@
 
         <!-- Вкладка: ПРОФИЛЬ -->
         <div id="tab-profile" class="tab-pane">
-          <div class="profile-card">
+          <div id="profile-card" class="profile-card">
             <div class="profile-level-header">
               <div class="profile-level-badge">
                 Ур. <span id="menu-level-num">1</span>
@@ -1385,6 +1389,6 @@
       </div>
     </div>
 
-    <script type="module" src="game.js?v=56"></script>
+    <script type="module" src="game.js?v=57"></script>
   </body>
 </html>

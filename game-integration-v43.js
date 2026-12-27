@@ -1,6 +1,6 @@
 // game-integration-v43.js — хелперы для интеграции дронов-компаньонов, эффектов попадания и модификаторов в game.js
 
-import { SKINS, PETS, HIT_EFFECTS } from './game-data.js?v=46';
+import { SKINS, PETS, HIT_EFFECTS } from './game-data.js?v=47';
 
 // Бонус за уровень эволюции: ур.1 — базовый, ур.2 — +2%, ур.3 — +3%
 export const EVOLUTION_BUFF_BONUS = { 1: 0, 2: 0.02, 3: 0.03 };

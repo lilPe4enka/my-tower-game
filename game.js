@@ -24,9 +24,9 @@ import {
 } from './battle-pass.js?v=44';
 
 // Вынесенные модули
-import { BASE_COLORS, SKINS, SKIN_RARITIES, PETS, HIT_EFFECTS, COIN_CRATES, BIOME_COLORS, BIOME_DETAILS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, getHeightComparison } from './game-data.js?v=46';
+import { BASE_COLORS, SKINS, SKIN_RARITIES, PETS, HIT_EFFECTS, COIN_CRATES, BIOME_COLORS, BIOME_DETAILS, SEASONS, DAILY_CHALLENGES, POWERUP_DEFS, QUESTS_POOL, PROFILE_FRAMES, getHeightComparison } from './game-data.js?v=47';
 import { getCombinedModifiers, getEvolutionBonus } from './game-integration-v43.js?v=45';
-import { loadGame, saveGame, buyOrEquipPet, buyOrEquipHitEffect, buySkinEvolution, buyPetEvolution, getEvolutionCost, SKIN_FORGE_SHARDS_NEEDED, addSkinShards, forgeSkinFromShards, getSkinForgeChances } from './storage.js?v=48';
+import { loadGame, saveGame, buyOrEquipPet, buyOrEquipHitEffect, buyOrEquipFrame, buySkinEvolution, buyPetEvolution, getEvolutionCost, SKIN_FORGE_SHARDS_NEEDED, addSkinShards, forgeSkinFromShards, getSkinForgeChances } from './storage.js?v=48';
 import { configureAudio, isAudioRunning, setMusicTempo, setWindVolume, setSoundMaterial, initAudio, playSound, startMusic, stopMusic } from './audio.js?v=43';
 import { SHARED_UNIT_BOX_GEO, PARTICLE_GEOS, getParticleMaterial, getDebrisMaterial, clearVisualCaches, updateAnimatedMaterials, createGlowTexture, createPerfectWaveTexture, createBlockMesh, disposeMesh } from './textures.js?v=49';
 import { getContractById, getContractsForMode, getContractReward, createContractTracker, updateContractTracker, formatContractHUD, getDailyContract } from './contracts.js?v=44';
@@ -439,6 +439,10 @@ function buildCosmeticsSave() {
         base.currentHitEffect = currentHitEffect;
         if (!base.ownedHitEffects.includes(currentHitEffect)) base.ownedHitEffects.push(currentHitEffect);
     }
+    // Рамки профиля: нормализация на случай старых/повреждённых сейвов
+    base.ownedFrames = validateArray(base.ownedFrames, ['frame_default']).filter(id => Boolean(PROFILE_FRAMES[id]));
+    if (!base.ownedFrames.includes('frame_default')) base.ownedFrames.unshift('frame_default');
+    if (!PROFILE_FRAMES[base.currentFrame] || !base.ownedFrames.includes(base.currentFrame)) base.currentFrame = 'frame_default';
     return base;
 }
 
@@ -479,6 +483,7 @@ function applyCosmeticsSave(data) {
     ({ currentPet, currentHitEffect } = readActiveLoadoutFromSave());
     syncCompanionDroneMesh();
     renderShopBuffs();
+    applyProfileFrame();
     scheduleCloudSave();
 }
 
@@ -498,6 +503,8 @@ function persistCosmetics(data) {
         if (Number.isFinite(data.shards)) fresh.shards = Math.max(0, Math.floor(data.shards));
         if (Number.isFinite(data.cratesOpened)) fresh.cratesOpened = Math.max(0, Math.floor(data.cratesOpened));
         if (data.crateCounts && typeof data.crateCounts === 'object') fresh.crateCounts = data.crateCounts;
+        if (Array.isArray(data.ownedFrames)) fresh.ownedFrames = data.ownedFrames.slice();
+        if (typeof data.currentFrame === 'string') fresh.currentFrame = data.currentFrame;
     }
     cosmeticsSave = saveGame(fresh);
     applyCosmeticsSave(cosmeticsSave);
@@ -660,7 +667,7 @@ const upgradesListEl = $('upgrades-list'), contractListEl = $('contract-list'), 
 const duelHudEl = $('duel-hud'), duelResultBoxEl = $('duel-result-box'), duelResultTitleEl = $('duel-result-title'), duelResultSubEl = $('duel-result-sub');
 const duelInviteScreen = $('duel-invite-screen'), duelInviteTitleEl = $('duel-invite-title'), duelInviteDescEl = $('duel-invite-desc'), duelInviteModeEl = $('duel-invite-mode'), duelInviteTargetEl = $('duel-invite-target');
 const titlesScreen = $('titles-screen'), titlesListEl = $('titles-list'), titlesProgressEl = $('titles-progress');
-const profileTitleBtn = $('profile-title-btn'), profileTitleIconEl = $('profile-title-icon'), profileTitleNameEl = $('profile-title-name');
+const profileTitleBtn = $('profile-title-btn'), profileTitleIconEl = $('profile-title-icon'), profileTitleNameEl = $('profile-title-name'), profileCardEl = $('profile-card');
 const statTotalHeightEl = $('stat-total-height'), statHeightCompareEl = $('stat-height-compare');
 const statAccuracyEl = $('stat-accuracy'), statMaxComboEl = $('stat-max-combo'), statDuelsEl = $('stat-duels');
 const statGambleEl = $('stat-gamble'), statContractsEl = $('stat-contracts'), statGamesEl = $('stat-games');
@@ -677,7 +684,7 @@ const gambleBoxEl = $('gamble-box'), gambleBtn = $('gamble-btn'), gambleResultEl
 const timerEl = $('timer'), modeLabel = $('mode-label'), windIndicatorEl = $('wind-indicator'), windFillEl = $('wind-fill');
 const questsEl = $('quests'), muteBtn = $('mute-btn'), pauseBtn = $('pause-btn'), menuToggleBtn = $('menu-toggle-btn'), tutorialEl = $('tutorial'), screenFlash = $('screen-flash');
 const skinListEl = $('skin-list'), menuCoinsEl = $('menu-coins'), shopProgressEl = $('shop-progress');
-const petsListEl = $('pets-list'), effectsListEl = $('effects-list'), cratesListEl = $('crates-list');
+const petsListEl = $('pets-list'), effectsListEl = $('effects-list'), cratesListEl = $('crates-list'), framesListEl = $('frames-list');
 const achListEl = $('ach-list'), achProgressEl = $('ach-progress');
 const menuLevelNum = $('menu-level-num'), menuXPFill = $('menu-xp-fill'), menuXPText = $('menu-xp-text'), menuStreakEl = $('menu-streak');
 const dailyStreakText = $('daily-streak-text'), dailyCoinsReward = $('daily-coins-reward'), dailySubText = $('daily-sub-text'), activePowerupsEl = $('active-powerups');
@@ -2022,6 +2029,107 @@ function renderEffectsTab() {
     });
 }
 
+// ============ МАГАЗИН: РАМКИ ПРОФИЛЯ ============
+const FRAME_RARITY_ORDER = { common: 0, rare: 1, epic: 2, legendary: 3 };
+const FRAME_RARITY_ICONS = { common: 'shield', rare: 'gem', epic: 'sparkles', legendary: 'crown' };
+
+function frameStyleVars(frame) {
+    return `--frame-border:${frame.borderColor};--frame-color2:${frame.color2 || frame.borderColor};--frame-glow:${frame.glowColor};--frame-shimmer:${frame.shimmer || 'rgba(255,255,255,0.18)'};`;
+}
+
+function renderFramesTab() {
+    if (!framesListEl) return;
+    const save = buildCosmeticsSave();
+    const owned = new Set(save.ownedFrames || []);
+    const currentFrame = save.currentFrame || 'frame_default';
+
+    framesListEl.innerHTML = '';
+    const sep = document.createElement('div');
+    sep.className = 'shop-rarity-header rarity-epic';
+    sep.innerHTML = `${icon('award', 'ic-xs')} Рамки профиля · обрамление карточки профиля`;
+    framesListEl.appendChild(sep);
+
+    const entries = Object.values(PROFILE_FRAMES).sort((a, b) => {
+        const oa = FRAME_RARITY_ORDER[a.rarity] ?? 0;
+        const ob = FRAME_RARITY_ORDER[b.rarity] ?? 0;
+        return oa !== ob ? oa - ob : (a.price || 0) - (b.price || 0);
+    });
+
+    let lastRarity = null;
+    for (const frame of entries) {
+        if (frame.rarity !== lastRarity) {
+            lastRarity = frame.rarity;
+            const meta = rarityMeta(frame.rarity);
+            const rsep = document.createElement('div');
+            rsep.className = `shop-rarity-header rarity-${frame.rarity}`;
+            rsep.innerHTML = `${icon(FRAME_RARITY_ICONS[frame.rarity] || 'shield', 'ic-xs')} ${meta.label} рамки`;
+            framesListEl.appendChild(rsep);
+        }
+
+        const isOwned = owned.has(frame.id);
+        const isActive = currentFrame === frame.id;
+        let actionHtml;
+        if (isActive) actionHtml = `<button class="equipped" disabled>${icon('check', 'ic-xs')} ВЫБРАНО</button>`;
+        else if (isOwned) actionHtml = `<button class="equip" data-frame="${frame.id}">ВЫБРАТЬ</button>`;
+        else if (coins >= frame.price) actionHtml = `<button class="buy" data-frame="${frame.id}" data-price="${frame.price}">${frame.price.toLocaleString('ru-RU')} ${icon('coin', 'ic-xs')}</button>`;
+        else actionHtml = `<button class="buy locked" disabled>${frame.price.toLocaleString('ru-RU')} ${icon('coin', 'ic-xs')}</button>`;
+
+        const card = document.createElement('div');
+        card.className = `skin-item cosmetic-card rarity-card-${frame.rarity}` + (isActive ? ' previewing' : '') + (isOwned ? '' : ' locked');
+        card.innerHTML = `
+            <div class="frame-preview frame-pattern-${frame.pattern || 'solid'}" style="${frameStyleVars(frame)}">
+                ${renderIcon(frame.icon, 'ic-md')}
+            </div>
+            <div class="skin-info">
+                <div class="skin-name-row">
+                    <span class="skin-name">${frame.name}</span>
+                    <span class="rarity-pill rarity-${frame.rarity}">${rarityMeta(frame.rarity).label}</span>
+                </div>
+                <span class="cosmetic-desc">${frame.desc}</span>
+            </div>
+            ${actionHtml}
+        `;
+        framesListEl.appendChild(card);
+    }
+
+    framesListEl.querySelectorAll('button[data-frame]').forEach(btn => {
+        if (btn.disabled) return;
+        safeClick(btn, () => {
+            const frameId = btn.dataset.frame;
+            const price = parseInt(btn.dataset.price || '0', 10) || 0;
+            const res = buyOrEquipFrame(buildCosmeticsSave(), frameId);
+            if (!res.ok) { triggerHaptic('error'); return; }
+            if (res.action === 'bought') {
+                coins -= price;
+                safeSetItem(STORAGE_KEYS.COINS, coins);
+                showPopup(bonusText, `${PROFILE_FRAMES[frameId].name} — рамка надета!`, 1400, 'award');
+                playSound('buy');
+            } else {
+                showPopup(bonusText, `${PROFILE_FRAMES[frameId].name} — рамка выбрана`, 1200, 'check');
+                playSound('perfect');
+            }
+            triggerHaptic('success');
+            persistCosmetics(res);
+            updateCoinUI();
+            renderFramesTab();
+            applyProfileFrame();
+            checkAchievements();
+        });
+    });
+}
+
+function applyProfileFrame() {
+    if (!profileCardEl) return;
+    const save = buildCosmeticsSave();
+    const frame = PROFILE_FRAMES[save.currentFrame] || PROFILE_FRAMES.frame_default;
+    profileCardEl.classList.add('framed');
+    profileCardEl.dataset.pattern = frame.pattern || 'solid';
+    profileCardEl.style.setProperty('--frame-border', frame.borderColor || 'rgba(255,255,255,0.22)');
+    profileCardEl.style.setProperty('--frame-color2', frame.color2 || frame.borderColor || 'rgba(255,255,255,0.22)');
+    profileCardEl.style.setProperty('--frame-glow', frame.glowColor || 'transparent');
+    profileCardEl.style.setProperty('--frame-shimmer', frame.shimmer || 'rgba(255,255,255,0.18)');
+}
+
 function renderCratesTab() {
     if (!cratesListEl) return;
     const save = buildCosmeticsSave();
@@ -2111,7 +2219,7 @@ function applySkinEffect() {
 }
 
 function switchShopTab(tab) {
-    const knownTabs = ['skins', 'pets', 'effects', 'crates', 'upgrades'];
+    const knownTabs = ['skins', 'pets', 'effects', 'crates', 'upgrades', 'frames'];
     currentShopTab = knownTabs.includes(tab) ? tab : 'skins';
     document.querySelectorAll('.shop-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === currentShopTab));
     renderShopBuffs();
@@ -2120,10 +2228,12 @@ function switchShopTab(tab) {
     if (effectsListEl) effectsListEl.style.display = currentShopTab === 'effects' ? 'flex' : 'none';
     if (cratesListEl) cratesListEl.style.display = currentShopTab === 'crates' ? 'flex' : 'none';
     if (upgradesListEl) upgradesListEl.style.display = currentShopTab === 'upgrades' ? 'flex' : 'none';
+    if (framesListEl) framesListEl.style.display = currentShopTab === 'frames' ? 'flex' : 'none';
 
     if (currentShopTab === 'pets') renderPetsTab();
     else if (currentShopTab === 'effects') renderEffectsTab();
     else if (currentShopTab === 'crates') renderCratesTab();
+    else if (currentShopTab === 'frames') renderFramesTab();
 
     if (!shopProgressEl) return;
     if (currentShopTab === 'skins') {
@@ -2139,6 +2249,9 @@ function switchShopTab(tab) {
     } else if (currentShopTab === 'crates') {
         const save = buildCosmeticsSave();
         shopProgressEl.innerText = `Осколки: ${Math.max(0, Math.floor(Number(save.shards) || 0))} · Открыто: ${save.cratesOpened || 0}`;
+    } else if (currentShopTab === 'frames') {
+        const save = buildCosmeticsSave();
+        shopProgressEl.innerText = `Рамки: ${(save.ownedFrames || []).length}/${Object.keys(PROFILE_FRAMES).length}`;
     } else {
         const p = getUpgradesProgress(); shopProgressEl.innerText = `Улучшено: ${p.current}/${p.total}`;
     }
@@ -2967,6 +3080,7 @@ function renderProfileStats() {
     if (statGambleEl) statGambleEl.textContent = `${stats.gambleWins || 0} / ${stats.gamblePlayed || 0}`;
     if (statContractsEl) statContractsEl.textContent = String(stats.contractsWon || 0);
     if (statGamesEl) statGamesEl.textContent = String(stats.totalGames || 0);
+    applyProfileFrame();
 }
 
 function renderTitlesModal() {

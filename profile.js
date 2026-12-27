@@ -10,7 +10,7 @@ import {
     getOfflineCapUpgradeCost,
     getOfflineRatePerHour,
     getOfflineRateUpgradeCost,
-} from './game-data.js?v=46';
+} from './game-data.js?v=47';
 import {
     syncOfflineProgress,
     collectOfflineCoins,

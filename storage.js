@@ -12,7 +12,7 @@ import {
     getOfflineCapUpgradeCost,
     getOfflineRatePerHour,
     getOfflineRateUpgradeCost,
-} from './game-data.js?v=46';
+} from './game-data.js?v=47';
 
 const STORAGE_KEY = 'towerHypeSave';
 export const SKIN_FORGE_SHARDS_NEEDED = 10;

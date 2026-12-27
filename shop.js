@@ -7,7 +7,7 @@ import {
     PETS,
     HIT_EFFECTS,
     COIN_CRATES,
-} from './game-data.js?v=46';
+} from './game-data.js?v=47';
 import {
     openCoinCrate,
     buyOrEquipPet,
